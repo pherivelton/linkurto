@@ -31,6 +31,16 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (3001 by de
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
+## Project conventions
+
+- **Environment:** variables are declared and validated in `src/config/env.ts`. Add new ones there and to `.env.example`, and read them through `ConfigService<Env, true>`.
+- **Database:** PostgreSQL through TypeORM, started with `docker compose up -d --wait` at the repo root. The schema changes only through migrations (`synchronize` stays `false`).
+- **New migration:** run `npm run migration:generate -- src/database/migrations/<Name>`, review the SQL, then add the class to `src/database/migrations/index.ts`. A migration missing from that list never runs. Pending ones are applied when the app starts.
+- **Validation:** Zod schemas passed to `@Body({ schema })`, `@Param('id', { schema })` and so on. `StandardSchemaValidationPipe` is bound globally in `src/app.module.ts`; a parameter without a `schema` is not validated.
+- **Structure:** one folder per feature in `src/`, as in `src/links/`.
+- **e2e tests:** they need the database running, and they delete data. They use `encurtador_test`, never the development database.
+- **Before opening a PR:** `npm run format:check`, `lint`, `typecheck`, `test`, `test:e2e` and `build`, the same steps as the CI.
+
 ## Production data: NestJS Observe
 
 This app reports its traces, errors, logs and metrics to [NestJS Observe](https://observe.nestjs.com) through `ObserveModule` in `src/app.module.ts`. Its key pair comes from `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in `.env`, which `npx @nestjs/observe link` writes.
