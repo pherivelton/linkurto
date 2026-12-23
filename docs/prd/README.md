@@ -5,7 +5,7 @@ Um PRD (documento de requisitos do produto) por funcionalidade. Ele registra o q
 | PRD | Status |
 | --- | --- |
 | [0001 - API de links](0001-api-de-links.md) | Entregue |
-| [0002 - Redirecionamento e contagem de cliques](0002-redirecionamento-e-cliques.md) | Rascunho |
+| [0002 - Redirecionamento e contagem de cliques](0002-redirecionamento-e-cliques.md) | Entregue |
 
 ## Como usar
 

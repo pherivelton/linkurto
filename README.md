@@ -38,8 +38,9 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
 | Método e rota | O que faz | Respostas |
 | --- | --- | --- |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://..." }` | 201, 400 |
-| `GET /links` | lista os links, do mais novo para o mais antigo | 200 |
+| `GET /links` | lista os links com o total de cliques, do mais novo para o mais antigo | 200 |
 | `DELETE /links/:id` | exclui um link | 204, 400, 404 |
+| `GET /:code` | redireciona para a URL original e conta um clique | 302, 404 |
 
 ## Testes do backend
 
