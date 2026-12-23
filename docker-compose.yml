@@ -1,0 +1,25 @@
+# Só o banco roda no Docker; backend e frontend rodam com npm.
+# Usuário e senha são apenas para desenvolvimento local.
+name: test-system
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: encurtador
+      POSTGRES_PASSWORD: encurtador
+      POSTGRES_DB: encurtador
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+      # Executado só quando o volume é criado pela primeira vez.
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U encurtador -d encurtador"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:
