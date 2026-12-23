@@ -5,6 +5,10 @@ updates:
     directory: /backend
     schedule:
       interval: monthly
+    # Nest CLI e typescript-eslint ainda não suportam o TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
     groups:
       backend:
         patterns: ["*"]
@@ -13,6 +17,10 @@ updates:
     directory: /frontend
     schedule:
       interval: monthly
+    # Nest CLI e typescript-eslint ainda não suportam o TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
     groups:
       frontend:
         patterns: ["*"]
