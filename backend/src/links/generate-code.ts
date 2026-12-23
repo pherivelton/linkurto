@@ -1,0 +1,12 @@
+import { randomInt } from 'node:crypto';
+
+const ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const CODE_LENGTH = 6; // 62^6, cerca de 56 bilhões de combinações
+
+export function generateCode(): string {
+  return Array.from(
+    { length: CODE_LENGTH },
+    () => ALPHABET[randomInt(ALPHABET.length)],
+  ).join('');
+}
