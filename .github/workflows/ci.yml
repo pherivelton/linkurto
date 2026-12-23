@@ -1,0 +1,129 @@
+name: CI
+
+# Roda em todo commit enviado, em qualquer branch. Em pull requests, testa
+# também o resultado do merge com a main.
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # permite rodar manualmente pela aba Actions
+
+# A pipeline só precisa ler o código.
+permissions:
+  contents: read
+
+# Um commit novo na mesma branch cancela a execução anterior, exceto na main.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  backend:
+    name: Backend (NestJS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Formatação (Prettier)
+        run: npm run format:check
+
+      - name: Lint (oxlint)
+        run: npm run lint
+
+      # O build só compila src/; esta etapa também confere os tipos dos testes.
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Testes unitários com cobertura
+        run: npm run test:cov
+
+      - name: Testes e2e
+        run: npm run test:e2e
+
+      - name: Build
+        run: npm run build
+
+      - name: Salvar relatório de cobertura
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: backend/coverage
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cache do build do Next.js
+        uses: actions/cache@v6
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/src/**', 'frontend/next.config.ts') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      # O next build também confere os tipos do TypeScript.
+      - name: Build
+        run: npm run build
+
+  audit:
+    name: Segurança (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Só dependências de produção; falha em vulnerabilidade alta ou crítica.
+      - name: npm audit
+        run: npm audit --omit=dev --audit-level=high
