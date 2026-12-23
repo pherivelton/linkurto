@@ -21,6 +21,20 @@ jobs:
     name: Backend (NestJS)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: encurtador
+          POSTGRES_PASSWORD: encurtador
+          POSTGRES_DB: encurtador_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U encurtador -d encurtador_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     defaults:
       run:
         working-directory: backend
@@ -53,6 +67,8 @@ jobs:
 
       - name: Testes e2e
         run: npm run test:e2e
+        env:
+          TEST_DATABASE_URL: postgres://encurtador:encurtador@localhost:5432/encurtador_test
 
       - name: Build
         run: npm run build
