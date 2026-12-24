@@ -219,6 +219,32 @@ test("sem login, a lista leva para a página de entrar", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("sem login, a página de links nem chega ao navegador", async ({
+  request,
+}) => {
+  const response = await request.get("/", { maxRedirects: 0 });
+
+  expect(response.status()).toBe(307);
+  expect(response.headers().location).toBe("/entrar");
+});
+
+test("se o cookie vencer com a lista aberta, criar um link leva para a página de entrar", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/");
+  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  await page.context().clearCookies();
+
+  await page.getByLabel("URL para encurtar").fill("https://nextjs.org/");
+  await page.getByRole("button", { name: "Encurtar" }).click();
+
+  await expect(page).toHaveURL("/entrar");
+  await expect(
+    page.getByRole("heading", { name: "Entrar no linkurto" }),
+  ).toBeVisible();
+});
+
 test("cada pessoa vê só os próprios links", async ({ page, request }) => {
   await signIn(page);
   await createLink(page, "https://nestjs.com/");

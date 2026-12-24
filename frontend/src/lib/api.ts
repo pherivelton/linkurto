@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
-const SESSION_COOKIE = "__Host-sid";
+export const SESSION_COOKIE = "__Host-sid";
 
 export type Account = { id: number; email: string };
 
