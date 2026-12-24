@@ -9,27 +9,27 @@ Toda tarefa só termina quando passam, na pasta que mudou, os comandos abaixo:
 
 ## PR 1: Tela (PRD 0003)
 
-### [ ] 1. Preparar os testes no navegador (M)
+### [x] 1. Preparar os testes no navegador (M)
 
-- [ ] `npm run test:e2e` no frontend sobe backend e frontend sozinho e roda um primeiro teste: a página abre em `pt-BR` com o título do linkurto.
-- [ ] O comando se recusa a rodar em um banco que não termine em `_test`.
-- [ ] A CI roda o mesmo comando em um job novo, com PostgreSQL.
+- [x] `npm run test:e2e` no frontend sobe backend e frontend sozinho e roda um primeiro teste: a página abre em `pt-BR` com o título do linkurto.
+- [x] O comando se recusa a rodar em um banco que não termine em `_test`.
+- [x] A CI roda o mesmo comando em um job novo, com PostgreSQL.
 
 Depende de: nada. Arquivos: `frontend/playwright.config.ts`, `frontend/e2e/`, `frontend/package.json`, `frontend/src/app/layout.tsx`, `.github/workflows/ci.yml`.
 
-### [ ] 2. Listar os links (M)
+### [x] 2. Listar os links (M)
 
-- [ ] A página inicial mostra link curto completo, URL original, cliques e data, do mais novo para o mais antigo. URL longa não quebra o layout.
-- [ ] Sem links, a página explica como criar o primeiro.
-- [ ] Com a API fora do ar, aparece uma mensagem e um botão para tentar de novo.
+- [x] A página inicial mostra link curto completo, URL original, cliques e data, do mais novo para o mais antigo. URL longa não quebra o layout.
+- [x] Sem links, a página explica como criar o primeiro.
+- [x] Com a API fora do ar, aparece uma mensagem e um botão para tentar de novo.
 
 Depende de: 1. Arquivos: `frontend/src/lib/api.ts`, `frontend/src/app/page.tsx`, `frontend/src/app/error.tsx`, `frontend/e2e/`. Apaga as imagens do modelo que sobrarem.
 
-### [ ] 3. Criar um link (M)
+### [x] 3. Criar um link (M)
 
-- [ ] O link criado aparece no topo da lista sem recarregar à mão.
-- [ ] A mensagem de erro da API aparece junto do campo, e o texto digitado continua lá.
-- [ ] O resultado é anunciado por leitores de tela.
+- [x] O link criado aparece no topo da lista sem recarregar à mão.
+- [x] A mensagem de erro da API aparece junto do campo, e o texto digitado continua lá.
+- [x] O resultado é anunciado por leitores de tela.
 
 Depende de: 2. Arquivos: `frontend/src/app/actions.ts`, `frontend/src/app/create-link-form.tsx`, `frontend/src/app/page.tsx`, `frontend/e2e/`.
 

@@ -64,6 +64,57 @@ test("uma URL longa não quebra o layout em telas de 360 px", async ({
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("cria um link, que aparece no topo da lista", async ({
+  page,
+  request,
+}) => {
+  await createLink(request, "https://nestjs.com/");
+  await page.goto("/");
+
+  await page.getByLabel("URL para encurtar").fill("https://nextjs.org/docs");
+  await page.getByRole("button", { name: "Encurtar" }).click();
+
+  const items = page.getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText("https://nextjs.org/docs");
+  const created = await items.first().getByRole("link").innerText();
+  await expect(page.getByRole("status")).toHaveText(`Link criado: ${created}`);
+  await expect(page.getByLabel("URL para encurtar")).toHaveValue("");
+});
+
+test("mostra o erro da API junto do campo e mantém o texto", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const field = page.getByLabel("URL para encurtar");
+
+  await field.fill("javascript:alert(1)");
+  await field.press("Enter");
+
+  await expect(field).toHaveAccessibleDescription(
+    "Deve ser uma URL http ou https válida.",
+  );
+  await expect(page.locator("form").getByRole("alert")).toBeVisible();
+  await expect(field).toHaveValue("javascript:alert(1)");
+
+  // Corrigir a URL remove o erro.
+  await field.fill("https://nestjs.com/");
+  await field.press("Enter");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
+});
+
+test("um clique duplo cria um link só", async ({ page, request }) => {
+  await page.goto("/");
+
+  await page.getByLabel("URL para encurtar").fill("https://nestjs.com/");
+  await page.getByRole("button", { name: "Encurtar" }).dblclick();
+
+  await expect(page.getByRole("status")).toContainText("Link criado");
+  const links = await (await request.get(`${API}/links`)).json();
+  expect(links).toHaveLength(1);
+});
+
 test("com a API fora do ar, avisa e permite tentar de novo", async ({
   page,
 }) => {
@@ -86,4 +137,13 @@ test("com a API fora do ar, avisa e permite tentar de novo", async ({
     api.closeAllConnections();
     api.close();
   }
+
+  // A API cai de novo com a página já aberta.
+  const field = page.getByLabel("URL para encurtar");
+  await field.fill("https://nestjs.com/");
+  await field.press("Enter");
+  await expect(field).toHaveAccessibleDescription(
+    /Não foi possível criar o link/,
+  );
+  await expect(field).toHaveValue("https://nestjs.com/");
 });

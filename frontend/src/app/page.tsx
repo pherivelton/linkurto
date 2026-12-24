@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CreateLinkForm } from "./create-link-form";
 import { LinkList } from "./link-list";
 
 export default function Home() {
@@ -10,6 +11,8 @@ export default function Home() {
           Encurte links longos e veja quantas vezes foram abertos.
         </p>
       </header>
+
+      <CreateLinkForm />
 
       <section aria-labelledby="seus-links" className="flex flex-col gap-2">
         <h2 id="seus-links" className="text-lg font-semibold">
