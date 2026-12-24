@@ -32,7 +32,10 @@ export function CopyButton({ text }: { text: string }) {
       >
         Copiar
       </button>
-      <span role="status" className="text-sm text-zinc-700 dark:text-zinc-300">
+      <span
+        role="status"
+        className="order-last text-sm text-zinc-700 dark:text-zinc-300"
+      >
         {message}
       </span>
     </>

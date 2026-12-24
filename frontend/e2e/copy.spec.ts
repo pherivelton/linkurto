@@ -40,3 +40,21 @@ test("avisa quando o navegador não permite copiar", async ({
     "Não foi possível copiar. Selecione o link e copie à mão.",
   );
 });
+
+test("o aviso de cópia não tira o botão de excluir do lugar", async ({
+  page,
+  request,
+}) => {
+  await createLink(request, "https://nestjs.com/");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const deleteButton = page.getByRole("button", { name: /^Excluir/ });
+  const before = await deleteButton.boundingBox();
+
+  await page.getByRole("button", { name: /^Copiar/ }).click();
+
+  await expect(
+    page.getByRole("listitem").getByRole("status"),
+  ).not.toBeEmpty();
+  expect(await deleteButton.boundingBox()).toEqual(before);
+});
