@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { isUniqueViolation } from '../common/is-unique-violation.js';
@@ -14,16 +18,18 @@ export class LinksService {
     @InjectRepository(Link) private readonly links: Repository<Link>,
   ) {}
 
-  /** Se o código sorteado já existir, sorteia outro. */
-  async create({ url }: CreateLink, userId: number): Promise<Link> {
+  /** Um código sorteado que já existe é trocado por outro; um escolhido, não. */
+  async create({ url, code }: CreateLink, userId: number): Promise<Link> {
     for (let attempt = 1; ; attempt++) {
       try {
         const { userId: _, ...link } = await this.links.save(
-          this.links.create({ url, code: generateCode(), userId }),
+          this.links.create({ url, code: code ?? generateCode(), userId }),
         );
         return link;
       } catch (error) {
-        if (!isUniqueViolation(error) || attempt === MAX_ATTEMPTS) throw error;
+        if (!isUniqueViolation(error)) throw error;
+        if (code) throw new ConflictException('code: já está em uso');
+        if (attempt === MAX_ATTEMPTS) throw error;
       }
     }
   }

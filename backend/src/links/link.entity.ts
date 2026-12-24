@@ -15,7 +15,7 @@ export class Link {
   id: number;
 
   // A garantia de que não há códigos repetidos é do banco, não do código.
-  @Column({ type: 'varchar', length: 16, unique: true })
+  @Column({ type: 'varchar', length: 30, unique: true })
   code: string;
 
   @Column({ type: 'text' })

@@ -92,6 +92,82 @@ describe('Links (e2e)', () => {
     await ana.post('/links').send(body).expect(400);
   });
 
+  describe('código próprio', () => {
+    const create = (code: unknown, person = ana) =>
+      person.post('/links').send({ url: 'https://nestjs.com', code });
+
+    it.each(['abc', 'meu-curso', '2026', 'a--b', 'a'.repeat(30)])(
+      'cria o link com o código escolhido, que redireciona: %s',
+      async (code) => {
+        const { body } = await create(code).expect(201);
+
+        expect(body.code).toBe(code);
+        await request(app.getHttpServer())
+          .get(`/${code}`)
+          .expect(302)
+          .expect('Location', 'https://nestjs.com');
+      },
+    );
+
+    it.each([
+      ['curto demais', 'ab'],
+      ['longo demais', 'a'.repeat(31)],
+      ['com maiúscula', 'Promo'],
+      ['com acento', 'promoção'],
+      ['com espaço', 'meu curso'],
+      ['com barra', 'meu/curso'],
+      ['com ponto', 'favicon.ico'],
+      ['com quebra de linha no fim', 'promo\n'],
+      ['com hífen no começo', '-promo'],
+      ['com hífen no fim', 'promo-'],
+      ['vazio', ''],
+      ['que não é texto', 123],
+    ])('recusa com 400 um código %s', async (_, code) => {
+      const { body } = await create(code).expect(400);
+
+      expect(body.message).toEqual([expect.stringMatching(/^code: /)]);
+    });
+
+    it('recusa com 400 todo nome usado por uma rota da API', async () => {
+      const { stack } = app.getHttpAdapter().getInstance().router as {
+        stack: { route?: { path: string } }[];
+      };
+      const names = new Set(
+        stack.map(({ route }) => /^\/([\w-]+)/.exec(route?.path ?? '')?.[1]),
+      );
+      names.delete(undefined);
+      expect([...names]).toEqual(expect.arrayContaining(['auth', 'links']));
+
+      for (const name of names) await create(name).expect(400);
+    });
+
+    it('recusa com 409 um código em uso, sem trocar por outro', async () => {
+      await create('promo', ana).expect(201);
+
+      await create('promo', ze).expect(409);
+
+      await ze.get('/links').expect(200).expect([]);
+    });
+
+    it('com pedidos simultâneos do mesmo código, só um cria', async () => {
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, () => create('promo')),
+      );
+
+      const count = (status: number) =>
+        responses.filter((response) => response.status === status).length;
+      expect(count(201)).toBe(1);
+      expect(count(409)).toBe(9);
+    });
+
+    it('excluir o link libera o código', async () => {
+      const { body } = await create('promo').expect(201);
+      await ana.delete(`/links/${body.id}`).expect(204);
+
+      await create('promo', ze).expect(201);
+    });
+  });
+
   it('lista do mais novo para o mais antigo', async () => {
     const first = await createLink('https://nestjs.com');
     const second = await createLink('https://nextjs.org');

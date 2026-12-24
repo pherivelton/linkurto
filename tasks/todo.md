@@ -124,10 +124,10 @@ Depende de: 8 a 12.
 
 ## PR 3: Código próprio e validade (PRD 0005)
 
-### [ ] 14. Código próprio na API (M)
+### [x] 14. Código próprio na API (M)
 
-- [ ] `POST /links` aceita `code` com as regras do PRD: 400 para formato inválido ou nome de rota, e 409 para repetido, também em requisições simultâneas.
-- [ ] Um código com hífen redireciona. Os códigos sorteados antigos continuam funcionando.
+- [x] `POST /links` aceita `code` com as regras do PRD: 400 para formato inválido ou nome de rota, e 409 para repetido, também em requisições simultâneas.
+- [x] Um código com hífen redireciona. Os códigos sorteados antigos continuam funcionando.
 
 Depende de: PR 2. Arquivos: `links.schemas.ts`, `links.service.ts`, `generate-code.ts`, `link.entity.ts`, migration e testes.
 
