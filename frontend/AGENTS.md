@@ -33,3 +33,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Título da página:** toda página nova precisa de um `h1` com `tabIndex={-1}`. `FocusHeading` leva o foco para ele ao trocar de página; sem isso, o Tab começa no lugar errado.
 - **Contas nos testes:** os testes rodam em paralelo, e cada um entra com uma conta nova (`signIn`, em `e2e/api.ts`). Quem usa `WEB_SEM_API` leva a marca `@sem-api`, porque divide uma porta e precisa rodar em fila.
 - **Tela nova:** inclua cada estado dela em `e2e/accessibility.spec.ts`.
+- **Arquivos novos:** o componente fica ao lado da página que o usa, e em `src/app/` quando mais de uma usar. Em `src/lib/` fica só código sem tela. Coloque `"use client"` no menor componente que precisar, e não na página.
