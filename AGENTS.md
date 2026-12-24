@@ -25,7 +25,9 @@ Correções de bugs, dependências e ajustes de configuração não precisam de 
 
 ## Quando usar cada skill e agente
 
-As skills e os agentes são do plugin `agent-skills`. Os passos acima são obrigatórios; aqui está o que usar além deles, só quando a situação aparecer. As skills sugerem pastas e formatos próprios, como `SPEC.md`, `docs/ideas/` e `docs/decisions/`: use os do projeto.
+As skills e os agentes desta seção são do plugin `agent-skills`. Os passos acima são obrigatórios; aqui está o que usar além deles, só quando a situação aparecer. As skills do plugin que não aparecem neste arquivo não são necessárias. No backend, use também as `nestjs-*`, de `backend/.claude/skills/`.
+
+Se uma skill discordar dos `AGENTS.md` ou do `CONSTRAINTS.md`, valem estes arquivos. Isso inclui as pastas e os formatos que elas sugerem, como `SPEC.md` e `docs/ideas/`: use os do projeto.
 
 | Situação | Skill |
 | --- | --- |
@@ -35,11 +37,11 @@ As skills e os agentes são do plugin `agent-skills`. Os passos acima são obrig
 | Trabalho que não cabe em um PR só | `planning-and-task-breakdown`, com o plano em `tasks/` |
 | Codar (passo 4) | `test-driven-development`, e `incremental-implementation` se mexer em mais de um arquivo |
 | Rota da API nova ou alterada | `api-and-interface-design`, com os códigos e o formato de erro que a API já usa |
-| Tela nova ou alterada | `frontend-ui-engineering` para construir e `accessibility-engineering` para revisar |
+| Tela nova ou alterada | `frontend-ui-engineering` para construir e `accessibility-engineering` para revisar, com o axe de `frontend/e2e/accessibility.spec.ts`. Os comandos da skill não fazem login e só veriam a página de entrar |
 | Biblioteca, ou recurso do Nest ou do Next.js, que o projeto ainda não usa | `source-driven-development` |
 | Bug, teste falhando ou build quebrado | `debugging-and-error-recovery` |
 | Remover uma rota ou funcionalidade, ou renomear ou apagar uma coluna do banco | `deprecation-and-migration` |
-| Melhorar código que já funciona, sem mudar o que ele faz | `code-simplification`, em um PR separado |
+| Melhorar código que já está na `main`, sem mudar o que ele faz | `code-simplification`, em um PR separado e sem PRD |
 | Lentidão | `performance-optimization`: meça antes e depois |
 | Mudar a CI | `ci-cd-and-automation` |
 | Mudar a régua | `constraint-driven-development`, com a aprovação que o `CONSTRAINTS.md` pede |
@@ -48,7 +50,7 @@ Agentes, além dos passos 8 e 9:
 
 - `accessibility-auditor`: em todo PR que mudar uma tela.
 - `test-engineer`: quando um bug tiver passado pelos testes, para achar outros casos sem teste na mesma parte.
-- `web-performance-auditor`: quando uma tela estiver lenta, com um relatório do Lighthouse. Sem medição, ele só levanta suspeitas.
+- `web-performance-auditor`: quando uma tela estiver lenta, com um relatório do Lighthouse feito nela, com login se ela exigir. Sem medição, ele só levanta suspeitas.
 
 Peça aos agentes só o relatório: eles não mudam arquivos nem rodam os testes, que dividem um banco. Assim, os do mesmo PR podem trabalhar ao mesmo tempo. Trate os achados como no passo 8.
 
@@ -64,14 +66,14 @@ Só use a pedido da pessoa responsável pelo projeto:
 - Use o teste mais simples que pegaria o erro: regra sem banco nem rede em `*.spec.ts`, ao lado do código do backend; rota, banco ou sessão em `backend/test/`; o que a pessoa vê e faz em `frontend/e2e/`.
 - Complete o arquivo que já trata do assunto. Crie outro só para um assunto novo.
 - Prefira o banco e a API de verdade. Simule só o que é difícil de provocar, como o sorteio de um código repetido.
-- Confira o resultado, e não quais funções foram chamadas. Não teste o que o framework já garante.
+- Confira o resultado, e não quais funções foram chamadas, a não ser que o número de chamadas seja a regra, como um limite de tentativas. Não teste o que o framework já garante.
 - No navegador, espere pelo que deve aparecer, nunca por um tempo fixo.
-- Rode os testes do backend e os da tela um de cada vez: os dois apagam dados do mesmo banco, `encurtador_test`.
+- Rode os testes do backend e os da tela um de cada vez: os dois usam o banco `encurtador_test`, e os do backend esvaziam as tabelas.
 
 ## Arquivos novos
 
 - Antes de criar um arquivo ou uma função, procure no projeto algo que já resolva.
-- Siga a pasta e o nome dos arquivos vizinhos: minúsculas com hífen, em inglês. Só as pastas que viram endereço na tela ficam em português, como `criar-conta/`.
+- Siga a pasta e o nome dos arquivos vizinhos. No código, em geral, é minúsculas com hífen, em inglês; só as pastas que viram endereço na tela ficam em português, como `criar-conta/`.
 - Não crie pastas genéricas, como `utils/` e `helpers/`, nem um `index.ts` que só reexporta outros arquivos.
 - Dependência nova só com aprovação, no PRD ou na conversa. Explique por que o que já está instalado não resolve.
 
