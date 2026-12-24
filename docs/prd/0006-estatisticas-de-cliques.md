@@ -1,6 +1,6 @@
 # 0006 - Estatísticas de cliques
 
-**Status:** Aprovado
+**Status:** Entregue ([PR #21](https://github.com/pherivelton/linkurto/pull/21))
 
 ## Problema
 

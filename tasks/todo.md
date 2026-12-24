@@ -181,10 +181,10 @@ Depende de: 18. Arquivos: `backend/src/links/` (consulta, schema e rota) e teste
 
 Depende de: 19. Arquivos: `frontend/src/app/links/[id]/`, `frontend/src/lib/api.ts`, `frontend/e2e/`.
 
-### [ ] 21. Entrega das estatísticas (S)
+### [x] 21. Entrega das estatísticas (S)
 
-- [ ] `README.md` atualizado. O PRD 0002 aponta para o 0006, que muda a decisão de guardar só o total.
-- [ ] PRD 0006 marcado como entregue, e PR aberto.
+- [x] `README.md` atualizado. O PRD 0002 aponta para o 0006, que muda a decisão de guardar só o total.
+- [x] PRD 0006 marcado como entregue, e PR aberto.
 
 Depende de: 20.
 
