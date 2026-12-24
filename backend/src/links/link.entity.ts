@@ -27,6 +27,10 @@ export class Link {
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
+  // Vazio: não expira.
+  @Column({ type: 'timestamptz', nullable: true })
+  expiresAt: Date | null;
+
   // Vazio nos links criados antes do login, que só redirecionam.
   // Fora das consultas comuns: a dona do link já sabe quem é.
   @Index()

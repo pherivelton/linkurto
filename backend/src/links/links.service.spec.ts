@@ -38,7 +38,7 @@ describe('LinksService', () => {
     const codes = repository.create.mock.calls.map(([l]) => (l as Link).code);
     expect(codes).toHaveLength(2);
     expect(codes[0]).not.toBe(codes[1]);
-    expect(link).toEqual({ url, code: codes[1] });
+    expect(link).toEqual({ url, code: codes[1], expiresAt: null });
   });
 
   it('desiste depois de 5 códigos repetidos', async () => {

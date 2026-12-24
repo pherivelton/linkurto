@@ -79,6 +79,7 @@ describe('Links (e2e)', () => {
       url: 'https://nestjs.com/docs?a=1',
       clicks: 0,
       createdAt: expect.any(String),
+      expiresAt: null,
     });
   });
 
@@ -165,6 +166,97 @@ describe('Links (e2e)', () => {
       await ana.delete(`/links/${body.id}`).expect(204);
 
       await create('promo', ze).expect(201);
+    });
+  });
+
+  describe('validade', () => {
+    const create = (expiresAt: unknown) =>
+      ana.post('/links').send({ url: 'https://nestjs.com', expiresAt });
+
+    // A API não aceita uma validade no passado.
+    const createExpired = async (): Promise<Link> => {
+      const link = await createLink('https://nestjs.com');
+      link.expiresAt = new Date(Date.now() - 1000);
+      await app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(link.id, { expiresAt: link.expiresAt });
+      return link;
+    };
+
+    it('guarda a validade no fuso informado e redireciona até lá', async () => {
+      const { body } = await create('2999-12-31T22:00:00-03:00').expect(201);
+
+      expect(body.expiresAt).toBe('3000-01-01T01:00:00.000Z');
+      const list = await ana.get('/links').expect(200);
+      expect(list.body).toEqual([body]);
+      await request(app.getHttpServer()).get(`/${body.code}`).expect(302);
+      await request(app.getHttpServer()).head(`/${body.code}`).expect(302);
+    });
+
+    it.each([
+      ['no passado', '2020-01-01T00:00:00Z'],
+      ['sem fuso', '2999-12-31T22:00:00'],
+      ['só com a data', '2999-12-31'],
+      ['com um dia que não existe', '2999-02-30T00:00:00Z'],
+      ['que não é data', 'amanhã'],
+      ['que não é texto', 32_503_680_000_000],
+      ['vazia', ''],
+    ])('recusa com 400 uma validade %s', async (_, expiresAt) => {
+      const { body } = await create(expiresAt).expect(400);
+
+      expect(body.message).toEqual([expect.stringMatching(/^expiresAt: /)]);
+    });
+
+    it('depois da validade responde 410, sem redirecionar nem contar', async () => {
+      const link = await createExpired();
+
+      const response = await request(app.getHttpServer())
+        .get(`/${link.code}`)
+        .expect(410)
+        .expect('Cache-Control', 'no-store')
+        .expect({ statusCode: 410, message: 'Link expirado', error: 'Gone' });
+      expect(response.get('Location')).toBeUndefined();
+      const head = await request(app.getHttpServer())
+        .head(`/${link.code}`)
+        .expect(410);
+      expect(head.get('Location')).toBeUndefined();
+
+      const { body } = await ana.get('/links').expect(200);
+      expect(body).toEqual([
+        expect.objectContaining({
+          id: link.id,
+          clicks: 0,
+          expiresAt: link.expiresAt?.toISOString(),
+        }),
+      ]);
+    });
+
+    it('mostra uma página ao navegador quando o link expirou', async () => {
+      const { code } = await createExpired();
+
+      const response = await request(app.getHttpServer())
+        .get(`/${code}`)
+        .set('Accept', 'text/html')
+        .expect(410)
+        .expect('Content-Type', /^text\/html; charset=utf-8/)
+        .expect('Vary', /Accept/)
+        .expect('Cache-Control', 'no-store');
+
+      expect(response.text).toContain('<html lang="pt-BR">');
+      expect(response.text).toContain('Este link expirou');
+    });
+
+    it('o link expirado mantém o código ocupado até ser excluído', async () => {
+      const { id } = await createExpired();
+      await app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(id, { code: 'promo' });
+      const reuse = () =>
+        ze.post('/links').send({ url: 'https://nestjs.com', code: 'promo' });
+
+      await reuse().expect(409);
+      await ana.delete(`/links/${id}`).expect(204);
+      await reuse().expect(201);
     });
   });
 

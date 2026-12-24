@@ -131,11 +131,11 @@ Depende de: 8 a 12.
 
 Depende de: PR 2. Arquivos: `links.schemas.ts`, `links.service.ts`, `generate-code.ts`, `link.entity.ts`, migration e testes.
 
-### [ ] 15. Validade na API (M)
+### [x] 15. Validade na API (M)
 
-- [ ] `POST /links` aceita `expiresAt`. Data inválida ou no passado responde 400.
-- [ ] Depois da validade, `GET` e `HEAD` respondem 410, sem redirecionar nem contar. No navegador, aparece a página de link expirado.
-- [ ] `GET /links` devolve `expiresAt`, e links antigos não expiram.
+- [x] `POST /links` aceita `expiresAt`. Data inválida ou no passado responde 400.
+- [x] Depois da validade, `GET` e `HEAD` respondem 410, sem redirecionar nem contar. No navegador, aparece a página de link expirado.
+- [x] `GET /links` devolve `expiresAt`, e links antigos não expiram.
 
 Depende de: 14. Arquivos: `links.schemas.ts`, `links.service.ts`, `link.entity.ts`, `redirect.controller.ts`, migration e testes.
 
