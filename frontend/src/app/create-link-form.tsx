@@ -36,7 +36,7 @@ export function CreateLinkForm() {
           defaultValue={state.url}
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "url-erro" : undefined}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-400 bg-transparent px-3 py-2 placeholder:text-zinc-500 aria-invalid:border-red-600 dark:border-zinc-600 dark:aria-invalid:border-red-400"
+          className="min-w-0 flex-1 rounded-lg border border-zinc-500 bg-transparent px-3 py-2 placeholder:text-zinc-500 aria-invalid:border-red-600 dark:placeholder:text-zinc-400 dark:aria-invalid:border-red-400"
         />
         <button
           type="submit"
@@ -46,7 +46,8 @@ export function CreateLinkForm() {
           {pending ? "Encurtando…" : "Encurtar"}
         </button>
       </div>
-      {state.error && (
+      {/* Some durante o envio: um erro igual ao anterior volta a ser anunciado. */}
+      {!pending && state.error && (
         <p
           id="url-erro"
           role="alert"

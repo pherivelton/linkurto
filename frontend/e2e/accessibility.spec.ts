@@ -81,3 +81,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test("com o texto em 200%, a confirmação cabe em 360 px", async ({
+  page,
+  request,
+}) => {
+  await createLink(request, "https://nestjs.com/");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+
+  await page.getByRole("button", { name: /^Excluir/ }).click();
+
+  const dialog = await page.getByRole("alertdialog").boundingBox();
+  const cancel = await page
+    .getByRole("button", { name: "Cancelar" })
+    .boundingBox();
+  expect(cancel!.x).toBeGreaterThan(dialog!.x);
+});

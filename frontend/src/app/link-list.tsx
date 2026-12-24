@@ -21,7 +21,8 @@ export async function LinkList() {
   }
 
   return (
-    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    // O Safari ignora a lista sem marcadores; o role a devolve ao VoiceOver.
+    <ul role="list" className="divide-y divide-zinc-200 dark:divide-zinc-800">
       {links.map((link) => (
         <li key={link.id} className="flex flex-col gap-1 py-4">
           <a

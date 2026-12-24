@@ -16,7 +16,7 @@ export default function Home() {
       <CreateLinkForm />
 
       <section aria-labelledby="seus-links" className="flex flex-col gap-2">
-        <h2 id="seus-links" className="text-lg font-semibold">
+        <h2 id="seus-links" tabIndex={-1} className="text-lg font-semibold">
           Seus links
         </h2>
         <DeleteLinkDialog>

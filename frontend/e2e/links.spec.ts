@@ -89,6 +89,14 @@ test("mostra o erro da API junto do campo e mantém o texto", async ({
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   await expect(field).toHaveValue("javascript:alert(1)");
 
+  // O leitor de tela só repete um erro igual se o elemento for recriado.
+  const alert = page.locator("form").getByRole("alert");
+  await alert.evaluate((element) => element.setAttribute("data-old", ""));
+  await field.press("Enter");
+  await expect(page.locator('form [role="alert"]:not([data-old])')).toHaveText(
+    "Deve ser uma URL http ou https válida.",
+  );
+
   // Corrigir a URL remove o erro.
   await field.fill("https://nestjs.com/");
   await field.press("Enter");
@@ -105,6 +113,19 @@ test("um clique duplo cria um link só", async ({ page, request }) => {
   await expect(page.locator("form").getByRole("status")).toContainText("Link criado");
   const links = await (await request.get(`${API}/links`)).json();
   expect(links).toHaveLength(1);
+});
+
+test("com a API ainda fora do ar, tentar de novo mantém o aviso", async ({
+  page,
+}) => {
+  await page.goto(WEB_SEM_API);
+  await expect(page.getByRole("main")).toBeVisible();
+
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+
+  await expect(page.locator("main").getByRole("alert")).toContainText(
+    "Não foi possível carregar seus links",
+  );
 });
 
 test("com a API fora do ar, avisa e permite tentar de novo", async ({
@@ -125,6 +146,10 @@ test("com a API fora do ar, avisa e permite tentar de novo", async ({
   try {
     await page.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+    // O botão sumiu; sem isto, o foco voltaria para o começo da página.
+    await expect(
+      page.getByRole("heading", { name: "Seus links" }),
+    ).toBeFocused();
   } finally {
     api.closeAllConnections();
     api.close();

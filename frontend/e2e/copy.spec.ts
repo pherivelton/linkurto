@@ -58,3 +58,23 @@ test("o aviso de cópia não tira o botão de excluir do lugar", async ({
   ).not.toBeEmpty();
   expect(await deleteButton.boundingBox()).toEqual(before);
 });
+
+test("copiar de novo repete o aviso para o leitor de tela", async ({
+  page,
+  request,
+}) => {
+  await createLink(request, "https://nestjs.com/");
+  await page.goto("/");
+  const status = page.getByRole("listitem").getByRole("status");
+  const copyButton = page.getByRole("button", { name: /^Copiar/ });
+
+  await copyButton.click();
+  await expect(status).not.toBeEmpty();
+  // Um texto igual só é anunciado se o elemento dele for recriado.
+  await status.evaluate((element) =>
+    element.firstElementChild?.setAttribute("data-old", ""),
+  );
+  await copyButton.click();
+
+  await expect(status.locator("span:not([data-old])")).toBeVisible();
+});

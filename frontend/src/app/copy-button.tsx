@@ -3,22 +3,29 @@
 import { useEffect, useState } from "react";
 
 export function CopyButton({ text }: { text: string }) {
-  const [message, setMessage] = useState("");
+  const [{ message, attempt }, setResult] = useState({
+    message: "",
+    attempt: 0,
+  });
 
   // Some sozinha, para não haver "Copiado" em dois links ao mesmo tempo.
   useEffect(() => {
     if (message !== "Copiado") return;
-    const timer = setTimeout(() => setMessage(""), 4000);
+    const timer = setTimeout(() => show(""), 4000);
     return () => clearTimeout(timer);
-  }, [message]);
+  }, [message, attempt]);
+
+  function show(message: string) {
+    setResult(({ attempt }) => ({ message, attempt: attempt + 1 }));
+  }
 
   async function copy() {
     try {
       // Sem HTTPS fora do localhost, "clipboard" nem existe e cai no catch.
       await navigator.clipboard.writeText(text);
-      setMessage("Copiado");
+      show("Copiado");
     } catch {
-      setMessage("Não foi possível copiar. Selecione o link e copie à mão.");
+      show("Não foi possível copiar. Selecione o link e copie à mão.");
     }
   }
 
@@ -36,7 +43,8 @@ export function CopyButton({ text }: { text: string }) {
         role="status"
         className="order-last text-sm text-zinc-700 dark:text-zinc-300"
       >
-        {message}
+        {/* Recriado a cada cópia, para um aviso igual ser anunciado de novo. */}
+        <span key={attempt}>{message}</span>
       </span>
     </>
   );
