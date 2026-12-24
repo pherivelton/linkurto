@@ -19,8 +19,9 @@ Leia o [CONSTRAINTS.md](CONSTRAINTS.md) antes de codar. Não afrouxe a régua pa
 6. No PR, repita as duas revisões no conjunto das mudanças em relação à `main`. Escreva na descrição o que cada uma achou, ou que não achou nada.
 7. No mesmo PR, marque o PRD como entregue e atualize o que mudou no README e nos `AGENTS.md`.
 8. Com o PR aberto, passe o conjunto das mudanças pelo agente `code-reviewer`. Confira cada achado no código e corrija o que proceder. Não publique o relatório dele no GitHub.
+9. Se a mudança envolver segurança, como login, senha, sessão, permissão ou dados pessoais, passe também o agente `security-auditor`. Faça o mesmo sempre que outro agente apontar algo de segurança. Trate os achados como no passo 8.
 
-Correções de bugs, dependências e ajustes de configuração não precisam de PRD, mas passam pelas mesmas revisões, inclusive a do `code-reviewer`.
+Correções de bugs, dependências e ajustes de configuração não precisam de PRD, mas passam pelas mesmas revisões, inclusive as dos agentes dos passos 8 e 9.
 
 ## Branches e PRs
 
