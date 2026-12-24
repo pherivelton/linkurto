@@ -11,7 +11,11 @@ if (!new URL(DATABASE_URL).pathname.endsWith("_test")) {
 
 // Portas próprias, para rodar junto com o ambiente de desenvolvimento.
 const WEB = "http://localhost:3100";
-const API = "http://localhost:3101";
+export const API = "http://localhost:3101";
+
+// Um segundo frontend, ligado a uma API que não existe.
+export const WEB_SEM_API = "http://localhost:3102";
+export const API_FORA_DO_AR = "http://127.0.0.1:3103";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -36,6 +40,11 @@ export default defineConfig({
       command: "npx next start -p 3100",
       url: WEB,
       env: { API_URL: API },
+    },
+    {
+      command: "npx next start -p 3102",
+      url: WEB_SEM_API,
+      env: { API_URL: API_FORA_DO_AR },
     },
   ],
 });
