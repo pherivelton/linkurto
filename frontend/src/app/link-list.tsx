@@ -1,12 +1,7 @@
 import { listLinks, shortUrl } from "@/lib/api";
 import { CopyButton } from "./copy-button";
 import { DeleteButton } from "./delete-link";
-
-const dateFormat = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Sao_Paulo",
-});
+import { LocalTime } from "./local-time";
 
 export async function LinkList() {
   const links = await listLinks();
@@ -38,10 +33,9 @@ export async function LinkList() {
           </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {link.clicks} {link.clicks === 1 ? "clique" : "cliques"} · criado em{" "}
-            <time dateTime={link.createdAt}>
-              {dateFormat.format(new Date(link.createdAt))}
-            </time>
+            <LocalTime date={link.createdAt} />
           </p>
+          {link.expiresAt && <Expiry date={link.expiresAt} />}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <CopyButton text={shortUrl(link.code)} />
             <DeleteButton
@@ -55,5 +49,17 @@ export async function LinkList() {
         </li>
       ))}
     </ul>
+  );
+}
+
+function Expiry({ date }: { date: string }) {
+  return new Date(date) <= new Date() ? (
+    <p className="text-sm font-medium text-red-700 dark:text-red-400">
+      Expirado em <LocalTime date={date} />
+    </p>
+  ) : (
+    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      Vale até <LocalTime date={date} />
+    </p>
   );
 }

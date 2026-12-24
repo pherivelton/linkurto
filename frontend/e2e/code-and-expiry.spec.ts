@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { API } from "../playwright.config";
-import { api, signIn } from "./api";
+import { api, createExpiredLink, createLink, signIn } from "./api";
 
 // Longe do fuso do servidor, para provar que vale o da pessoa.
 test.use({ timezoneId: "Asia/Tokyo" });
@@ -95,4 +95,44 @@ test("cada erro aponta para o próprio campo", async ({ page }) => {
   await expect(url).not.toHaveAttribute("aria-invalid");
   await expect(code).toHaveAttribute("aria-invalid", "true");
   await expect(expiresAt).toHaveAttribute("aria-invalid", "true");
+});
+
+test("a lista mostra a validade no horário da pessoa", async ({ page }) => {
+  await createLink(page, "https://nestjs.com/", {
+    expiresAt: "2999-12-31T20:00:00-03:00",
+  });
+  await createLink(page, "https://nextjs.org/");
+  // O servidor escreve um horário e o navegador, outro: não pode dar conflito.
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.reload();
+
+  const items = page.getByRole("listitem");
+  await expect(items.nth(1)).toContainText("Vale até 01/01/3000, 08:00");
+  await expect(items.nth(0)).toContainText("https://nextjs.org/");
+  await expect(items.nth(0)).not.toContainText("Vale até");
+  await expect(page.getByText("Expirado em")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("o link expirado continua na lista, com o aviso, e abre a página de expirado", async ({
+  page,
+}) => {
+  await createExpiredLink(page);
+
+  await page.reload();
+
+  const item = page.getByRole("listitem");
+  await expect(item).toContainText(/Expirado em \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/);
+  await expect(item).not.toContainText("Vale até");
+  await expect(item).toContainText("0 cliques");
+  const [opened] = await Promise.all([
+    page.waitForEvent("popup"),
+    item.getByRole("link").click(),
+  ]);
+  await expect(
+    opened.getByRole("heading", { name: "Este link expirou" }),
+  ).toBeVisible();
+  await expect(item.getByRole("button", { name: /^Excluir/ })).toBeVisible();
 });

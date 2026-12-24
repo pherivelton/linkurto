@@ -13,6 +13,8 @@ export type Link = {
   url: string;
   clicks: number;
   createdAt: string;
+  /** Sem ela, o link não expira. */
+  expiresAt: string | null;
 };
 
 export type NewLink = { url: string; code?: string; expiresAt?: string };

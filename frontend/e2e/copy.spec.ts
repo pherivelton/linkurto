@@ -48,6 +48,8 @@ test("o aviso de cópia não tira o botão de excluir do lugar", async ({
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
   const deleteButton = page.getByRole("button", { name: /^Excluir/ });
+  // Clicar em um botão fora da tela rola a página, o que mudaria a posição.
+  await deleteButton.scrollIntoViewIfNeeded();
   const before = await deleteButton.boundingBox();
 
   await page.getByRole("button", { name: /^Copiar/ }).click();

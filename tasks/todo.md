@@ -148,7 +148,7 @@ Depende de: 14 e 15. Arquivos: `create-link-form.tsx`, `actions.ts`, `frontend/e
 
 ### [ ] 17. Validade na lista e entrega (S)
 
-- [ ] A lista mostra a validade e destaca os expirados, não só pela cor.
+- [x] A lista mostra a validade e destaca os expirados, não só pela cor.
 - [ ] `README.md` atualizado, PRD 0005 marcado como entregue, e PR aberto.
 
 Depende de: 16.
