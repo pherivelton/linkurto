@@ -1,6 +1,6 @@
 # 0004 - Login
 
-**Status:** Entregue
+**Status:** Entregue ([PR #16](https://github.com/pherivelton/linkurto/pull/16))
 
 ## Problema
 
