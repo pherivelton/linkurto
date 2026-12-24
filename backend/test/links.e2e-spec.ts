@@ -52,6 +52,7 @@ describe('Links (e2e)', () => {
     ['texto que não é URL', { url: 'nestjs' }],
     ['protocolo perigoso', { url: 'javascript:alert(1)' }],
     ['URL longa demais', { url: `https://a.com/${'a'.repeat(2048)}` }],
+    ['caractere nulo', { url: 'https://a.com/\0' }],
   ])('rejeita com 400: %s', async (_, body) => {
     await request(app.getHttpServer()).post('/links').send(body).expect(400);
   });
@@ -139,7 +140,7 @@ describe('Links (e2e)', () => {
     );
   });
 
-  it.each(['abc', '0', '1.5', '99999999999'])(
+  it.each(['abc', '0', '1.5', '1e1', '0x10', '99999999999'])(
     'rejeita id inválido com 400: %s',
     async (id) => {
       await request(app.getHttpServer()).delete(`/links/${id}`).expect(400);
