@@ -59,7 +59,10 @@ A estrutura do banco só muda por migrations. Depois de criar ou alterar uma ent
 2. Revise o SQL gerado e adicione a classe à lista em `src/database/migrations/index.ts`.
 3. Reinicie o backend: as migrations pendentes são aplicadas ao iniciar.
 
-Para desfazer a última: `npm run migration:revert`.
+Para desfazer a última, com o backend parado:
+
+1. Rode `npm run migration:revert`. Os dados que ela criou são perdidos: desfazer a coluna `clicks`, por exemplo, apaga a contagem.
+2. Só depois, tire a classe da lista em `src/database/migrations/index.ts` e desfaça a mudança na entidade. Se ela continuar na lista, o backend a aplica de novo ao iniciar.
 
 ## Banco de dados
 
