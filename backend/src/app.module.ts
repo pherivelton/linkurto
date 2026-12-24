@@ -32,6 +32,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'backend',
       // Sem chave fica desligado, em vez de avisar a cada início.
       enabled: Boolean(process.env.OBSERVE_APP_KEY),
+      // Por padrão, um pedido que falha enviaria o endereço completo do site
+      // anterior, e o sistema promete guardar só o domínio.
+      http: { capture: false },
     }),
     AuthModule,
     LinksModule,

@@ -1,7 +1,19 @@
 import { z } from 'zod';
 
-// Endereços da própria API: um link com esse código nunca abriria.
-const RESERVED_CODES = ['auth', 'links'];
+const RESERVED_CODES = [
+  // Endereços da própria API: um link com esse código nunca abriria.
+  'auth',
+  'links',
+  // Parecem páginas do sistema e serviriam para uma tela de login falsa.
+  'admin',
+  'api',
+  'conta',
+  'criar-conta',
+  'entrar',
+  'login',
+  'senha',
+  'suporte',
+];
 
 export const createLinkSchema = z.object({
   // Só http e https: impede links como "javascript:..." no redirecionamento.

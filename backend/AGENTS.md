@@ -42,7 +42,10 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 - **Login:** every route requires a session unless it is marked `@Public()`. Only sign-up, sign-in and the redirect are public. Read the signed-in account with `@CurrentUser()`.
 - **Data that belongs to someone:** filter by `userId` in the query itself, and answer 404 for another person's row, the same as for a missing one.
 - **Rate limits:** `src/auth/rate-limit.ts` limits sign-up and sign-in by address, and sign-in by e-mail too. The address comes from `X-Forwarded-For`, trusted only from this machine, because the Next.js server makes the calls.
+- **Address:** the API listens on `127.0.0.1` only (`src/main.ts`), and so does the frontend (`-H` in its `package.json`).
 - **App-wide setup:** headers and proxy trust go in `src/configure-app.ts`, which `main.ts` and the e2e tests both call. Something set only in `main.ts` is never tested.
+- **Passwords:** the sign-up rules are in `src/auth/auth.schemas.ts` and `src/auth/password-strength.ts`, so tests need a password that follows them, such as `Senha-de-teste`. Sign-in never checks this, or older accounts would be locked out.
+- **Other sites:** `enableCsrfProtection()` in `src/configure-app.ts` answers 403 to a request that a browser sends from another site. If a page ever calls the API directly, list its address in `trustedOrigins`.
 - **Accounts:** only `UsersService` touches the password hash; everything else gets an `Account` (id and e-mail).
 - **e2e tests:** replace `PasswordHasher` with `new PasswordHasher({ logN: 10 })`, because the real one is slow on purpose. Reset the rate limit counts in `beforeEach` with `onApplicationShutdown()` on the `ThrottlerStorage`; clearing only its `storage` keeps the old counts. They need the database running, and they delete data. They use `encurtador_test`, never the development database.
 - **Before opening a PR:** `npm run format:check`, `lint`, `typecheck`, `test:cov` and `build`, the same steps as the CI. `test:cov` runs the unit and e2e tests together and checks the coverage limits in `CONSTRAINTS.md`.

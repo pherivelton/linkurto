@@ -1,7 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { createExpiredLink, createLink, emptyList, signIn } from "./api";
+import {
+  createExpiredLink,
+  createLink,
+  emptyList,
+  signIn,
+} from "./api";
 
 /** Regras do WCAG 2.2 A e AA. Só falhas graves reprovam (CONSTRAINTS.md). */
 async function expectAccessible(page: Page) {
@@ -99,6 +104,21 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expectAccessible(page);
       });
     }
+
+    test("/criar-conta, com senha fácil de adivinhar", async ({ page }) => {
+      await page.context().clearCookies();
+      await page.goto("/criar-conta");
+      // E-mail fixo: um sorteado poderia ter números iguais aos da senha.
+      await page
+        .getByRole("textbox", { name: "E-mail" })
+        .fill("pessoa@exemplo.com");
+      await page.getByRole("textbox", { name: "Senha" }).fill("Senha@123456");
+      await page.getByRole("button", { name: "Criar conta" }).click();
+      await expect(page.locator("form").getByRole("alert")).toContainText(
+        "fácil de adivinhar",
+      );
+      await expectAccessible(page);
+    });
 
     test("estatísticas com cliques, sem cliques e de um link inexistente", async ({
       page,

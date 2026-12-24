@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { containsEmailPart, isEasyToGuess } from './password-strength.js';
 
 const email = z
   .string('deve ser um e-mail válido')
@@ -9,13 +10,28 @@ const email = z
       .max(254, 'deve ter no máximo 254 caracteres'),
   );
 
-export const signUpSchema = z.object({
-  email,
-  password: z
-    .string('deve ter de 8 a 128 caracteres')
-    .min(8, 'deve ter de 8 a 128 caracteres')
-    .max(128, 'deve ter de 8 a 128 caracteres'),
-});
+export const signUpSchema = z
+  .object({
+    email,
+    password: z
+      .string('deve ter de 12 a 128 caracteres')
+      .min(12, 'deve ter de 12 a 128 caracteres')
+      .max(128, 'deve ter de 12 a 128 caracteres')
+      .regex(/\p{Lu}/u, 'precisa de uma letra maiúscula')
+      .regex(/\p{Ll}/u, 'precisa de uma letra minúscula')
+      // Pontuação ou símbolo; espaço não conta.
+      .regex(/[\p{P}\p{S}]/u, 'precisa de um caractere especial, como ! ou @'),
+  })
+  .refine(({ email, password }) => !containsEmailPart(password, email), {
+    path: ['password'],
+    error: 'não pode ter partes do seu e-mail',
+  })
+  .refine(({ password }) => !isEasyToGuess(password), {
+    path: ['password'],
+    error: 'é fácil de adivinhar, escolha uma menos comum',
+    // Só depois das outras regras, para não somar mais um erro a elas.
+    when: ({ issues }) => issues.length === 0,
+  });
 
 // Sem as regras do cadastro: aqui, uma senha fora da regra é só uma senha errada.
 export const signInSchema = z.object({

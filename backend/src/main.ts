@@ -11,6 +11,7 @@ async function bootstrap() {
   });
   configureApp(app);
   const config = app.get<ConfigService<Env, true>>(ConfigService);
-  await app.listen(config.get('PORT', { infer: true }));
+  // Só este computador: sem o endereço, a API atenderia a rede inteira.
+  await app.listen(config.get('PORT', { infer: true }), '127.0.0.1');
 }
 await bootstrap();

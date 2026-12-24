@@ -16,7 +16,7 @@ export default function SignUpPage() {
         button="Criar conta"
         pendingButton="Criando…"
         passwordAutoComplete="new-password"
-        passwordHint="De 8 a 128 caracteres. Guarde bem: ainda não dá para recuperar a senha."
+        passwordHint="De 12 a 128 caracteres, com letra maiúscula, letra minúscula e um caractere especial, como ! ou @. Pode ter espaços. Não use partes do seu e-mail. Guarde bem: ainda não dá para recuperar a senha."
       />
       <p className="text-zinc-600 dark:text-zinc-400">
         Já tem conta?{" "}

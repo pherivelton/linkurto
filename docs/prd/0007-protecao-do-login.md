@@ -26,6 +26,18 @@ Cabeçalhos:
 - [x] As páginas só carregam scripts, estilos e imagens do próprio linkurto.
 - [x] As respostas não revelam o Next.js nem o Express em `X-Powered-By`.
 
+Correções da auditoria de segurança de 24/12/2026:
+
+- [x] A senha do cadastro tem de 12 a 128 caracteres, com pelo menos uma letra maiúscula, uma minúscula e um caractere especial.
+- [x] A senha pode ter espaços, e eles fazem parte dela. Espaço não conta como caractere especial.
+- [x] A senha não contém partes do e-mail, sem diferenciar maiúsculas nem acentos: com `maria.souza@gmail.com`, nem `maria` nem `souza`.
+- [x] Senhas muito comuns são recusadas mesmo cumprindo as regras acima, como `Senha@123456`.
+- [x] A mensagem diz de uma vez tudo o que falta nas regras, e nunca repete a senha. O aviso de senha muito comum vem depois, quando o resto está certo. Contas antigas continuam entrando.
+- [x] Um pedido feito pelo navegador a partir de outro site é recusado (403) antes de gravar qualquer coisa.
+- [x] A tela e a API só atendem neste computador, e não na rede.
+- [x] Nomes que parecem páginas do sistema, como `entrar` e `login`, não podem ser códigos de link.
+- [x] Se o NestJS Observe for ligado, ele não recebe o endereço completo do site anterior.
+
 ## Fora do escopo
 
 - Captcha e aviso por e-mail quando houver muitas tentativas.
@@ -40,12 +52,17 @@ Cabeçalhos:
 | Limitar também por endereço | barra quem testa muitos e-mails e evita sobrecarga |
 | A mesma resposta para e-mail que não existe | o bloqueio não revela quem tem conta |
 | Entrar com sucesso também conta | é mais simples, e ninguém entra 10 vezes em 15 minutos |
+| Regras de composição, e não só uma nota de força | são simples de explicar, e a tela diz exatamente o que falta |
+| Do e-mail, conta só o que vem antes do @, em partes de 3 ou mais letras ou números | partes menores, e o `com` do final, apareceriam em muitas senhas boas |
+| Medir também com o pacote `@zxcvbn-ts/core`, a partir da nota 3 de 4 | só as regras aceitariam `Senha@123456`; o pacote conhece as senhas mais usadas e palavras em português |
+| A senha é medida no backend, e não em um serviço de senhas vazadas | nenhuma parte dela sai do computador |
 | Contagem na memória | há um backend só; ela zera quando ele reinicia |
 | Cabeçalhos escritos à mão, sem o pacote `helmet` | são poucas linhas |
 | `'unsafe-inline'` nos scripts das telas | o Next.js põe scripts nas páginas prontas; tirar exigiria montar cada página a cada visita |
 
 ## Limites conhecidos
 
+- Uma senha previsível ainda pode passar, como `Flamengo2024!`: ela cumpre as regras e tem nota 3.
 - Alguém pode errar a senha de outra pessoa de propósito e impedir que ela entre por 15 minutos. Quem já está logado continua.
 - Sem um servidor na frente do Next.js, dá para falsificar o endereço no cabeçalho `X-Forwarded-For`. O limite por e-mail continua valendo.
 
@@ -55,6 +72,13 @@ Cabeçalhos:
 - [ ] Colocar um servidor na frente do Next.js que informe o endereço verdadeiro em `X-Forwarded-For`.
 - [ ] Usar HTTPS e enviar o cabeçalho `Strict-Transport-Security`.
 - [ ] Com mais de um backend, guardar a contagem em um lugar comum, como o Redis.
-- [ ] Rever a senha do banco, que hoje é a do exemplo.
+- [ ] Separar o endereço interno da API do endereço público do link curto, que hoje são o mesmo `API_URL`, e tornar configurável em quem a API confia para ler `X-Forwarded-For`. Sem isso, o limite por endereço pode contar todo mundo como uma pessoa só. O servidor da frente também precisa cuidar desse cabeçalho na API.
+- [ ] Tornar configurável o endereço em que a tela e a API atendem, hoje fixo em `127.0.0.1`.
+- [ ] Permitir trocar a senha, encerrando as sessões abertas em todos os aparelhos. Hoje, quem teve a senha descoberta não consegue expulsar o invasor.
+- [ ] Permitir que a pessoa exclua a própria conta e os dados dela, o que a LGPD provavelmente exige.
+- [ ] Ter como desativar um link malicioso criado por outra pessoa e um contato para denúncias.
+- [ ] Rever a senha do banco, que hoje é a do exemplo, e trocar o usuário, que hoje tem poder total sobre o servidor de banco, por um comum.
 - [ ] Limitar a criação de links. Uma conta criou 300 em 5 segundos, e poderia ocupar todos os códigos bons.
 - [ ] Limitar os cliques que viram registro e decidir por quanto tempo guardá-los. Cada acesso grava uma linha, sem exigir login.
+- [ ] Enviar `Cache-Control: private, no-store` nas respostas da API que dependem de login, para um cache no caminho não guardá-las.
+- [ ] Fixar as actions da CI e as imagens Docker pelo código exato (SHA), e não pela versão.
