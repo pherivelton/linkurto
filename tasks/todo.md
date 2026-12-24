@@ -146,10 +146,10 @@ Depende de: 14. Arquivos: `links.schemas.ts`, `links.service.ts`, `link.entity.t
 
 Depende de: 14 e 15. Arquivos: `create-link-form.tsx`, `actions.ts`, `frontend/e2e/`.
 
-### [ ] 17. Validade na lista e entrega (S)
+### [x] 17. Validade na lista e entrega (S)
 
 - [x] A lista mostra a validade e destaca os expirados, não só pela cor.
-- [ ] `README.md` atualizado, PRD 0005 marcado como entregue, e PR aberto.
+- [x] `README.md` atualizado, PRD 0005 marcado como entregue, e PR aberto.
 
 Depende de: 16.
 

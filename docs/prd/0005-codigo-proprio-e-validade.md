@@ -1,6 +1,6 @@
 # 0005 - Código próprio e validade
 
-**Status:** Aprovado
+**Status:** Entregue ([PR #20](https://github.com/pherivelton/linkurto/pull/20))
 
 ## Problema
 
