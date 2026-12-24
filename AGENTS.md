@@ -18,8 +18,9 @@ Leia o [CONSTRAINTS.md](CONSTRAINTS.md) antes de codar. Não afrouxe a régua pa
 5. Antes de cada commit, revise a mudança com as skills `code-review-and-quality` e `security-and-hardening`, e corrija o que elas acharem.
 6. No PR, repita as duas revisões no conjunto das mudanças em relação à `main`. Escreva na descrição o que cada uma achou, ou que não achou nada.
 7. No mesmo PR, marque o PRD como entregue e atualize o que mudou no README e nos `AGENTS.md`.
+8. Com o PR aberto, passe o conjunto das mudanças pelo agente `code-reviewer`. Confira cada achado no código, corrija o que proceder e publique o resultado como comentário no PR, dizendo que a revisão foi feita por um agente. Ele só comenta: não aprova nem faz merge.
 
-Correções de bugs, dependências e ajustes de configuração não precisam de PRD, mas passam pela mesma revisão de segurança.
+Correções de bugs, dependências e ajustes de configuração não precisam de PRD, mas passam pelas mesmas revisões, inclusive a do `code-reviewer`.
 
 ## Branches e PRs
 

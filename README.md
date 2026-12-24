@@ -36,7 +36,8 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
 Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê só os próprios links, mas os links curtos abrem para qualquer um.
 
 - **Safari:** pode recusar o cookie de login em `http://localhost`. Use Chrome, Edge ou Firefox.
-- **Outro endereço:** o login exige HTTPS fora do `localhost`, como ao abrir pelo IP da rede.
+- **Outro aparelho:** a tela e a API só atendem neste computador. Pelo IP da rede, nada abre.
+- **Senha:** de 12 a 128 caracteres, com letra maiúscula, letra minúscula e um caractere especial. Pode ter espaços, que não contam como caractere especial. Não pode ter partes do e-mail nem ser muito comum, como `Senha@123456`. Contas antigas continuam entrando com a senha que têm.
 - **Senha esquecida:** ainda não dá para recuperar.
 - **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Reiniciar o backend zera a contagem.
 - **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
@@ -59,6 +60,8 @@ A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o l
 | `GET /:code` | redireciona para a URL original e conta um clique; não exige login | 302, 404, 410 |
 
 O login fica em um cookie de sessão que dura 7 dias. Para testar com o `curl`, use `-c cookies.txt` ao entrar e `-b cookies.txt` nas outras chamadas.
+
+Um `POST` ou `DELETE` que o navegador faz a partir de outro site responde 403.
 
 - **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso responde 409.
 - **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista, e o código só fica livre quando o link é excluído. Sem ela, o link não expira.
