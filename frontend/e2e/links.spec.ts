@@ -1,17 +1,9 @@
 import { createServer } from "node:http";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { API, API_FORA_DO_AR, WEB_SEM_API } from "../playwright.config";
+import { createLink, deleteAllLinks } from "./api";
 
-async function createLink(request: APIRequestContext, url: string) {
-  const response = await request.post(`${API}/links`, { data: { url } });
-  expect(response.status()).toBe(201);
-  return (await response.json()) as { id: number; code: string };
-}
-
-test.beforeEach(async ({ request }) => {
-  const links = await (await request.get(`${API}/links`)).json();
-  for (const { id } of links) await request.delete(`${API}/links/${id}`);
-});
+test.beforeEach(({ request }) => deleteAllLinks(request));
 
 test("a página abre em português, com o título do linkurto", async ({
   page,

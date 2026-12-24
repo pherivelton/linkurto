@@ -2,6 +2,8 @@
 
 Encurtador de links, feito para aprender NestJS e Next.js. Como rodar: [README.md](README.md).
 
+Leia o [CONSTRAINTS.md](CONSTRAINTS.md) antes de codar. Não afrouxe a régua para fazer uma mudança passar.
+
 - `backend/`: API em NestJS. Leia também [backend/AGENTS.md](backend/AGENTS.md).
 - `frontend/`: tela em Next.js. Leia também [frontend/AGENTS.md](frontend/AGENTS.md).
 - `docs/prd/`: um PRD por funcionalidade, com o contexto e as decisões.

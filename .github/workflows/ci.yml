@@ -42,6 +42,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0 # a cobertura compara a branch com a main
 
       - uses: actions/setup-node@v7
         with:
@@ -62,11 +63,8 @@ jobs:
       - name: Tipos (TypeScript)
         run: npm run typecheck
 
-      - name: Testes unitários com cobertura
+      - name: Testes unitários e e2e, com cobertura
         run: npm run test:cov
-
-      - name: Testes e2e
-        run: npm run test:e2e
         env:
           TEST_DATABASE_URL: postgres://encurtador:encurtador@localhost:5432/encurtador_test
 
@@ -177,6 +175,37 @@ jobs:
           path: frontend/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  # As regras e os motivos estão no CONSTRAINTS.md.
+  quality:
+    name: Régua de qualidade
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # o piso compara a branch com a main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Piso
+        run: node scripts/floor-guard.mjs
+
+      # --redact: o segredo encontrado nunca aparece no log.
+      - name: Segredos (gitleaks)
+        if: ${{ !cancelled() }}
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 dir /repo --redact --no-banner
+
+      - name: Falhas no código (Semgrep)
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -v "$PWD:/src:ro" semgrep/semgrep:1.190.0 \
+            semgrep scan --config p/default --metrics=off --strict --json --quiet \
+            backend/src frontend/src scripts .github docker docker-compose.yml > semgrep.json
+          node scripts/semgrep-gate.mjs semgrep.json
 
   audit:
     name: Segurança (${{ matrix.app }})

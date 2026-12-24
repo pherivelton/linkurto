@@ -4,7 +4,8 @@ Plano, decisões e riscos: [plan.md](plan.md).
 
 Toda tarefa só termina quando passam, na pasta que mudou, os comandos abaixo:
 
-- `backend/`: `npm run format:check`, `lint`, `typecheck`, `test`, `test:e2e` e `build`.
+- Na raiz: `node scripts/floor-guard.mjs` ([régua](../CONSTRAINTS.md)).
+- `backend/`: `npm run format:check`, `lint`, `typecheck`, `test:cov` e `build`.
 - `frontend/`: `npm run lint`, `npm run build` e, a partir da tarefa 1, `npm run test:e2e`.
 
 ## PR 1: Tela (PRD 0003)
