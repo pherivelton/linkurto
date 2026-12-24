@@ -113,10 +113,10 @@ Depende de: 10. Arquivos: `frontend/src/app/entrar/`, `frontend/src/app/criar-co
 
 Depende de: 11. Arquivos: `backend/src/links/` (entidade, serviço e controller), migration, testes dos dois lados.
 
-### [ ] 13. Entrega do login (S)
+### [x] 13. Entrega do login (S)
 
-- [ ] `README.md`, `.env.example` e os `AGENTS.md` atualizados, incluindo o aviso do Safari e "rota nova nasce fechada".
-- [ ] O PRD 0001 aponta para o 0004, que muda a decisão dele sobre login. PRD 0004 marcado como entregue, e PR aberto.
+- [x] `README.md`, `.env.example` e os `AGENTS.md` atualizados, incluindo o aviso do Safari e "rota nova nasce fechada".
+- [x] O PRD 0001 aponta para o 0004, que muda a decisão dele sobre login. PRD 0004 marcado como entregue, e PR aberto.
 
 Depende de: 8 a 12.
 

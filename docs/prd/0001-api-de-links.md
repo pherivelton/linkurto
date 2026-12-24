@@ -22,7 +22,7 @@ Criar, listar e excluir links curtos por uma API HTTP, que será usada pela tela
 
 - Redirecionamento e contagem de cliques: [PRD 0002](0002-redirecionamento-e-cliques.md).
 - Paginação da lista.
-- Login: qualquer pessoa com acesso à API pode listar e excluir links.
+- Login: qualquer pessoa com acesso à API pode listar e excluir links. Mudou no [PRD 0004](0004-login.md).
 - Escolher o próprio código ou editar um link.
 
 ## Decisões

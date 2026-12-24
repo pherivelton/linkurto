@@ -19,9 +19,14 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Convenções do projeto
 
 - **API:** só o servidor do Next.js fala com o backend, por `src/lib/api.ts` e pela variável `API_URL`. O navegador nunca chama a API, por isso ela não libera CORS.
+- **Login:** `src/lib/api.ts` repassa só o cookie `__Host-sid` entre o navegador e a API. Quando a API responde 401, ele leva para `/entrar`. `redirect()` funciona lançando um erro, então não o chame dentro de um `try`.
+- **Apagar o cookie:** `cookies().delete()` não apaga o `__Host-sid`, porque não envia `Secure`. Use `setSessionCookie("", 0)`.
+- **Páginas visitadas:** o Next.js as mantém escondidas, com os dados. Por isso "Sair" recarrega tudo, e os `id` de uma página não podem se repetir em outra (use `useId`).
 - **Mudanças de dados:** Server Actions em `src/app/actions.ts`, que chamam `refresh()` para atualizar a lista. O que chega nelas vem do navegador e não é confiável.
 - **Dados sem cache:** com `cacheComponents` ligado, o que busca dados fica dentro de um `<Suspense>`, ou o build falha.
 - **Validação:** quem valida é a API, e a tela mostra a mensagem dela.
 - **Avisos:** o elemento com `role="status"` fica sempre na página e só o texto muda. Para esconder o vazio, use `empty:sr-only`, e não `empty:hidden`, que faz o leitor de tela perder o aviso.
 - **Testes:** `npm run test:e2e` compila tudo e sobe o backend e o frontend nas portas 3100 a 3103, com o banco `encurtador_test`. Pode rodar junto com o ambiente de desenvolvimento. Depois do build, `npx playwright test <nome>` roda um arquivo só; se o código mudou, compile de novo antes.
+- **Título da página:** toda página nova precisa de um `h1` com `tabIndex={-1}`. `FocusHeading` leva o foco para ele ao trocar de página; sem isso, o Tab começa no lugar errado.
+- **Contas nos testes:** os testes rodam em paralelo, e cada um entra com uma conta nova (`signIn`, em `e2e/api.ts`). Quem usa `WEB_SEM_API` leva a marca `@sem-api`, porque divide uma porta e precisa rodar em fila.
 - **Tela nova:** inclua cada estado dela em `e2e/accessibility.spec.ts`.
