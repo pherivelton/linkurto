@@ -46,6 +46,21 @@ export async function createLink(url: string): Promise<CreateLinkResult> {
   };
 }
 
+/** Diz se o link não existe mais, mesmo que outra aba já o tenha excluído. */
+export async function deleteLink(id: number): Promise<boolean> {
+  try {
+    // Number: o id chega do navegador e não pode mudar o caminho da URL.
+    const response = await fetch(`${API_URL}/links/${Number(id)}`, {
+      method: "DELETE",
+    });
+    if (response.ok || response.status === 404) return true;
+    console.error(`DELETE /links respondeu ${response.status}`);
+  } catch (error) {
+    console.error(error);
+  }
+  return false;
+}
+
 /** "url: deve ser..." vira "Deve ser...". */
 function readableMessage(message: string): string {
   const text = message.replace(/^\w+: /, "");

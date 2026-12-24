@@ -43,11 +43,11 @@ Depende de: 2. Arquivos: `frontend/src/app/actions.ts`, `frontend/src/app/create
 
 Depende de: 2. Arquivos: `frontend/src/app/copy-button.tsx`, `frontend/e2e/`.
 
-### [ ] 5. Excluir um link (S)
+### [x] 5. Excluir um link (S)
 
-- [ ] A confirmação diz qual link será apagado, e cancelar não apaga nada.
-- [ ] Depois de excluir, o link some da lista.
-- [ ] Se ele já foi apagado em outra aba, a lista só se atualiza.
+- [x] A confirmação diz qual link será apagado, e cancelar não apaga nada.
+- [x] Depois de excluir, o link some da lista.
+- [x] Se ele já foi apagado em outra aba, a lista só se atualiza.
 
 Depende de: 3. Arquivos: `frontend/src/app/delete-button.tsx`, `frontend/src/app/actions.ts`, `frontend/e2e/`.
 

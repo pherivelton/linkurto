@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { createLink, shortUrl } from "@/lib/api";
+import { createLink, deleteLink, shortUrl } from "@/lib/api";
 
 export type CreateLinkState = {
   /** O que volta para o campo: a URL digitada, ou vazio depois de criar. */
@@ -20,4 +20,16 @@ export async function createLinkAction(
 
   refresh();
   return { url: "", created: shortUrl(result.link.code) };
+}
+
+export async function deleteLinkAction(
+  id: number,
+): Promise<{ error: string } | undefined> {
+  if (!(await deleteLink(id))) {
+    return {
+      error:
+        "Não foi possível excluir o link. Confira se o backend está no ar e tente de novo.",
+    };
+  }
+  refresh();
 }

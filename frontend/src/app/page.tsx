@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CreateLinkForm } from "./create-link-form";
+import { DeleteLinkDialog } from "./delete-link";
 import { LinkList } from "./link-list";
 
 export default function Home() {
@@ -18,15 +19,17 @@ export default function Home() {
         <h2 id="seus-links" className="text-lg font-semibold">
           Seus links
         </h2>
-        <Suspense
-          fallback={
-            <p className="py-4 text-zinc-600 dark:text-zinc-400">
-              Carregando links…
-            </p>
-          }
-        >
-          <LinkList />
-        </Suspense>
+        <DeleteLinkDialog>
+          <Suspense
+            fallback={
+              <p className="py-4 text-zinc-600 dark:text-zinc-400">
+                Carregando links…
+              </p>
+            }
+          >
+            <LinkList />
+          </Suspense>
+        </DeleteLinkDialog>
       </section>
     </main>
   );
