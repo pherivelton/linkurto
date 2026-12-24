@@ -120,6 +120,63 @@ jobs:
       - name: Build
         run: npm run build
 
+  e2e:
+    name: Tela (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: encurtador
+          POSTGRES_PASSWORD: encurtador
+          POSTGRES_DB: encurtador_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U encurtador -d encurtador_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci && npm --prefix ../backend ci
+
+      - name: Instalar o navegador
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # Compila os dois lados e sobe backend e frontend (playwright.config.ts).
+      - name: Testes no navegador
+        run: npm run test:e2e
+        env:
+          TEST_DATABASE_URL: postgres://encurtador:encurtador@localhost:5432/encurtador_test
+
+      - name: Salvar o registro dos testes que falharam
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
   audit:
     name: Segurança (${{ matrix.app }})
     runs-on: ubuntu-latest
