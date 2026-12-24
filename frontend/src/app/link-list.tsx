@@ -1,4 +1,5 @@
 import { listLinks, shortUrl } from "@/lib/api";
+import { CopyButton } from "./copy-button";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -39,6 +40,9 @@ export async function LinkList() {
               {dateFormat.format(new Date(link.createdAt))}
             </time>
           </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <CopyButton text={shortUrl(link.code)} />
+          </div>
         </li>
       ))}
     </ul>

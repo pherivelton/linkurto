@@ -58,7 +58,7 @@ export function CreateLinkForm() {
       {/* Sempre na página, para o leitor de tela perceber a mudança. */}
       <p
         role="status"
-        className="text-sm break-all text-green-800 empty:hidden dark:text-green-400"
+        className="text-sm break-all text-green-800 empty:sr-only dark:text-green-400"
       >
         {state.created && `Link criado: ${state.created}`}
       </p>

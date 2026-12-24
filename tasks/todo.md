@@ -36,10 +36,10 @@ Depende de: 2. Arquivos: `frontend/src/app/actions.ts`, `frontend/src/app/create
 
 **Checagem:** criar e listar funcionam no navegador, e a CI passa. Parar para revisão.
 
-### [ ] 4. Copiar o link curto (S)
+### [x] 4. Copiar o link curto (S)
 
-- [ ] O botão copia o link completo e confirma.
-- [ ] Se o navegador não permitir, a tela avisa.
+- [x] O botão copia o link completo e confirma.
+- [x] Se o navegador não permitir, a tela avisa.
 
 Depende de: 2. Arquivos: `frontend/src/app/copy-button.tsx`, `frontend/e2e/`.
 

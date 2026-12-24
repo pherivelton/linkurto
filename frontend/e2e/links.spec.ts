@@ -70,7 +70,7 @@ test("cria um link, que aparece no topo da lista", async ({
   await expect(items).toHaveCount(2);
   await expect(items.first()).toContainText("https://nextjs.org/docs");
   const created = await items.first().getByRole("link").innerText();
-  await expect(page.getByRole("status")).toHaveText(`Link criado: ${created}`);
+  await expect(page.locator("form").getByRole("status")).toHaveText(`Link criado: ${created}`);
   await expect(page.getByLabel("URL para encurtar")).toHaveValue("");
 });
 
@@ -102,7 +102,7 @@ test("um clique duplo cria um link só", async ({ page, request }) => {
   await page.getByLabel("URL para encurtar").fill("https://nestjs.com/");
   await page.getByRole("button", { name: "Encurtar" }).dblclick();
 
-  await expect(page.getByRole("status")).toContainText("Link criado");
+  await expect(page.locator("form").getByRole("status")).toContainText("Link criado");
   const links = await (await request.get(`${API}/links`)).json();
   expect(links).toHaveLength(1);
 });

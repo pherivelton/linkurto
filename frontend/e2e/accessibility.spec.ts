@@ -40,7 +40,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await field.fill("https://nextjs.org/");
       await field.press("Enter");
-      await expect(page.getByRole("status")).toContainText("Link criado");
+      await expect(page.locator("form").getByRole("status")).toContainText("Link criado");
       await expectAccessible(page);
 
       await field.fill("nestjs");
