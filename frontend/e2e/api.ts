@@ -3,13 +3,13 @@ import { createServer, type IncomingMessage } from "node:http";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { API, API_FORA_DO_AR } from "../playwright.config";
 
-export const PASSWORD = "Senha-de-teste";
+export const PASSWORD = "Senha-de-teste-1";
 
 /** Os testes não apagam contas, então cada um usa um e-mail novo. */
 export const newEmail = () => `pessoa-${randomUUID()}@exemplo.com`;
 
 /** Cada conta vem de um endereço, para os testes não baterem no limite da API. */
-const newAddress = () => ({
+export const newAddress = () => ({
   "X-Forwarded-For": `198.18.${randomInt(256)}.${randomInt(256)}`,
 });
 

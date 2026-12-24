@@ -10,6 +10,7 @@ const email = z
       .max(254, 'deve ter no máximo 254 caracteres'),
   );
 
+// A tela mostra estas regras: mude também frontend/src/lib/sign-up-rules.ts.
 export const signUpSchema = z
   .object({
     email,
@@ -19,6 +20,7 @@ export const signUpSchema = z
       .max(128, 'deve ter de 12 a 128 caracteres')
       .regex(/\p{Lu}/u, 'precisa de uma letra maiúscula')
       .regex(/\p{Ll}/u, 'precisa de uma letra minúscula')
+      .regex(/\d/, 'precisa de um número')
       // Pontuação ou símbolo; espaço não conta.
       .regex(/[\p{P}\p{S}]/u, 'precisa de um caractere especial, como ! ou @'),
   })

@@ -28,7 +28,7 @@ Cabeçalhos:
 
 Correções da auditoria de segurança de 24/12/2026:
 
-- [x] A senha do cadastro tem de 12 a 128 caracteres, com pelo menos uma letra maiúscula, uma minúscula e um caractere especial.
+- [x] A senha do cadastro tem de 12 a 128 caracteres, com pelo menos uma letra maiúscula, uma minúscula e um caractere especial. Depois, o [PRD 0008](0008-validacao-no-cadastro.md) passou a exigir também um número e a mostrar as regras durante a digitação.
 - [x] A senha pode ter espaços, e eles fazem parte dela. Espaço não conta como caractere especial.
 - [x] A senha não contém partes do e-mail, sem diferenciar maiúsculas nem acentos: com `maria.souza@gmail.com`, nem `maria` nem `souza`.
 - [x] Senhas muito comuns são recusadas mesmo cumprindo as regras acima, como `Senha@123456`.

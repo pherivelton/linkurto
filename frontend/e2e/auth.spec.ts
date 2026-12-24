@@ -13,7 +13,10 @@ import {
 
 async function submit(page: Page, email: string, password: string, button: string) {
   await page.getByRole("textbox", { name: "E-mail" }).fill(email);
-  await page.getByRole("textbox", { name: "Senha" }).fill(password);
+  await page.getByRole("textbox", { name: "Senha", exact: true }).fill(password);
+  if (button === "Criar conta") {
+    await page.getByRole("textbox", { name: "Repetir senha" }).fill(password);
+  }
   await page.getByRole("button", { name: button }).click();
 }
 
@@ -23,12 +26,12 @@ const sessionCookie = async (page: Page) =>
 test("cria a conta e entra com uma senha que tem espaços", async ({ page }) => {
   const email = newEmail();
   await page.goto("/criar-conta");
-  await submit(page, email, "Praia verde mesa!", "Criar conta");
+  await submit(page, email, "Praia verde mesa 7!", "Criar conta");
   await expect(page).toHaveURL("/");
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL("/entrar");
 
-  await submit(page, email, "Praia verde mesa!", "Entrar");
+  await submit(page, email, "Praia verde mesa 7!", "Entrar");
 
   await expect(page).toHaveURL("/");
 });
@@ -123,9 +126,9 @@ test("com a senha errada, mostra o erro e mantém o e-mail", async ({
     "E-mail ou senha incorretos.",
   );
   await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(email);
-  await expect(page.getByRole("textbox", { name: "Senha" })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Senha", exact: true })).toHaveValue("");
   await expect(
-    page.getByRole("textbox", { name: "Senha" }),
+    page.getByRole("textbox", { name: "Senha", exact: true }),
   ).toHaveAccessibleDescription("E-mail ou senha incorretos.");
   expect(await sessionCookie(page)).toBeUndefined();
 });
@@ -171,22 +174,35 @@ test("ao criar conta, mostra o que a API recusou", async ({
   const alert = page.locator("form").getByRole("alert");
   await page.goto("/criar-conta");
 
-  await submit(page, "ana", "curta", "Criar conta");
-  await expect(alert).toContainText("E-mail: deve ser um e-mail válido.");
+  // As regras da tela não falam do máximo de 128 caracteres.
+  await submit(page, "pessoa@exemplo.com", PASSWORD.padEnd(129, "x"), "Criar conta");
   await expect(alert).toContainText("Senha: deve ter de 12 a 128 caracteres.");
-  await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue("ana");
+  await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(
+    "pessoa@exemplo.com",
+  );
 
   await submit(page, await createAccount(request), PASSWORD, "Criar conta");
   await expect(alert).toHaveText("Já existe uma conta com este e-mail.");
 });
 
-test("uma senha muito comum ou com parte do e-mail é recusada, com o motivo", async ({
+test("ao entrar, mostra todos os erros que a API devolveu", async ({ page }) => {
+  await page.goto("/entrar");
+
+  await submit(page, "ana", "", "Entrar");
+
+  await expect(page.locator("form").getByRole("alert")).toHaveText(
+    "E-mail: deve ser um e-mail válido. Senha: é obrigatória.",
+  );
+  await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue("ana");
+});
+
+test("uma senha muito comum é recusada pela API, com o motivo", async ({
   page,
 }) => {
-  const password = page.getByRole("textbox", { name: "Senha" });
+  const password = page.getByRole("textbox", { name: "Senha", exact: true });
   await page.goto("/criar-conta");
   await expect(password).toHaveAccessibleDescription(
-    /letra maiúscula, letra minúscula e um caractere especial.* Pode ter espaços/,
+    /Pode ter espaços.* 12 caracteres.*letra maiúscula.*letra minúscula.*número.*caractere especial.*partes do seu e-mail$/,
   );
 
   // E-mail fixo: um sorteado poderia ter números iguais aos da senha.
@@ -196,11 +212,11 @@ test("uma senha muito comum ou com parte do e-mail é recusada, com o motivo", a
     "Senha: é fácil de adivinhar, escolha uma menos comum.",
   );
   await expect(password).toHaveAttribute("aria-invalid", "true");
-
-  await submit(page, "maria.souza@exemplo.com", "Praia-souza-mesa", "Criar conta");
-  await expect(page.locator("form").getByRole("alert")).toHaveText(
-    "Senha: não pode ter partes do seu e-mail.",
-  );
+  // A senha volta vazia, então as regras e o botão voltam ao começo.
+  await expect(password).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Criar conta" }),
+  ).toBeDisabled();
 });
 
 test("o erro fica ligado só ao campo que precisa de correção", async ({
@@ -208,12 +224,12 @@ test("o erro fica ligado só ao campo que precisa de correção", async ({
   request,
 }) => {
   const email = page.getByRole("textbox", { name: "E-mail" });
-  const password = page.getByRole("textbox", { name: "Senha" });
+  const password = page.getByRole("textbox", { name: "Senha", exact: true });
   await page.goto("/criar-conta");
 
-  await submit(page, newEmail(), "curta", "Criar conta");
+  await submit(page, "pessoa@exemplo.com", "Senha@123456", "Criar conta");
   await expect(password).toHaveAttribute("aria-invalid", "true");
-  await expect(password).toHaveAccessibleDescription(/deve ter de 12/);
+  await expect(password).toHaveAccessibleDescription(/fácil de adivinhar/);
   await expect(email).not.toHaveAttribute("aria-invalid");
   await expect(email).toHaveAccessibleDescription("");
 
@@ -221,6 +237,10 @@ test("o erro fica ligado só ao campo que precisa de correção", async ({
   await expect(email).toHaveAttribute("aria-invalid", "true");
   await expect(email).toHaveAccessibleDescription(/^Já existe uma conta/);
   await expect(password).not.toHaveAttribute("aria-invalid");
+  await expect(page.getByText("E-mail válido")).toHaveCount(0);
+  await email.fill(newEmail());
+  await expect(email).not.toHaveAttribute("aria-invalid");
+  await expect(page.getByText("E-mail válido")).toBeVisible();
 
   await page.goto("/entrar");
   await submit(page, newEmail(), "", "Entrar");

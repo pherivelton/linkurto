@@ -37,7 +37,7 @@ Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê 
 
 - **Safari:** pode recusar o cookie de login em `http://localhost`. Use Chrome, Edge ou Firefox.
 - **Outro aparelho:** a tela e a API só atendem neste computador. Pelo IP da rede, nada abre.
-- **Senha:** de 12 a 128 caracteres, com letra maiúscula, letra minúscula e um caractere especial. Pode ter espaços, que não contam como caractere especial. Não pode ter partes do e-mail nem ser muito comum, como `Senha@123456`. Contas antigas continuam entrando com a senha que têm.
+- **Senha:** de 12 a 128 caracteres, com letra maiúscula, letra minúscula, um número e um caractere especial. A tela de criar conta marca cada regra cumprida, pede a senha duas vezes e só então libera o botão. Pode ter espaços, que não contam como caractere especial. Não pode ter partes do e-mail nem ser muito comum, como `Senha@123456`. Contas antigas continuam entrando com a senha que têm.
 - **Senha esquecida:** ainda não dá para recuperar.
 - **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Reiniciar o backend zera a contagem.
 - **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).

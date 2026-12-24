@@ -42,7 +42,7 @@ describe('Estatísticas (e2e)', () => {
   const signUp = async (email: string) => {
     const response = await request(app.getHttpServer())
       .post('/auth/sign-up')
-      .send({ email, password: 'Senha-de-teste' })
+      .send({ email, password: 'Senha-de-teste-1' })
       .expect(201);
     const cookie = response.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
     return request.agent(app.getHttpServer()).set('Cookie', cookie);

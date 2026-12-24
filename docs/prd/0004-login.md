@@ -15,7 +15,7 @@ Cada pessoa tem uma conta e só vê e exclui os próprios links. Os links curtos
 Conta e sessão:
 
 - [x] Dá para criar conta com e-mail e senha. A conta criada já entra logada.
-- [x] E-mail inválido ou senha com menos de 8 ou mais de 128 caracteres é recusado (400). Depois, o [PRD 0007](0007-protecao-do-login.md) subiu o mínimo para 12 e criou outras regras.
+- [x] E-mail inválido ou senha com menos de 8 ou mais de 128 caracteres é recusado (400). Depois, o [PRD 0007](0007-protecao-do-login.md) subiu o mínimo para 12 e criou outras regras, e o [PRD 0008](0008-validacao-no-cadastro.md) passou a exigir um número.
 - [x] E-mail já cadastrado é recusado (409), mesmo com duas requisições simultâneas ou com maiúsculas diferentes.
 - [x] Entrar com e-mail inexistente ou com senha errada dá a mesma resposta (401).
 - [x] Sair encerra a sessão no servidor: o cookie antigo deixa de funcionar.
