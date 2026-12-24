@@ -4,6 +4,7 @@ import {
   Get,
   Head,
   Header,
+  Headers,
   Param,
   Redirect,
   UseFilters,
@@ -11,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { LinkUnavailableFilter } from './link-unavailable.filter.js';
 import { LinksService } from './links.service.js';
+import { referrerHost } from './referrer-host.js';
 
 // Fica na raiz para o link ser curto: /aB3xK9. Por aceitar qualquer caminho de
 // um nível, precisa ser registrado depois das rotas fixas, como /links.
@@ -31,7 +33,11 @@ export class RedirectController {
   @Get(':code')
   @Redirect()
   @Header('Cache-Control', 'no-store')
-  async open(@Param('code') code: string): Promise<HttpRedirectResponse> {
-    return { url: await this.links.registerClick(code), statusCode: 302 };
+  async open(
+    @Param('code') code: string,
+    @Headers('referer') referer?: string,
+  ): Promise<HttpRedirectResponse> {
+    const url = await this.links.registerClick(code, referrerHost(referer));
+    return { url, statusCode: 302 };
   }
 }

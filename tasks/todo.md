@@ -157,11 +157,11 @@ Depende de: 16.
 
 ## PR 4: Estatísticas (PRD 0006)
 
-### [ ] 18. Registrar cada clique (M)
+### [x] 18. Registrar cada clique (M)
 
-- [ ] Cada redirecionamento grava data e domínio de origem na mesma transação que soma o total. 30 acessos simultâneos geram 30 registros e total 30.
-- [ ] `HEAD`, link inexistente e link expirado não gravam nada. Origem ausente ou inválida não atrapalha o redirecionamento.
-- [ ] Excluir o link apaga os cliques dele.
+- [x] Cada redirecionamento grava data e domínio de origem na mesma transação que soma o total. 30 acessos simultâneos geram 30 registros e total 30.
+- [x] `HEAD`, link inexistente e link expirado não gravam nada. Origem ausente ou inválida não atrapalha o redirecionamento.
+- [x] Excluir o link apaga os cliques dele.
 
 Depende de: PR 3. Arquivos: entidade de clique, migration, `links.service.ts`, `redirect.controller.ts` e testes.
 
