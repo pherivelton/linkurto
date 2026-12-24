@@ -27,7 +27,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Mudanças de dados:** Server Actions em `src/app/actions.ts`, que chamam `refresh()` para atualizar a lista. O que chega nelas vem do navegador e não é confiável.
 - **Dados sem cache:** com `cacheComponents` ligado, o que busca dados fica dentro de um `<Suspense>`, ou o build falha.
 - **Datas:** mostre com `LocalTime` (`src/app/local-time.tsx`), que usa o fuso do computador da pessoa. O servidor não sabe esse fuso, então quem converte uma data digitada é o navegador.
-- **Validação:** quem valida é a API, e a tela mostra a mensagem dela.
+- **Validação:** quem valida é a API, e a tela mostra a mensagem dela. Só o cadastro também confere durante a digitação, com uma cópia das regras em `src/lib/sign-up-rules.ts`. Ao mudar uma regra, mude nos dois lados: `e2e/sign-up-rules.spec.ts` falha se eles discordarem.
 - **Avisos:** o elemento com `role="status"` fica sempre na página e só o texto muda. Para esconder o vazio, use `empty:sr-only`, e não `empty:hidden`, que faz o leitor de tela perder o aviso.
 - **Testes:** `npm run test:e2e` compila tudo e sobe o backend e o frontend nas portas 3100 a 3103, com o banco `encurtador_test`. Pode rodar junto com o ambiente de desenvolvimento. Depois do build, `npx playwright test <nome>` roda um arquivo só; se o código mudou, compile de novo antes.
 - **Título da página:** toda página nova precisa de um `h1` com `tabIndex={-1}`. `FocusHeading` leva o foco para ele ao trocar de página; sem isso, o Tab começa no lugar errado.

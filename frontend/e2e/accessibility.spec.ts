@@ -5,6 +5,7 @@ import {
   createExpiredLink,
   createLink,
   emptyList,
+  PASSWORD,
   signIn,
 } from "./api";
 
@@ -88,22 +89,40 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
-    for (const [path, button] of [
-      ["/entrar", "Entrar"],
-      ["/criar-conta", "Criar conta"],
-    ]) {
-      test(`${path}, vazia e com erro`, async ({ page }) => {
-        // Com login, esta página leva para os links.
-        await page.context().clearCookies();
-        await page.goto(path);
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        await expectAccessible(page);
+    test("/entrar, vazia e com erro", async ({ page }) => {
+      // Com login, esta página leva para os links.
+      await page.context().clearCookies();
+      await page.goto("/entrar");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectAccessible(page);
 
-        await page.getByRole("button", { name: button }).click();
-        await expect(page.locator("form").getByRole("alert")).toBeVisible();
-        await expectAccessible(page);
-      });
-    }
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("/criar-conta, vazia, pela metade e pronta", async ({ page }) => {
+      await page.context().clearCookies();
+      await page.goto("/criar-conta");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectAccessible(page);
+
+      await page.getByRole("textbox", { name: "E-mail" }).fill("pessoa");
+      await page.getByRole("textbox", { name: "Senha", exact: true }).fill("curta");
+      await page.getByRole("textbox", { name: "Repetir senha" }).fill("outra");
+      await page.getByRole("checkbox", { name: "Mostrar senha" }).check();
+      await expect(page.getByText("As senhas não são iguais")).toBeVisible();
+      await expect(page.getByText("E-mail inválido")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.getByRole("textbox", { name: "E-mail" }).fill("pessoa@exemplo.com");
+      await page.getByRole("textbox", { name: "Senha", exact: true }).fill(PASSWORD);
+      await page.getByRole("textbox", { name: "Repetir senha" }).fill(PASSWORD);
+      await expect(
+        page.getByRole("button", { name: "Criar conta" }),
+      ).toBeEnabled();
+      await expectAccessible(page);
+    });
 
     test("/criar-conta, com senha fácil de adivinhar", async ({ page }) => {
       await page.context().clearCookies();
@@ -112,7 +131,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page
         .getByRole("textbox", { name: "E-mail" })
         .fill("pessoa@exemplo.com");
-      await page.getByRole("textbox", { name: "Senha" }).fill("Senha@123456");
+      await page.getByRole("textbox", { name: "Senha", exact: true }).fill("Senha@123456");
+      await page
+        .getByRole("textbox", { name: "Repetir senha" })
+        .fill("Senha@123456");
       await page.getByRole("button", { name: "Criar conta" }).click();
       await expect(page.locator("form").getByRole("alert")).toContainText(
         "fácil de adivinhar",

@@ -9,7 +9,7 @@ import { UsersService } from '../src/auth/users.service.js';
 import { configureApp } from '../src/configure-app.js';
 
 describe('Login (e2e)', () => {
-  const ana = { email: 'ana@exemplo.com', password: 'Girafa-azul-toca' };
+  const ana = { email: 'ana@exemplo.com', password: 'Girafa-azul-toca-7' };
   let app: NestExpressApplication;
 
   const startApp = async () => {
@@ -75,22 +75,27 @@ describe('Login (e2e)', () => {
     ],
     [
       'sem maiúscula',
-      { ...ana, password: 'girafa-azul-toca' },
+      { ...ana, password: 'girafa-azul-toca-7' },
       'password: precisa de uma letra maiúscula',
     ],
     [
       'sem minúscula',
-      { ...ana, password: 'GIRAFA-AZUL-TOCA' },
+      { ...ana, password: 'GIRAFA-AZUL-TOCA-7' },
       'password: precisa de uma letra minúscula',
     ],
     [
+      'sem número',
+      { ...ana, password: 'Girafa-azul-toca' },
+      'password: precisa de um número',
+    ],
+    [
       'sem caractere especial',
-      { ...ana, password: 'Girafa azul toca' },
+      { ...ana, password: 'Girafa azul toca 7' },
       'password: precisa de um caractere especial, como ! ou @',
     ],
     [
       'com parte do e-mail',
-      { ...ana, password: 'Girafa-ANA-azul' },
+      { ...ana, password: 'Girafa-ANA-azul-7' },
       'password: não pode ter partes do seu e-mail',
     ],
     [
@@ -111,13 +116,13 @@ describe('Login (e2e)', () => {
   });
 
   it('a senha pode ter espaços, e eles fazem parte dela', async () => {
-    const password = ' Praia verde  mesa! ';
+    const password = ' Praia verde  mesa 7! ';
     await post('/auth/sign-up', { ...ana, password }).expect(201);
 
     await post('/auth/sign-in', { ...ana, password }).expect(200);
     await post('/auth/sign-in', {
       ...ana,
-      password: 'Praia verde mesa!',
+      password: 'Praia verde mesa 7!',
     }).expect(401);
   });
 
@@ -130,7 +135,25 @@ describe('Login (e2e)', () => {
     expect(body.message).toEqual([
       'password: deve ter de 12 a 128 caracteres',
       'password: precisa de uma letra maiúscula',
+      'password: precisa de um número',
       'password: precisa de um caractere especial, como ! ou @',
+    ]);
+  });
+
+  it('um e-mail gigante é recusado sem travar a API', async () => {
+    const parts = Array.from({ length: 9000 }, (_, i) => `q${i + 1000}`);
+    const start = performance.now();
+
+    const { body } = await post('/auth/sign-up', {
+      email: `${parts.join('.')}@x.co`,
+      password: `A1!${'qa'.repeat(18_000)}`,
+    }).expect(400);
+
+    // Sem o corte, leva segundos; com ele, poucos milésimos.
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(body.message).toEqual([
+      'email: deve ter no máximo 254 caracteres',
+      'password: deve ter de 12 a 128 caracteres',
     ]);
   });
 
