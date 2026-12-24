@@ -90,7 +90,10 @@ test("a senha digitada não fica guardada depois de entrar", async ({
 
   await page.goBack();
 
-  await expect(page.getByRole("textbox", { name: "Senha" })).toHaveValue("");
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText(email)).toBeVisible();
+  // O Next.js mantém o formulário na página, escondido.
+  await expect(page.locator("input[name=password]")).toHaveValue("");
 });
 
 test("com a senha errada, mostra o erro e mantém o e-mail", async ({
@@ -212,6 +215,43 @@ test("só o cookie de sessão passa entre o navegador e a API", { tag: "@sem-api
 
 test("sem login, a lista leva para a página de entrar", async ({ page }) => {
   await page.goto("/");
+
+  await expect(page).toHaveURL("/entrar");
+  await expect(
+    page.getByRole("heading", { name: "Entrar no linkurto" }),
+  ).toBeVisible();
+});
+
+test("sem login, a página de links nem chega ao navegador", async ({
+  request,
+}) => {
+  const response = await request.get("/", { maxRedirects: 0 });
+
+  expect(response.status()).toBe(307);
+  expect(response.headers().location).toBe("/entrar");
+});
+
+for (const path of ["/entrar", "/criar-conta"]) {
+  test(`com login, ${path} leva para os links`, async ({ page }) => {
+    const { email } = await signIn(page);
+
+    await page.goto(path);
+
+    await expect(page).toHaveURL("/");
+    await expect(page.getByText(email)).toBeVisible();
+  });
+}
+
+test("se o cookie vencer com a lista aberta, criar um link leva para a página de entrar", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/");
+  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  await page.context().clearCookies();
+
+  await page.getByLabel("URL para encurtar").fill("https://nextjs.org/");
+  await page.getByRole("button", { name: "Encurtar" }).click();
 
   await expect(page).toHaveURL("/entrar");
   await expect(
