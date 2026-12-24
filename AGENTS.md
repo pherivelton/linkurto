@@ -23,6 +23,8 @@ Correções de bugs, dependências e ajustes de configuração não precisam de 
 - A `main` só recebe código por PR, com a CI verde. Crie a branch a partir da `main` atualizada: `feat/`, `fix/`, `chore/` ou `docs/`.
 - Quem faz o merge é a pessoa responsável pelo projeto, nunca um agente.
 - Textos, comentários, commits e PRs em português; nomes no código em inglês.
+- PR de outra pessoa, ou do Dependabot, precisa da aprovação de quem está em `.github/CODEOWNERS`.
+- A CI roda nos PRs e na `main`. Em uma branch sem PR, ela não roda sozinha: abra o PR ou use "Run workflow" na aba Actions.
 - As regras da `main` ficam no GitHub e apontam para os nomes dos jobs em `.github/workflows/ci.yml`. Ao renomear um job, a regra precisa mudar junto, ou o merge fica travado.
 
 ## Manter este arquivo
