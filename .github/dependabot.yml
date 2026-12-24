@@ -1,10 +1,14 @@
 # Abre um PR por mês com as atualizações agrupadas; a CI testa cada um.
+# cooldown: versão recém-lançada espera 7 dias, porque pacote malicioso costuma
+# ser descoberto logo. Correção de segurança não espera.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /backend
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     # Nest CLI e typescript-eslint ainda não suportam o TypeScript 7.
     ignore:
       - dependency-name: typescript
@@ -17,6 +21,8 @@ updates:
     directory: /frontend
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     # Nest CLI e typescript-eslint ainda não suportam o TypeScript 7.
     ignore:
       - dependency-name: typescript
@@ -29,6 +35,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]

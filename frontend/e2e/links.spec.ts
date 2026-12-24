@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { api, createLink, signIn, fakeApi } from "./api";
+import { api, createLink, emptyList, fakeApi, signIn } from "./api";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -18,7 +18,7 @@ test("a página abre em português, com o título do linkurto", async ({
 test("sem links, explica como criar o primeiro", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  await expect(emptyList(page)).toBeVisible();
 });
 
 test("lista os links do mais novo para o mais antigo", async ({
@@ -141,7 +141,7 @@ test("com a API fora do ar, avisa e permite tentar de novo", { tag: "@sem-api" }
   }));
   try {
     await page.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+    await expect(emptyList(page)).toBeVisible();
     // O botão sumiu; sem isto, o foco voltaria para o começo da página.
     await expect(
       page.getByRole("heading", { name: "Seus links" }),

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./api";
+import { emptyList, signIn } from "./api";
 
 test.use({ viewport: { width: 360, height: 740 } });
 test.beforeEach(async ({ page }) => {
@@ -40,5 +40,5 @@ test("cria, copia e exclui só com o teclado, em 360 px", async ({
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/^Link excluído/)).toBeFocused();
-  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  await expect(emptyList(page)).toBeVisible();
 });

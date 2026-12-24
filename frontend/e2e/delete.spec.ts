@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { api, createLink, signIn, fakeApi } from "./api";
+import { api, createLink, emptyList, fakeApi, signIn } from "./api";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -61,7 +61,7 @@ test("um link já excluído em outra aba só some da lista", async ({
     .getByRole("button", { name: "Excluir" })
     .click();
 
-  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  await expect(emptyList(page)).toBeVisible();
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
 });
 

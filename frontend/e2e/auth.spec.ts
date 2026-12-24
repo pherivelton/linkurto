@@ -4,6 +4,7 @@ import {
   api,
   createAccount,
   createLink,
+  emptyList,
   fakeApi,
   newEmail,
   PASSWORD,
@@ -302,7 +303,7 @@ test("se o cookie vencer com a lista aberta, criar um link leva para a página d
 }) => {
   await signIn(page);
   await page.goto("/");
-  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  await expect(emptyList(page)).toBeVisible();
   await page.context().clearCookies();
 
   await page.getByLabel("URL para encurtar").fill("https://nextjs.org/");
@@ -324,7 +325,7 @@ test("cada pessoa vê só os próprios links", async ({ page, request }) => {
 
   await submit(page, await createAccount(request), PASSWORD, "Entrar");
 
-  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  await expect(emptyList(page)).toBeVisible();
   expect(await page.content()).not.toContain("https://nestjs.com/");
 });
 

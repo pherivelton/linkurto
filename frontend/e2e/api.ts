@@ -84,3 +84,12 @@ export async function createLink(page: Page, url: string) {
   expect(response.status).toBe(201);
   return (await response.json()) as { id: number; code: string };
 }
+
+/**
+ * O aviso de lista vazia. Procurado dentro da região porque o Next.js entrega a
+ * lista em um bloco escondido, fora dela, e às vezes sobra uma cópia lá.
+ */
+export const emptyList = (page: Page) =>
+  page
+    .getByRole("region", { name: "Seus links" })
+    .getByText("Você ainda não tem links.");
