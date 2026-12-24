@@ -3,13 +3,14 @@ import {
   GoneException,
   type HttpException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
 import { isUniqueViolation } from '../common/is-unique-violation.js';
+import { Click } from './click.entity.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
+import { linkNotFound } from './link-not-found.js';
 import type { CreateLink } from './links.schemas.js';
 
 const MAX_ATTEMPTS = 5;
@@ -64,19 +65,24 @@ export class LinksService {
   /**
    * Confere a validade, soma 1 clique e devolve a URL, em um único UPDATE. Em
    * passos separados, perderia cliques simultâneos e contaria fora do prazo.
+   * O registro do clique vai na mesma transação: ou os dois ficam, ou nenhum.
    */
-  async registerClick(code: string): Promise<string> {
+  async registerClick(code: string, referrer: string | null): Promise<string> {
     assertCode(code);
-    const { raw } = await this.links
-      .createQueryBuilder()
-      .update()
-      .set({ clicks: () => 'clicks + 1' })
-      .where(activeLink(code))
-      .returning('url')
-      .execute();
-    const [link] = raw as Pick<Link, 'url'>[];
-    if (!link) throw await this.unavailable(code);
-    return link.url;
+    const url = await this.links.manager.transaction(async (manager) => {
+      const { raw } = await manager
+        .createQueryBuilder()
+        .update(Link)
+        .set({ clicks: () => 'clicks + 1' })
+        .where(activeLink(code))
+        .returning(['id', 'url'])
+        .execute();
+      const [link] = raw as Pick<Link, 'id' | 'url'>[];
+      if (link) await manager.insert(Click, { linkId: link.id, referrer });
+      return link?.url;
+    });
+    if (url === undefined) throw await this.unavailable(code);
+    return url;
   }
 
   /** Por que o código não abre: o link expirou ou não existe. */
@@ -93,10 +99,6 @@ function activeLink(code: string): FindOptionsWhere<Link>[] {
     { code, expiresAt: IsNull() },
     { code, expiresAt: Raw((column) => `${column} > now()`) },
   ];
-}
-
-function linkNotFound(): NotFoundException {
-  return new NotFoundException('Link não encontrado');
 }
 
 /** Evita consultar o banco com algo que nunca seria um código. */

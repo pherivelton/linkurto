@@ -38,6 +38,11 @@ export const createLinkSchema = z.object({
 
 export type CreateLink = z.infer<typeof createLinkSchema>;
 
+export const statsPeriodSchema = z
+  .enum(['7', '30', '90'], 'deve ser 7, 30 ou 90')
+  .default('30')
+  .transform(Number);
+
 // Só dígitos: Number() também aceitaria "1e1" e "0x10".
 // O limite é o maior valor que cabe na coluna integer do PostgreSQL.
 export const linkIdSchema = z

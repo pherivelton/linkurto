@@ -30,7 +30,7 @@ describe('Links (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await app.get(DataSource).query('TRUNCATE users, sessions, links');
+    await app.get(DataSource).query('TRUNCATE users, sessions, links, clicks');
     // Zera a contagem do limite de tentativas.
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');
@@ -257,6 +257,94 @@ describe('Links (e2e)', () => {
       await reuse().expect(409);
       await ana.delete(`/links/${id}`).expect(204);
       await reuse().expect(201);
+    });
+  });
+
+  describe('registro de cliques', () => {
+    const open = (code: string, referer?: string) => {
+      const visit = request(app.getHttpServer()).get(`/${code}`);
+      return referer === undefined ? visit : visit.set('Referer', referer);
+    };
+    const savedClicks = (): Promise<{ linkId: number; referrer: string }[]> =>
+      app
+        .get(DataSource)
+        .query('SELECT "linkId", referrer FROM clicks ORDER BY id');
+    const total = async () => {
+      const { body } = await ana.get('/links').expect(200);
+      return (body as Link[])[0]?.clicks;
+    };
+
+    it('guarda a data e só o domínio de origem', async () => {
+      const { id, code } = await createLink('https://nestjs.com');
+
+      await open(code, 'https://github.com/nestjs?email=ana@x.com').expect(302);
+      await open(code).expect(302);
+      await open(code, "'); DROP TABLE clicks;--").expect(302);
+
+      expect(await savedClicks()).toEqual([
+        { linkId: id, referrer: 'github.com' },
+        { linkId: id, referrer: null },
+        { linkId: id, referrer: null },
+      ]);
+      expect(await total()).toBe(3);
+      const [{ recent }] = await app
+        .get(DataSource)
+        .query(
+          `SELECT bool_and("createdAt" > now() - interval '1 minute') AS recent FROM clicks`,
+        );
+      expect(recent).toBe(true);
+    });
+
+    it('registra todos os acessos simultâneos', async () => {
+      const { code } = await createLink('https://nestjs.com');
+
+      await Promise.all(
+        Array.from({ length: 30 }, () => open(code).expect(302)),
+      );
+
+      expect(await savedClicks()).toHaveLength(30);
+      expect(await total()).toBe(30);
+    });
+
+    it('se o registro falhar, o total também não muda', async () => {
+      const { code } = await createLink('https://nestjs.com');
+      const db = app.get(DataSource);
+      await db.query(
+        `ALTER TABLE clicks ADD CONSTRAINT falha CHECK (referrer <> 'falha.com')`,
+      );
+      try {
+        await open(code, 'https://falha.com/').expect(500);
+      } finally {
+        await db.query('ALTER TABLE clicks DROP CONSTRAINT falha');
+      }
+
+      expect(await savedClicks()).toEqual([]);
+      expect(await total()).toBe(0);
+    });
+
+    it('HEAD, link inexistente e link expirado não registram nada', async () => {
+      const link = await createLink('https://nestjs.com');
+      await request(app.getHttpServer()).head(`/${link.code}`).expect(302);
+      await app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(link.id, { expiresAt: new Date(Date.now() - 1000) });
+      await open(link.code).expect(410);
+      await open('naoexiste').expect(404);
+
+      expect(await savedClicks()).toEqual([]);
+    });
+
+    it('excluir o link apaga só os cliques dele', async () => {
+      const link = await createLink('https://nestjs.com');
+      const kept = await createLink('https://nextjs.org');
+      await open(link.code).expect(302);
+      await open(kept.code).expect(302);
+
+      await ana.delete(`/links/${link.id}`).expect(204);
+
+      expect(await savedClicks()).toEqual([
+        { linkId: kept.id, referrer: null },
+      ]);
     });
   });
 

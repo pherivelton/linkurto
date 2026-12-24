@@ -21,7 +21,7 @@ describe('Contas e sessões no banco (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await dataSource.query('TRUNCATE users, sessions, links');
+    await dataSource.query('TRUNCATE users, sessions, links, clicks');
   });
 
   afterAll(async () => {

@@ -157,34 +157,34 @@ Depende de: 16.
 
 ## PR 4: Estatísticas (PRD 0006)
 
-### [ ] 18. Registrar cada clique (M)
+### [x] 18. Registrar cada clique (M)
 
-- [ ] Cada redirecionamento grava data e domínio de origem na mesma transação que soma o total. 30 acessos simultâneos geram 30 registros e total 30.
-- [ ] `HEAD`, link inexistente e link expirado não gravam nada. Origem ausente ou inválida não atrapalha o redirecionamento.
-- [ ] Excluir o link apaga os cliques dele.
+- [x] Cada redirecionamento grava data e domínio de origem na mesma transação que soma o total. 30 acessos simultâneos geram 30 registros e total 30.
+- [x] `HEAD`, link inexistente e link expirado não gravam nada. Origem ausente ou inválida não atrapalha o redirecionamento.
+- [x] Excluir o link apaga os cliques dele.
 
 Depende de: PR 3. Arquivos: entidade de clique, migration, `links.service.ts`, `redirect.controller.ts` e testes.
 
-### [ ] 19. Consultar as estatísticas (M)
+### [x] 19. Consultar as estatísticas (M)
 
-- [ ] `GET /links/:id/stats` devolve total, cliques por dia (com os dias zerados) e as 10 maiores origens.
-- [ ] Um clique às 22h em São Paulo conta no dia certo.
-- [ ] 400 para período inválido, 401 sem login e 404 para o link de outra pessoa.
+- [x] `GET /links/:id/stats` devolve total, cliques por dia (com os dias zerados) e as 10 maiores origens.
+- [x] Um clique às 22h em São Paulo conta no dia certo.
+- [x] 400 para período inválido, 401 sem login e 404 para o link de outra pessoa.
 
 Depende de: 18. Arquivos: `backend/src/links/` (consulta, schema e rota) e testes.
 
-### [ ] 20. Página de estatísticas (M)
+### [x] 20. Página de estatísticas (M)
 
-- [ ] Cada link da lista leva à página dele, com gráfico por dia, origens e escolha de 7, 30 ou 90 dias.
-- [ ] Os mesmos números aparecem em uma tabela acessível.
-- [ ] A tela trata os dois casos especiais: sem cliques no período, e cliques anteriores ao histórico.
+- [x] Cada link da lista leva à página dele, com gráfico por dia, origens e escolha de 7, 30 ou 90 dias.
+- [x] Os mesmos números aparecem em uma tabela acessível.
+- [x] A tela trata os dois casos especiais: sem cliques no período, e cliques anteriores ao histórico.
 
 Depende de: 19. Arquivos: `frontend/src/app/links/[id]/`, `frontend/src/lib/api.ts`, `frontend/e2e/`.
 
-### [ ] 21. Entrega das estatísticas (S)
+### [x] 21. Entrega das estatísticas (S)
 
-- [ ] `README.md` atualizado. O PRD 0002 aponta para o 0006, que muda a decisão de guardar só o total.
-- [ ] PRD 0006 marcado como entregue, e PR aberto.
+- [x] `README.md` atualizado. O PRD 0002 aponta para o 0006, que muda a decisão de guardar só o total.
+- [x] PRD 0006 marcado como entregue, e PR aberto.
 
 Depende de: 20.
 

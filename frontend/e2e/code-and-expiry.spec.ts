@@ -135,7 +135,7 @@ test("a lista mostra a validade no horário da pessoa", async ({ page }) => {
 test("o link expirado continua na lista, com o aviso, e abre a página de expirado", async ({
   page,
 }) => {
-  await createExpiredLink(page);
+  const { code } = await createExpiredLink(page);
 
   await page.reload();
 
@@ -145,7 +145,7 @@ test("o link expirado continua na lista, com o aviso, e abre a página de expira
   await expect(item).toContainText("0 cliques");
   const [opened] = await Promise.all([
     page.waitForEvent("popup"),
-    item.getByRole("link").click(),
+    item.getByRole("link", { name: `${API}/${code}`, exact: true }).click(),
   ]);
   await expect(
     opened.getByRole("heading", { name: "Este link expirou" }),

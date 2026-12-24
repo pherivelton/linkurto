@@ -7,18 +7,24 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
 import type { Link } from './link.entity.js';
 import {
   createLinkSchema,
   linkIdSchema,
+  statsPeriodSchema,
   type CreateLink,
 } from './links.schemas.js';
 import { LinksService } from './links.service.js';
+import { StatsService, type LinkStats } from './stats.service.js';
 
 @Controller('links')
 export class LinksController {
-  constructor(private readonly links: LinksService) {}
+  constructor(
+    private readonly links: LinksService,
+    private readonly stats: StatsService,
+  ) {}
 
   @Post()
   create(
@@ -31,6 +37,15 @@ export class LinksController {
   @Get()
   findAll(@CurrentUser('id') userId: number): Promise<Link[]> {
     return this.links.findAll(userId);
+  }
+
+  @Get(':id/stats')
+  getStats(
+    @Param('id', { schema: linkIdSchema }) id: number,
+    @Query('days', { schema: statsPeriodSchema }) period: number,
+    @CurrentUser('id') userId: number,
+  ): Promise<LinkStats> {
+    return this.stats.get(id, userId, period);
   }
 
   @Delete(':id')

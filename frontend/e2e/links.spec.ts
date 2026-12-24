@@ -68,7 +68,7 @@ test("cria um link, que aparece no topo da lista", async ({
   const items = page.getByRole("listitem");
   await expect(items).toHaveCount(2);
   await expect(items.first()).toContainText("https://nextjs.org/docs");
-  const created = await items.first().getByRole("link").innerText();
+  const created = await items.first().getByRole("link").first().innerText();
   await expect(page.locator("form").getByRole("status")).toHaveText(`Link criado: ${created}`);
   await expect(page.getByLabel("URL para encurtar")).toHaveValue("");
 });

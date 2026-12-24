@@ -100,6 +100,27 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
     }
 
+    test("estatísticas com cliques, sem cliques e de um link inexistente", async ({
+      page,
+    }) => {
+      const { id, code } = await createLink(page, "https://nestjs.com/");
+      await page.goto(`/links/${id}`);
+      await expect(page.getByText("Nenhum clique neste período.")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.request.get(`${API}/${code}`, { maxRedirects: 0 });
+      await page.reload();
+      await page.getByText("Ver os números em uma tabela").click();
+      await expect(page.getByRole("table")).toHaveCount(2);
+      await expectAccessible(page);
+
+      await page.goto("/links/abc");
+      await expect(
+        page.getByRole("heading", { name: "Link não encontrado" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("link inexistente", async ({ page }) => {
       const response = await page.goto(`${API}/naoexiste`);
       expect(response?.status()).toBe(404);
