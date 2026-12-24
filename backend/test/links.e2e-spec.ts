@@ -15,7 +15,8 @@ describe('Links (e2e)', () => {
       imports: [AppModule],
     }).compile();
     app = moduleRef.createNestApplication();
-    await app.init();
+    // Uma porta aberta permite requisições simultâneas nos testes.
+    await app.listen(0);
   });
 
   beforeEach(async () => {
@@ -41,6 +42,7 @@ describe('Links (e2e)', () => {
       id: expect.any(Number),
       code: expect.stringMatching(/^[A-Za-z0-9]{6}$/),
       url: 'https://nestjs.com/docs?a=1',
+      clicks: 0,
       createdAt: expect.any(String),
     });
   });
@@ -70,6 +72,71 @@ describe('Links (e2e)', () => {
     await request(app.getHttpServer()).delete(`/links/${id}`).expect(204);
     await request(app.getHttpServer()).get('/links').expect(200).expect([]);
     await request(app.getHttpServer()).delete(`/links/${id}`).expect(404);
+  });
+
+  describe('GET /:code', () => {
+    const clicksByCode = async (): Promise<Record<string, number>> => {
+      const { body } = await request(app.getHttpServer()).get('/links');
+      return Object.fromEntries(
+        (body as Link[]).map((link) => [link.code, link.clicks]),
+      );
+    };
+
+    it('redireciona para a URL original e conta só o clique desse link', async () => {
+      const link = await createLink('https://nestjs.com/docs?a=1&b=2#topo');
+      const other = await createLink('https://nextjs.org');
+
+      await request(app.getHttpServer())
+        .get(`/${link.code}`)
+        .expect(302)
+        .expect('Location', 'https://nestjs.com/docs?a=1&b=2#topo')
+        .expect('Cache-Control', 'no-store');
+
+      expect(await clicksByCode()).toEqual({ [link.code]: 1, [other.code]: 0 });
+    });
+
+    it('conta todos os cliques simultâneos', async () => {
+      const { code } = await createLink('https://nestjs.com');
+
+      await Promise.all(
+        Array.from({ length: 30 }, () =>
+          request(app.getHttpServer()).get(`/${code}`).expect(302),
+        ),
+      );
+
+      expect(await clicksByCode()).toEqual({ [code]: 30 });
+    });
+
+    it('redireciona requisições HEAD sem contar', async () => {
+      const { code } = await createLink('https://nestjs.com');
+
+      await request(app.getHttpServer())
+        .head(`/${code}`)
+        .expect(302)
+        .expect('Location', 'https://nestjs.com');
+      await request(app.getHttpServer()).head('/naoexiste').expect(404);
+
+      expect(await clicksByCode()).toEqual({ [code]: 0 });
+    });
+
+    it('diferencia maiúsculas de minúsculas', async () => {
+      const links = app.get<Repository<Link>>(getRepositoryToken(Link));
+      await links.save({ code: 'aB3xK9', url: 'https://nestjs.com' });
+
+      await request(app.getHttpServer()).get('/ab3xk9').expect(404);
+      await request(app.getHttpServer()).get('/aB3xK9').expect(302);
+    });
+
+    it.each(['naoexiste', 'favicon.ico', '%00', 'a%20b'])(
+      'responde 404 para código inexistente: %s',
+      async (code) => {
+        const link = await createLink('https://nestjs.com');
+
+        await request(app.getHttpServer()).get(`/${code}`).expect(404);
+
+        expect(await clicksByCode()).toEqual({ [link.code]: 0 });
+      },
+    );
   });
 
   it.each(['abc', '0', '1.5', '99999999999'])(

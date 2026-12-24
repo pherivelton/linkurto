@@ -1,6 +1,10 @@
 import type { MixedList } from 'typeorm';
 import { CreateLinks1798034294778 } from './1798034294778-CreateLinks.js';
+import { AddClicksToLinks1798035423795 } from './1798035423795-AddClicksToLinks.js';
 
 // Adicione aqui cada migration gerada, em ordem. A lista explícita funciona
 // igual no build (dist/), nos testes e na CLI do TypeORM.
-export const migrations: MixedList<Function> = [CreateLinks1798034294778];
+export const migrations: MixedList<Function> = [
+  CreateLinks1798034294778,
+  AddClicksToLinks1798035423795,
+];

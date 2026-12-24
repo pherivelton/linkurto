@@ -17,6 +17,9 @@ export class Link {
   @Column({ type: 'text' })
   url: string;
 
+  @Column({ type: 'integer', default: 0 })
+  clicks: number;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 }

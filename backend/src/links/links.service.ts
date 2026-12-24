@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
-import { generateCode } from './generate-code.js';
+import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
 import type { CreateLink } from './links.schemas.js';
 
@@ -33,8 +33,42 @@ export class LinksService {
 
   async remove(id: number): Promise<void> {
     const { affected } = await this.links.delete({ id });
-    if (!affected) throw new NotFoundException('Link não encontrado');
+    if (!affected) throw linkNotFound();
   }
+
+  async getUrl(code: string): Promise<string> {
+    assertCode(code);
+    const link = await this.links.findOneBy({ code });
+    if (!link) throw linkNotFound();
+    return link.url;
+  }
+
+  /**
+   * Soma 1 clique e devolve a URL, em um único UPDATE. Ler, somar e salvar em
+   * passos separados perderia cliques simultâneos.
+   */
+  async registerClick(code: string): Promise<string> {
+    assertCode(code);
+    const { raw } = await this.links
+      .createQueryBuilder()
+      .update()
+      .set({ clicks: () => 'clicks + 1' })
+      .where({ code })
+      .returning('url')
+      .execute();
+    const [link] = raw as Pick<Link, 'url'>[];
+    if (!link) throw linkNotFound();
+    return link.url;
+  }
+}
+
+function linkNotFound(): NotFoundException {
+  return new NotFoundException('Link não encontrado');
+}
+
+/** Evita consultar o banco com algo que nunca seria um código. */
+function assertCode(code: string): void {
+  if (!CODE_PATTERN.test(code)) throw linkNotFound();
 }
 
 function isUniqueViolation(error: unknown): boolean {

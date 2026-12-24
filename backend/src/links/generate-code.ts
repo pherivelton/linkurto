@@ -4,6 +4,8 @@ const ALPHABET =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const CODE_LENGTH = 6; // 62^6, cerca de 56 bilhões de combinações
 
+export const CODE_PATTERN = /^[A-Za-z0-9]+$/;
+
 export function generateCode(): string {
   return Array.from(
     { length: CODE_LENGTH },
