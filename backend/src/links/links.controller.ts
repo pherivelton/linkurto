@@ -1,3 +1,4 @@
+import { Public } from '@nestjs/authentication';
 import {
   Body,
   Controller,
@@ -15,6 +16,8 @@ import {
 } from './links.schemas.js';
 import { LinksService } from './links.service.js';
 
+// Aberto só até a tela saber entrar (tarefa 12 de tasks/todo.md).
+@Public()
 @Controller('links')
 export class LinksController {
   constructor(private readonly links: LinksService) {}

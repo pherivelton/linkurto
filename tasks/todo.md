@@ -89,11 +89,11 @@ Depende de: PR 1.
 
 Depende de: 8. Arquivos: `backend/src/auth/` (entidades, armazenamento e testes), `backend/src/database/migrations/`.
 
-### [ ] 10. Criar conta, entrar e sair pela API (M)
+### [x] 10. Criar conta, entrar e sair pela API (M)
 
-- [ ] Cadastro, entrada, saída e "quem sou eu" seguem o PRD: 400, 401 e 409 nos casos de erro, e a mesma resposta para e-mail inexistente e senha errada.
-- [ ] A sessão vale 7 dias, mesmo sem uso, e sobrevive ao reinício do backend. Depois de sair, o cookie antigo recebe 401.
-- [ ] Toda rota nova nasce fechada. `/:code` fica pública, e `/links` fica aberta só até a tarefa 12.
+- [x] Cadastro, entrada, saída e "quem sou eu" seguem o PRD: 400, 401 e 409 nos casos de erro, e a mesma resposta para e-mail inexistente e senha errada.
+- [x] A sessão vale 7 dias, mesmo sem uso, e sobrevive ao reinício do backend. Depois de sair, o cookie antigo recebe 401.
+- [x] Toda rota nova nasce fechada. `/:code` fica pública, e `/links` fica aberta só até a tarefa 12.
 
 Depende de: 9. Arquivos: `backend/src/auth/`, `backend/src/app.module.ts`, `backend/src/links/`, `backend/test/auth.e2e-spec.ts`.
 

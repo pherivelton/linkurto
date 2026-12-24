@@ -43,4 +43,11 @@ export class UsersService {
     );
     return user && valid ? { id: user.id, email: user.email } : null;
   }
+
+  findById(id: number): Promise<Account | null> {
+    return this.users.findOne({
+      where: { id },
+      select: { id: true, email: true },
+    });
+  }
 }
