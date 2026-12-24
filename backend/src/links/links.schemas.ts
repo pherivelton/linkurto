@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Endereços da própria API: um link com esse código nunca abriria.
+const RESERVED_CODES = ['auth', 'links'];
+
 export const createLinkSchema = z.object({
   // Só http e https: impede links como "javascript:..." no redirecionamento.
   url: z
@@ -10,6 +13,27 @@ export const createLinkSchema = z.object({
     .max(2048, 'deve ter no máximo 2048 caracteres')
     // O PostgreSQL não guarda esse caractere em texto.
     .refine((url) => !url.includes('\0'), 'não pode ter caractere nulo'),
+  code: z
+    .string('deve ser um texto')
+    .regex(
+      /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/,
+      'deve ter de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim',
+    )
+    .refine(
+      (code) => !RESERVED_CODES.includes(code),
+      'é um nome usado pelo sistema, escolha outro',
+    )
+    .optional(),
+  // O fuso é obrigatório: sem ele, valeria o horário do servidor.
+  expiresAt: z.iso
+    .datetime({
+      offset: true,
+      error:
+        'deve ser uma data com hora e fuso, como 2030-12-31T23:59:00-03:00',
+    })
+    .transform((date) => new Date(date))
+    .refine((date) => date > new Date(), 'deve ser uma data no futuro')
+    .optional(),
 });
 
 export type CreateLink = z.infer<typeof createLinkSchema>;

@@ -83,7 +83,7 @@ test("mostra o erro da API junto do campo e mantém o texto", async ({
   await field.press("Enter");
 
   await expect(field).toHaveAccessibleDescription(
-    "Deve ser uma URL http ou https válida.",
+    "URL: deve ser uma URL http ou https válida.",
   );
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   await expect(field).toHaveValue("javascript:alert(1)");
@@ -93,7 +93,7 @@ test("mostra o erro da API junto do campo e mantém o texto", async ({
   await alert.evaluate((element) => element.setAttribute("data-old", ""));
   await field.press("Enter");
   await expect(page.locator('form [role="alert"]:not([data-old])')).toHaveText(
-    "Deve ser uma URL http ou https válida.",
+    "URL: deve ser uma URL http ou https válida.",
   );
 
   // Corrigir a URL remove o erro.

@@ -1,6 +1,6 @@
 # 0005 - Código próprio e validade
 
-**Status:** Aprovado
+**Status:** Entregue ([PR #20](https://github.com/pherivelton/linkurto/pull/20))
 
 ## Problema
 
@@ -14,26 +14,26 @@ Ao criar um link, dá para escolher o final do endereço, como `/meu-curso`, e a
 
 Código próprio:
 
-- [ ] `POST /links` aceita `code`. Sem ele, o código continua sendo sorteado como hoje.
-- [ ] O código próprio tem de 3 a 30 caracteres: letras minúsculas sem acento, números e hífen, sem hífen no começo ou no fim. Fora disso, responde 400.
-- [ ] Código já usado responde 409, mesmo com duas requisições simultâneas, e não é trocado por outro.
-- [ ] Nomes de rotas da API, como `links` e `auth`, são recusados (400).
-- [ ] Os códigos sorteados que já existem continuam funcionando e diferenciando maiúsculas de minúsculas.
+- [x] `POST /links` aceita `code`. Sem ele, o código continua sendo sorteado como hoje.
+- [x] O código próprio tem de 3 a 30 caracteres: letras minúsculas sem acento, números e hífen, sem hífen no começo ou no fim. Fora disso, responde 400.
+- [x] Código já usado responde 409, mesmo com duas requisições simultâneas, e não é trocado por outro.
+- [x] Nomes de rotas da API, como `links` e `auth`, são recusados (400).
+- [x] Os códigos sorteados que já existem continuam funcionando e diferenciando maiúsculas de minúsculas.
 
 Validade:
 
-- [ ] `POST /links` aceita `expiresAt`, com data, hora e fuso. Data inválida ou no passado responde 400.
-- [ ] Depois da validade, `GET /:code` e `HEAD /:code` respondem 410, não redirecionam e não contam clique.
-- [ ] No navegador, o link expirado mostra uma página simples dizendo que ele expirou.
-- [ ] Sem `expiresAt`, o link não expira. Os links que já existem também não.
-- [ ] `GET /links` devolve `expiresAt`, e o link expirado continua na lista até ser excluído.
+- [x] `POST /links` aceita `expiresAt`, com data, hora e fuso. Data inválida ou no passado responde 400.
+- [x] Depois da validade, `GET /:code` e `HEAD /:code` respondem 410, não redirecionam e não contam clique.
+- [x] No navegador, o link expirado mostra uma página simples dizendo que ele expirou.
+- [x] Sem `expiresAt`, o link não expira. Os links que já existem também não.
+- [x] `GET /links` devolve `expiresAt`, e o link expirado continua na lista até ser excluído.
 
 Tela:
 
-- [ ] O formulário tem os dois campos opcionais. O código digitado com maiúsculas vira minúsculas.
-- [ ] A tela diz quando o código já está em uso, sem apagar o que foi preenchido.
-- [ ] A validade é escolhida e mostrada no horário do computador da pessoa.
-- [ ] A lista mostra a validade e destaca os links expirados.
+- [x] O formulário tem os dois campos opcionais. O código digitado com maiúsculas vira minúsculas.
+- [x] A tela diz quando o código já está em uso, sem apagar o que foi preenchido.
+- [x] A validade é escolhida e mostrada no horário do computador da pessoa.
+- [x] A lista mostra a validade e destaca os links expirados.
 
 ## Fora do escopo
 

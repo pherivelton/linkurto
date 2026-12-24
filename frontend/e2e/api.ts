@@ -76,13 +76,27 @@ export async function api(page: Page, path: string, init?: RequestInit) {
   });
 }
 
-export async function createLink(page: Page, url: string) {
+export async function createLink(
+  page: Page,
+  url: string,
+  options?: { code?: string; expiresAt?: string },
+) {
   const response = await api(page, "/links", {
     method: "POST",
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, ...options }),
   });
   expect(response.status).toBe(201);
   return (await response.json()) as { id: number; code: string };
+}
+
+/** A API não aceita uma validade no passado, então espera o link expirar. */
+export async function createExpiredLink(page: Page) {
+  const expiresAt = new Date(Date.now() + 1000).toISOString();
+  const link = await createLink(page, "https://nestjs.com/", { expiresAt });
+  await expect
+    .poll(async () => (await fetch(`${API}/${link.code}`, { method: "HEAD", redirect: "manual" })).status)
+    .toBe(410);
+  return link;
 }
 
 /**

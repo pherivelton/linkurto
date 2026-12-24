@@ -124,32 +124,32 @@ Depende de: 8 a 12.
 
 ## PR 3: Código próprio e validade (PRD 0005)
 
-### [ ] 14. Código próprio na API (M)
+### [x] 14. Código próprio na API (M)
 
-- [ ] `POST /links` aceita `code` com as regras do PRD: 400 para formato inválido ou nome de rota, e 409 para repetido, também em requisições simultâneas.
-- [ ] Um código com hífen redireciona. Os códigos sorteados antigos continuam funcionando.
+- [x] `POST /links` aceita `code` com as regras do PRD: 400 para formato inválido ou nome de rota, e 409 para repetido, também em requisições simultâneas.
+- [x] Um código com hífen redireciona. Os códigos sorteados antigos continuam funcionando.
 
 Depende de: PR 2. Arquivos: `links.schemas.ts`, `links.service.ts`, `generate-code.ts`, `link.entity.ts`, migration e testes.
 
-### [ ] 15. Validade na API (M)
+### [x] 15. Validade na API (M)
 
-- [ ] `POST /links` aceita `expiresAt`. Data inválida ou no passado responde 400.
-- [ ] Depois da validade, `GET` e `HEAD` respondem 410, sem redirecionar nem contar. No navegador, aparece a página de link expirado.
-- [ ] `GET /links` devolve `expiresAt`, e links antigos não expiram.
+- [x] `POST /links` aceita `expiresAt`. Data inválida ou no passado responde 400.
+- [x] Depois da validade, `GET` e `HEAD` respondem 410, sem redirecionar nem contar. No navegador, aparece a página de link expirado.
+- [x] `GET /links` devolve `expiresAt`, e links antigos não expiram.
 
 Depende de: 14. Arquivos: `links.schemas.ts`, `links.service.ts`, `link.entity.ts`, `redirect.controller.ts`, migration e testes.
 
-### [ ] 16. Campos no formulário (S)
+### [x] 16. Campos no formulário (S)
 
-- [ ] Os dois campos são opcionais. O código digitado vira minúsculas, e um código em uso mostra o erro sem apagar o formulário.
-- [ ] A validade usa o horário do computador da pessoa, mesmo que o servidor esteja em outro fuso.
+- [x] Os dois campos são opcionais. O código digitado vira minúsculas, e um código em uso mostra o erro sem apagar o formulário.
+- [x] A validade usa o horário do computador da pessoa, mesmo que o servidor esteja em outro fuso.
 
 Depende de: 14 e 15. Arquivos: `create-link-form.tsx`, `actions.ts`, `frontend/e2e/`.
 
-### [ ] 17. Validade na lista e entrega (S)
+### [x] 17. Validade na lista e entrega (S)
 
-- [ ] A lista mostra a validade e destaca os expirados, não só pela cor.
-- [ ] `README.md` atualizado, PRD 0005 marcado como entregue, e PR aberto.
+- [x] A lista mostra a validade e destaca os expirados, não só pela cor.
+- [x] `README.md` atualizado, PRD 0005 marcado como entregue, e PR aberto.
 
 Depende de: 16.
 

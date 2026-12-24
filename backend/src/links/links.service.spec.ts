@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { QueryFailedError } from 'typeorm';
@@ -38,7 +38,7 @@ describe('LinksService', () => {
     const codes = repository.create.mock.calls.map(([l]) => (l as Link).code);
     expect(codes).toHaveLength(2);
     expect(codes[0]).not.toBe(codes[1]);
-    expect(link).toEqual({ url, code: codes[1] });
+    expect(link).toEqual({ url, code: codes[1], expiresAt: null });
   });
 
   it('desiste depois de 5 códigos repetidos', async () => {
@@ -46,6 +46,15 @@ describe('LinksService', () => {
 
     await expect(service.create({ url }, 1)).rejects.toBe(duplicatedCode);
     expect(repository.save).toHaveBeenCalledTimes(5);
+  });
+
+  it('não troca por outro um código escolhido que já existe', async () => {
+    repository.save.mockRejectedValue(duplicatedCode);
+
+    await expect(service.create({ url, code: 'promo' }, 1)).rejects.toThrow(
+      new ConflictException('code: já está em uso'),
+    );
+    expect(repository.save).toHaveBeenCalledTimes(1);
   });
 
   it('não tenta de novo quando o erro é outro', async () => {

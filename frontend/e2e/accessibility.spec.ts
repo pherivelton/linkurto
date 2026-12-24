@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { createLink, emptyList, signIn } from "./api";
+import { createExpiredLink, createLink, emptyList, signIn } from "./api";
 
 /** Regras do WCAG 2.2 A e AA. Só falhas graves reprovam (CONSTRAINTS.md). */
 async function expectAccessible(page: Page) {
@@ -52,6 +52,23 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("validade na lista e erro nos campos opcionais", async ({ page }) => {
+      await createExpiredLink(page);
+      await createLink(page, "https://nestjs.com/", {
+        expiresAt: "2999-12-31T23:59:00Z",
+      });
+      await page.goto("/");
+      await expect(page.getByText("Expirado em")).toBeVisible();
+      await expect(page.getByText("Vale até")).toBeVisible();
+
+      await page.getByLabel("URL para encurtar").fill("https://nestjs.com/");
+      await page.getByLabel("Código").fill("-");
+      await page.getByLabel("Validade").fill("2020-01-01T00:00");
+      await page.getByRole("button", { name: "Encurtar" }).click();
+      await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("confirmação e aviso de exclusão", async ({ page }) => {
       await createLink(page, "https://nestjs.com/");
       await page.goto("/");
@@ -88,6 +105,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(response?.status()).toBe(404);
       await expect(
         page.getByRole("heading", { name: "Este link não existe" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("link expirado", async ({ page }) => {
+      const { code } = await createExpiredLink(page);
+      const response = await page.goto(`${API}/${code}`);
+      expect(response?.status()).toBe(410);
+      await expect(
+        page.getByRole("heading", { name: "Este link expirou" }),
       ).toBeVisible();
       await expectAccessible(page);
     });

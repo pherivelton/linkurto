@@ -1,6 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  GoneException,
+  type HttpException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
 import { isUniqueViolation } from '../common/is-unique-violation.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
@@ -14,16 +20,26 @@ export class LinksService {
     @InjectRepository(Link) private readonly links: Repository<Link>,
   ) {}
 
-  /** Se o código sorteado já existir, sorteia outro. */
-  async create({ url }: CreateLink, userId: number): Promise<Link> {
+  /** Um código sorteado que já existe é trocado por outro; um escolhido, não. */
+  async create(
+    { url, code, expiresAt }: CreateLink,
+    userId: number,
+  ): Promise<Link> {
     for (let attempt = 1; ; attempt++) {
       try {
         const { userId: _, ...link } = await this.links.save(
-          this.links.create({ url, code: generateCode(), userId }),
+          this.links.create({
+            url,
+            code: code ?? generateCode(),
+            expiresAt: expiresAt ?? null,
+            userId,
+          }),
         );
         return link;
       } catch (error) {
-        if (!isUniqueViolation(error) || attempt === MAX_ATTEMPTS) throw error;
+        if (!isUniqueViolation(error)) throw error;
+        if (code) throw new ConflictException('code: já está em uso');
+        if (attempt === MAX_ATTEMPTS) throw error;
       }
     }
   }
@@ -40,14 +56,14 @@ export class LinksService {
 
   async getUrl(code: string): Promise<string> {
     assertCode(code);
-    const link = await this.links.findOneBy({ code });
-    if (!link) throw linkNotFound();
+    const link = await this.links.findOneBy(activeLink(code));
+    if (!link) throw await this.unavailable(code);
     return link.url;
   }
 
   /**
-   * Soma 1 clique e devolve a URL, em um único UPDATE. Ler, somar e salvar em
-   * passos separados perderia cliques simultâneos.
+   * Confere a validade, soma 1 clique e devolve a URL, em um único UPDATE. Em
+   * passos separados, perderia cliques simultâneos e contaria fora do prazo.
    */
   async registerClick(code: string): Promise<string> {
     assertCode(code);
@@ -55,13 +71,28 @@ export class LinksService {
       .createQueryBuilder()
       .update()
       .set({ clicks: () => 'clicks + 1' })
-      .where({ code })
+      .where(activeLink(code))
       .returning('url')
       .execute();
     const [link] = raw as Pick<Link, 'url'>[];
-    if (!link) throw linkNotFound();
+    if (!link) throw await this.unavailable(code);
     return link.url;
   }
+
+  /** Por que o código não abre: o link expirou ou não existe. */
+  private async unavailable(code: string): Promise<HttpException> {
+    return (await this.links.existsBy({ code }))
+      ? new GoneException('Link expirado')
+      : linkNotFound();
+  }
+}
+
+/** O prazo é sempre comparado com o relógio do banco, e não com o da API. */
+function activeLink(code: string): FindOptionsWhere<Link>[] {
+  return [
+    { code, expiresAt: IsNull() },
+    { code, expiresAt: Raw((column) => `${column} > now()`) },
+  ];
 }
 
 function linkNotFound(): NotFoundException {

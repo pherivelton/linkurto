@@ -79,6 +79,7 @@ describe('Links (e2e)', () => {
       url: 'https://nestjs.com/docs?a=1',
       clicks: 0,
       createdAt: expect.any(String),
+      expiresAt: null,
     });
   });
 
@@ -90,6 +91,173 @@ describe('Links (e2e)', () => {
     ['caractere nulo', { url: 'https://a.com/\0' }],
   ])('rejeita com 400: %s', async (_, body) => {
     await ana.post('/links').send(body).expect(400);
+  });
+
+  describe('código próprio', () => {
+    const create = (code: unknown, person = ana) =>
+      person.post('/links').send({ url: 'https://nestjs.com', code });
+
+    it.each(['abc', 'meu-curso', '2026', 'a--b', 'a'.repeat(30)])(
+      'cria o link com o código escolhido, que redireciona: %s',
+      async (code) => {
+        const { body } = await create(code).expect(201);
+
+        expect(body.code).toBe(code);
+        await request(app.getHttpServer())
+          .get(`/${code}`)
+          .expect(302)
+          .expect('Location', 'https://nestjs.com');
+      },
+    );
+
+    it.each([
+      ['curto demais', 'ab'],
+      ['longo demais', 'a'.repeat(31)],
+      ['com maiúscula', 'Promo'],
+      ['com acento', 'promoção'],
+      ['com espaço', 'meu curso'],
+      ['com barra', 'meu/curso'],
+      ['com ponto', 'favicon.ico'],
+      ['com quebra de linha no fim', 'promo\n'],
+      ['com hífen no começo', '-promo'],
+      ['com hífen no fim', 'promo-'],
+      ['vazio', ''],
+      ['que não é texto', 123],
+    ])('recusa com 400 um código %s', async (_, code) => {
+      const { body } = await create(code).expect(400);
+
+      expect(body.message).toEqual([expect.stringMatching(/^code: /)]);
+    });
+
+    it('recusa com 400 todo nome usado por uma rota da API', async () => {
+      const { stack } = app.getHttpAdapter().getInstance().router as {
+        stack: { route?: { path: string } }[];
+      };
+      const names = new Set(
+        stack.map(({ route }) => /^\/([\w-]+)/.exec(route?.path ?? '')?.[1]),
+      );
+      names.delete(undefined);
+      expect([...names]).toEqual(expect.arrayContaining(['auth', 'links']));
+
+      for (const name of names) await create(name).expect(400);
+    });
+
+    it('recusa com 409 um código em uso, sem trocar por outro', async () => {
+      await create('promo', ana).expect(201);
+
+      await create('promo', ze).expect(409);
+
+      await ze.get('/links').expect(200).expect([]);
+    });
+
+    it('com pedidos simultâneos do mesmo código, só um cria', async () => {
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, () => create('promo')),
+      );
+
+      const count = (status: number) =>
+        responses.filter((response) => response.status === status).length;
+      expect(count(201)).toBe(1);
+      expect(count(409)).toBe(9);
+    });
+
+    it('excluir o link libera o código', async () => {
+      const { body } = await create('promo').expect(201);
+      await ana.delete(`/links/${body.id}`).expect(204);
+
+      await create('promo', ze).expect(201);
+    });
+  });
+
+  describe('validade', () => {
+    const create = (expiresAt: unknown) =>
+      ana.post('/links').send({ url: 'https://nestjs.com', expiresAt });
+
+    // A API não aceita uma validade no passado.
+    const createExpired = async (): Promise<Link> => {
+      const link = await createLink('https://nestjs.com');
+      link.expiresAt = new Date(Date.now() - 1000);
+      await app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(link.id, { expiresAt: link.expiresAt });
+      return link;
+    };
+
+    it('guarda a validade no fuso informado e redireciona até lá', async () => {
+      const { body } = await create('2999-12-31T22:00:00-03:00').expect(201);
+
+      expect(body.expiresAt).toBe('3000-01-01T01:00:00.000Z');
+      const list = await ana.get('/links').expect(200);
+      expect(list.body).toEqual([body]);
+      await request(app.getHttpServer()).get(`/${body.code}`).expect(302);
+      await request(app.getHttpServer()).head(`/${body.code}`).expect(302);
+    });
+
+    it.each([
+      ['no passado', '2020-01-01T00:00:00Z'],
+      ['sem fuso', '2999-12-31T22:00:00'],
+      ['só com a data', '2999-12-31'],
+      ['com um dia que não existe', '2999-02-30T00:00:00Z'],
+      ['que não é data', 'amanhã'],
+      ['que não é texto', 32_503_680_000_000],
+      ['vazia', ''],
+    ])('recusa com 400 uma validade %s', async (_, expiresAt) => {
+      const { body } = await create(expiresAt).expect(400);
+
+      expect(body.message).toEqual([expect.stringMatching(/^expiresAt: /)]);
+    });
+
+    it('depois da validade responde 410, sem redirecionar nem contar', async () => {
+      const link = await createExpired();
+
+      const response = await request(app.getHttpServer())
+        .get(`/${link.code}`)
+        .expect(410)
+        .expect('Cache-Control', 'no-store')
+        .expect({ statusCode: 410, message: 'Link expirado', error: 'Gone' });
+      expect(response.get('Location')).toBeUndefined();
+      const head = await request(app.getHttpServer())
+        .head(`/${link.code}`)
+        .expect(410);
+      expect(head.get('Location')).toBeUndefined();
+
+      const { body } = await ana.get('/links').expect(200);
+      expect(body).toEqual([
+        expect.objectContaining({
+          id: link.id,
+          clicks: 0,
+          expiresAt: link.expiresAt?.toISOString(),
+        }),
+      ]);
+    });
+
+    it('mostra uma página ao navegador quando o link expirou', async () => {
+      const { code } = await createExpired();
+
+      const response = await request(app.getHttpServer())
+        .get(`/${code}`)
+        .set('Accept', 'text/html')
+        .expect(410)
+        .expect('Content-Type', /^text\/html; charset=utf-8/)
+        .expect('Vary', /Accept/)
+        .expect('Cache-Control', 'no-store');
+
+      expect(response.text).toContain('<html lang="pt-BR">');
+      expect(response.text).toContain('Este link expirou');
+    });
+
+    it('o link expirado mantém o código ocupado até ser excluído', async () => {
+      const { id } = await createExpired();
+      await app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(id, { code: 'promo' });
+      const reuse = () =>
+        ze.post('/links').send({ url: 'https://nestjs.com', code: 'promo' });
+
+      await reuse().expect(409);
+      await ana.delete(`/links/${id}`).expect(204);
+      await reuse().expect(201);
+    });
   });
 
   it('lista do mais novo para o mais antigo', async () => {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { emptyList, signIn } from "./api";
 
@@ -18,10 +19,22 @@ test("cria, copia e exclui só com o teclado, em 360 px", async ({
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("URL para encurtar")).toBeFocused();
   await page.keyboard.type("https://nestjs.com/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Código")).toBeFocused();
+  const code = `teclado-${randomUUID().slice(0, 8)}`;
+  await page.keyboard.type(code);
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Validade")).toBeFocused();
+  // Cada parte preenchida já passa para a próxima. O navegador decide a ordem de
+  // dia e mês e se há AM/PM, então o texto serve para qualquer formato.
+  await page.keyboard.type("121229991030a");
+  await expect(page.getByLabel("Validade")).toHaveValue("2999-12-12T10:30");
+  await page.keyboard.press("Tab"); // o botão que abre o calendário
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Encurtar" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("listitem")).toContainText(`/${code}`);
 
-  await page.keyboard.press("Tab"); // Encurtar
   await page.keyboard.press("Tab"); // o link curto
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: /^Copiar/ })).toBeFocused();
