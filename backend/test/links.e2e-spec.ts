@@ -1,15 +1,16 @@
 import { PasswordHasher } from '@nestjs/authentication';
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
 import { DataSource, type Repository } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/configure-app.js';
 import { Link } from '../src/links/link.entity.js';
 
 describe('Links (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   // Duas pessoas logadas, cada uma com o próprio cookie.
   let ana: ReturnType<typeof request.agent>;
   let ze: ReturnType<typeof request.agent>;
@@ -22,13 +23,16 @@ describe('Links (e2e)', () => {
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
     // Uma porta aberta permite requisições simultâneas nos testes.
     await app.listen(0);
   });
 
   beforeEach(async () => {
     await app.get(DataSource).query('TRUNCATE users, sessions, links');
+    // Zera a contagem do limite de tentativas.
+    app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');
     ze = await signUp('ze@exemplo.com');
   });
@@ -50,6 +54,21 @@ describe('Links (e2e)', () => {
     const { body } = await person.post('/links').send({ url }).expect(201);
     return body as Link;
   };
+
+  it.each(['/links', '/nada12', '/'])(
+    'GET %s leva os cabeçalhos de segurança e não revela o framework',
+    async (path) => {
+      const response = await request(app.getHttpServer())
+        .get(path)
+        .set('Accept', 'text/html');
+
+      expect(response.get('Content-Security-Policy')).toContain(
+        "frame-ancestors 'none'",
+      );
+      expect(response.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(response.get('X-Powered-By')).toBeUndefined();
+    },
+  );
 
   it('cria um link com código curto', async () => {
     const link = await createLink('https://nestjs.com/docs?a=1');

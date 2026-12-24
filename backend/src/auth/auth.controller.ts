@@ -6,7 +6,9 @@ import {
   HttpCode,
   Post,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   signInSchema,
   signUpSchema,
@@ -24,6 +26,8 @@ export class AuthController {
 
   @Public()
   @Post('sign-up')
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ email: true }) // Aqui não há senha para adivinhar.
   async signUp(
     @Body({ schema: signUpSchema }) { email, password }: SignUp,
   ): Promise<Account> {
@@ -33,6 +37,7 @@ export class AuthController {
   @Public()
   @Post('sign-in')
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
   async signIn(
     @Body({ schema: signInSchema }) { email, password }: SignIn,
   ): Promise<Account> {

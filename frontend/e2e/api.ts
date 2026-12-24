@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { API, API_FORA_DO_AR } from "../playwright.config";
@@ -8,9 +8,15 @@ export const PASSWORD = "senha-de-teste";
 /** Os testes não apagam contas, então cada um usa um e-mail novo. */
 export const newEmail = () => `pessoa-${randomUUID()}@exemplo.com`;
 
+/** Cada conta vem de um endereço, para os testes não baterem no limite da API. */
+const newAddress = () => ({
+  "X-Forwarded-For": `198.18.${randomInt(256)}.${randomInt(256)}`,
+});
+
 export async function createAccount(request: APIRequestContext) {
   const email = newEmail();
   const response = await request.post(`${API}/auth/sign-up`, {
+    headers: newAddress(),
     data: { email, password: PASSWORD },
   });
   expect(response.status()).toBe(201);
@@ -22,7 +28,7 @@ export async function signIn(page: Page) {
   const email = newEmail();
   const response = await fetch(`${API}/auth/sign-up`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...newAddress() },
     body: JSON.stringify({ email, password: PASSWORD }),
   });
   const [name, value] = response.headers

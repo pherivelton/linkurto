@@ -1,14 +1,15 @@
-import type { INestApplication } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/configure-app.js';
 
 describe('Login (e2e)', () => {
   const ana = { email: 'ana@exemplo.com', password: 'senha-da-ana' };
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
 
   const startApp = async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -16,7 +17,8 @@ describe('Login (e2e)', () => {
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
     await app.init();
   };
 
@@ -24,6 +26,8 @@ describe('Login (e2e)', () => {
 
   beforeEach(async () => {
     await app.get(DataSource).query('TRUNCATE users, sessions, links');
+    // Zera a contagem do limite de tentativas.
+    app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
   });
 
   afterAll(async () => {
@@ -117,6 +121,40 @@ describe('Login (e2e)', () => {
     expect(unknownEmail.body).toEqual(wrongPassword.body);
     expect(unknownEmail.get('Set-Cookie')).toBeUndefined();
   });
+
+  it('na 11ª tentativa com o mesmo e-mail, bloqueia até a senha certa', async () => {
+    const cookie = cookieOf(await post('/auth/sign-up', ana));
+    for (let attempt = 1; attempt <= 10; attempt++) {
+      const email = attempt % 2 ? ana.email : ' ANA@exemplo.com ';
+      await post('/auth/sign-in', { email, password: 'errada' }).expect(401);
+    }
+
+    const { body } = await post('/auth/sign-in', ana).expect(429);
+
+    expect(body.message).toBe(
+      'Muitas tentativas. Espere 15 minutos e tente de novo',
+    );
+    // Quem já tinha entrado continua, e os outros e-mails também.
+    await me(cookie).expect(200);
+    await post('/auth/sign-in', {
+      ...ana,
+      email: 'ze@exemplo.com',
+    }).expect(401);
+  });
+
+  it.each(['/auth/sign-up', '/auth/sign-in'])(
+    '%s: depois de 100 pedidos do mesmo endereço, bloqueia só ele',
+    async (path) => {
+      const from = (ip: string, email: string) =>
+        post(path, { email }).set('X-Forwarded-For', ip);
+      for (let i = 1; i <= 100; i++) {
+        await from('203.0.113.1', `invalido-${i}`).expect(400);
+      }
+
+      await from('203.0.113.1', 'invalido').expect(429);
+      await from('203.0.113.2', 'invalido').expect(400);
+    },
+  );
 
   it('depois de sair, o cookie antigo deixa de funcionar', async () => {
     const cookie = cookieOf(await post('/auth/sign-up', ana));

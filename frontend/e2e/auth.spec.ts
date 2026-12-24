@@ -116,6 +116,40 @@ test("com a senha errada, mostra o erro e mantém o e-mail", async ({
   expect(await sessionCookie(page)).toBeUndefined();
 });
 
+test("depois de muitas senhas erradas, avisa quanto tempo esperar", async ({
+  page,
+  request,
+}) => {
+  const email = await createAccount(request);
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    const response = await request.post(`${API}/auth/sign-in`, {
+      data: { email, password: "senha-errada" },
+    });
+    expect(response.status()).toBe(401);
+  }
+  await page.goto("/entrar");
+
+  await submit(page, email, PASSWORD, "Entrar");
+
+  await expect(page.locator("form").getByRole("alert")).toHaveText(
+    "Muitas tentativas. Espere 15 minutos e tente de novo.",
+  );
+  await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(email);
+});
+
+for (const path of ["/", "/entrar", "/nao-existe"]) {
+  test(`${path} leva os cabeçalhos de segurança`, async ({ request }) => {
+    const headers = (await request.get(path)).headers();
+
+    expect(headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(headers["content-security-policy"]).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-powered-by"]).toBeUndefined();
+  });
+}
+
 test("ao criar conta, mostra o que a API recusou", async ({
   page,
   request,
@@ -178,6 +212,27 @@ test("com a API fora do ar, avisa e mantém o e-mail", { tag: "@sem-api" }, asyn
   await expect(page.locator("form").getByRole("alert")).toContainText(
     "Não foi possível criar a conta",
   );
+});
+
+test("ao entrar, a API recebe o endereço de quem acessa", { tag: "@sem-api" }, async ({
+  page,
+}) => {
+  const received: unknown[] = [];
+  const fake = await fakeApi(({ headers }) => {
+    received.push(headers["x-forwarded-for"]);
+    return { status: 401, body: { message: "E-mail ou senha incorretos" } };
+  });
+  try {
+    // Em produção, quem informa o endereço é o servidor na frente do Next.js.
+    await page.setExtraHTTPHeaders({ "X-Forwarded-For": "203.0.113.7" });
+    await page.goto(`${WEB_SEM_API}/entrar`);
+    await submit(page, "ana@exemplo.com", PASSWORD, "Entrar");
+    await expect(page.locator("form").getByRole("alert")).toBeVisible();
+  } finally {
+    fake.close();
+  }
+
+  expect(received).toEqual(["203.0.113.7"]);
 });
 
 test("só o cookie de sessão passa entre o navegador e a API", { tag: "@sem-api" }, async ({

@@ -42,7 +42,7 @@ Tela:
 - Entrar com Google ou GitHub, e segundo fator.
 - Papéis, como administrador, e links compartilhados entre contas.
 - Excluir a conta.
-- Limite de tentativas de login. É aceitável no uso local, mas **obrigatório antes de publicar na internet**.
+- Limite de tentativas de login. É aceitável no uso local, mas **obrigatório antes de publicar na internet**. Feito depois, no [PRD 0007](0007-protecao-do-login.md).
 
 ## Decisões
 

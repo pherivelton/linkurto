@@ -1,5 +1,5 @@
 // Usado só no servidor do Next.js: o navegador nunca fala direto com a API.
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
@@ -84,17 +84,22 @@ export async function deleteLink(id: number): Promise<boolean> {
   return response !== null && (response.ok || response.status === 404);
 }
 
-/** Repassa à API o cookie de sessão do navegador, e nenhum outro. */
+/**
+ * Repassa à API o cookie de sessão do navegador, e nenhum outro, e o endereço
+ * de quem acessa, para o limite de tentativas não contar todos juntos.
+ */
 async function request(path: string, init?: RequestInit): Promise<Response> {
   const session = (await cookies()).get(SESSION_COOKIE);
-  const headers = new Headers(init?.headers);
+  const address = (await headers()).get("x-forwarded-for");
+  const apiHeaders = new Headers(init?.headers);
+  if (address) apiHeaders.set("X-Forwarded-For", address);
   if (session) {
-    headers.set(
+    apiHeaders.set(
       "Cookie",
       `${SESSION_COOKIE}=${encodeURIComponent(session.value)}`,
     );
   }
-  return fetch(`${API_URL}${path}`, { ...init, headers });
+  return fetch(`${API_URL}${path}`, { ...init, headers: apiHeaders });
 }
 
 /** Como request, mas devolve null se a API não responder. */
@@ -141,7 +146,7 @@ async function toResult<T>(
   failure: string,
 ): Promise<Result<T>> {
   if (response?.ok) return { data: await response.json() };
-  if (response && [400, 401, 409].includes(response.status)) {
+  if (response && [400, 401, 409, 429].includes(response.status)) {
     const { message } = (await response.json()) as {
       message: string | string[];
     };
