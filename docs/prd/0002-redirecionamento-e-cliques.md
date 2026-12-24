@@ -18,7 +18,7 @@ Abrir um link curto leva à URL original, e cada acesso é contado.
 - [x] Acessos simultâneos são todos contados.
 - [x] Requisições `HEAD`, usadas por ferramentas que só verificam o link, redirecionam sem contar.
 - [x] `GET /links` e `POST /links` passam a devolver `clicks`, que começa em 0. Links já existentes também começam em 0.
-- [x] As rotas atuais (`/` e `/links`) continuam funcionando.
+- [x] As rotas atuais (`/` e `/links`) continuam funcionando. Depois da entrega, a rota `/`, que era só o exemplo do NestJS, foi removida.
 
 ## Fora do escopo
 
