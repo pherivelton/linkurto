@@ -2,7 +2,14 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { createLink, deleteLink, shortUrl, signIn, signOut } from "@/lib/api";
+import {
+  createLink,
+  deleteLink,
+  shortUrl,
+  signIn,
+  signOut,
+  type NewLink,
+} from "@/lib/api";
 
 export type AuthState = {
   /** O que volta para o campo. A senha nunca volta. */
@@ -41,23 +48,14 @@ export async function signOutAction(): Promise<void> {
   await signOut();
 }
 
-export type CreateLinkState = {
-  /** O que volta para o campo: a URL digitada, ou vazio depois de criar. */
-  url: string;
-  error?: string;
-  created?: string;
-};
-
 export async function createLinkAction(
-  _previous: CreateLinkState,
-  formData: FormData,
-): Promise<CreateLinkState> {
-  const url = String(formData.get("url") ?? "");
-  const result = await createLink(url);
-  if ("error" in result) return { url, error: result.error };
+  link: NewLink,
+): Promise<{ created: string } | { error: string; invalidFields?: string[] }> {
+  const result = await createLink(link);
+  if ("error" in result) return result;
 
   refresh();
-  return { url: "", created: shortUrl(result.data.code) };
+  return { created: shortUrl(result.data.code) };
 }
 
 export async function deleteLinkAction(

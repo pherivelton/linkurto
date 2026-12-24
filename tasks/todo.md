@@ -139,10 +139,10 @@ Depende de: PR 2. Arquivos: `links.schemas.ts`, `links.service.ts`, `generate-co
 
 Depende de: 14. Arquivos: `links.schemas.ts`, `links.service.ts`, `link.entity.ts`, `redirect.controller.ts`, migration e testes.
 
-### [ ] 16. Campos no formulário (S)
+### [x] 16. Campos no formulário (S)
 
-- [ ] Os dois campos são opcionais. O código digitado vira minúsculas, e um código em uso mostra o erro sem apagar o formulário.
-- [ ] A validade usa o horário do computador da pessoa, mesmo que o servidor esteja em outro fuso.
+- [x] Os dois campos são opcionais. O código digitado vira minúsculas, e um código em uso mostra o erro sem apagar o formulário.
+- [x] A validade usa o horário do computador da pessoa, mesmo que o servidor esteja em outro fuso.
 
 Depende de: 14 e 15. Arquivos: `create-link-form.tsx`, `actions.ts`, `frontend/e2e/`.
 

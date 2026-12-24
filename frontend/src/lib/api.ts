@@ -15,6 +15,8 @@ export type Link = {
   createdAt: string;
 };
 
+export type NewLink = { url: string; code?: string; expiresAt?: string };
+
 /** O erro é devolvido, e não lançado, quando é mostrado junto do formulário. */
 export type Result<T> =
   | { data: T }
@@ -69,8 +71,9 @@ export function shortUrl(code: string): string {
   return `${API_URL}/${code}`;
 }
 
-export async function createLink(url: string): Promise<Result<Link>> {
-  const response = await tryRequest("/links", postJson({ url }));
+export async function createLink(link: NewLink): Promise<Result<Link>> {
+  // O tipo não vale para o que chega do navegador: quem valida é a API.
+  const response = await tryRequest("/links", postJson(link));
   redirectIfSignedOut(response);
   return toResult(response, "Não foi possível criar o link.");
 }
@@ -186,6 +189,8 @@ async function setSessionCookie(value: string, maxAge: number): Promise<void> {
 const FIELD_LABELS: Record<string, string> = {
   email: "E-mail: ",
   password: "Senha: ",
+  code: "Código: ",
+  expiresAt: "Validade: ",
 };
 
 /** "url: deve ser..." vira "Deve ser...", e "email: ..." vira "E-mail: ...". */
