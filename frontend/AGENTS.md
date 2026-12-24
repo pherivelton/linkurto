@@ -19,8 +19,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Convenções do projeto
 
 - **API:** só o servidor do Next.js fala com o backend, por `src/lib/api.ts` e pela variável `API_URL`. O navegador nunca chama a API, por isso ela não libera CORS.
-- **Login:** `src/lib/api.ts` repassa só o cookie `__Host-sid` entre o navegador e a API. Quando a API responde 401, ele leva para `/entrar`. `redirect()` funciona lançando um erro, então não o chame dentro de um `try`.
+- **Login:** `src/lib/api.ts` repassa só o cookie `__Host-sid` entre o navegador e a API, e o endereço de quem acessa, que a API usa no limite de tentativas. Quando a API responde 401, ele leva para `/entrar`. `redirect()` funciona lançando um erro, então não o chame dentro de um `try`.
 - **Página nova que exige login:** em `src/proxy.ts`, inclua o caminho no `matcher` e na condição de `"/"`. Sem isso, ela aparece por um instante antes de ir para `/entrar`. Ali ele só olha se o cookie existe; quem protege os dados é a API.
+- **Cabeçalhos de segurança:** ficam em `next.config.ts`. Para carregar algo de outro site (script, imagem, fonte), inclua o endereço dele lá, ou o navegador bloqueia.
 - **Apagar o cookie:** `cookies().delete()` não apaga o `__Host-sid`, porque não envia `Secure`. Use `setSessionCookie("", 0)`.
 - **Páginas visitadas:** o Next.js as mantém escondidas, com os dados. Por isso "Sair" recarrega tudo, e os `id` de uma página não podem se repetir em outra (use `useId`).
 - **Mudanças de dados:** Server Actions em `src/app/actions.ts`, que chamam `refresh()` para atualizar a lista. O que chega nelas vem do navegador e não é confiável.

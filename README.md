@@ -38,6 +38,8 @@ Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê 
 - **Safari:** pode recusar o cookie de login em `http://localhost`. Use Chrome, Edge ou Firefox.
 - **Outro endereço:** o login exige HTTPS fora do `localhost`, como ao abrir pelo IP da rede.
 - **Senha esquecida:** ainda não dá para recuperar.
+- **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Reiniciar o backend zera a contagem.
+- **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
 - **Links criados antes do login:** continuam abrindo, mas não aparecem na lista de ninguém.
 
 A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço.
@@ -46,8 +48,8 @@ A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o l
 
 | Método e rota | O que faz | Respostas |
 | --- | --- | --- |
-| `POST /auth/sign-up` | cria a conta e já entra; corpo: `{ "email": "...", "password": "..." }` | 201, 400, 409 |
-| `POST /auth/sign-in` | entra; mesmo corpo | 200, 400, 401 |
+| `POST /auth/sign-up` | cria a conta e já entra; corpo: `{ "email": "...", "password": "..." }` | 201, 400, 409, 429 |
+| `POST /auth/sign-in` | entra; mesmo corpo | 200, 400, 401, 429 |
 | `POST /auth/sign-out` | encerra a sessão | 204, 401 |
 | `GET /auth/me` | diz quem está logado | 200, 401 |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://..." }` | 201, 400, 401 |

@@ -1,7 +1,9 @@
 import { AuthenticationModule } from '@nestjs/authentication';
 import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthController } from './auth.controller.js';
+import { rateLimits } from './rate-limit.js';
 import { SessionAuth } from './session-auth.provider.js';
 import { Session } from './session.entity.js';
 import { TypeOrmSessionStore } from './session.store.js';
@@ -16,6 +18,7 @@ import { UsersService } from './users.service.js';
     AuthenticationModule.forRoot({
       session: { absoluteTtl: '7d', idleTtl: 0 },
     }),
+    ThrottlerModule.forRoot(rateLimits),
   ],
   controllers: [AuthController],
   providers: [UsersService, TypeOrmSessionStore, SessionAuth],
