@@ -56,3 +56,5 @@ Cabeçalhos:
 - [ ] Usar HTTPS e enviar o cabeçalho `Strict-Transport-Security`.
 - [ ] Com mais de um backend, guardar a contagem em um lugar comum, como o Redis.
 - [ ] Rever a senha do banco, que hoje é a do exemplo.
+- [ ] Limitar a criação de links. Uma conta criou 300 em 5 segundos, e poderia ocupar todos os códigos bons.
+- [ ] Limitar os cliques que viram registro e decidir por quanto tempo guardá-los. Cada acesso grava uma linha, sem exigir login.

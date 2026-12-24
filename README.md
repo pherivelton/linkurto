@@ -54,13 +54,15 @@ A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o l
 | `GET /auth/me` | diz quem está logado | 200, 401 |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409 |
 | `GET /links` | lista os próprios links com o total de cliques e a validade, do mais novo para o mais antigo | 200, 401 |
-| `DELETE /links/:id` | exclui um dos próprios links | 204, 400, 401, 404 |
+| `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7, 30 ou 90 | 200, 400, 401, 404 |
+| `DELETE /links/:id` | exclui um dos próprios links, com os cliques dele | 204, 400, 401, 404 |
 | `GET /:code` | redireciona para a URL original e conta um clique; não exige login | 302, 404, 410 |
 
 O login fica em um cookie de sessão que dura 7 dias. Para testar com o `curl`, use `-c cookies.txt` ao entrar e `-b cookies.txt` nas outras chamadas.
 
 - **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso responde 409.
 - **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista, e o código só fica livre quando o link é excluído. Sem ela, o link não expira.
+- **Cliques:** de cada um ficam só a data e o domínio do site anterior, sem IP nem navegador. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido".
 
 No `GET /:code`, o 404 e o 410 são uma página simples para quem abre o link no navegador e JSON para os demais.
 

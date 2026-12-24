@@ -49,7 +49,7 @@ export function DailyChart({ days }: { days: LinkStats["days"] }) {
                 >
                   <div
                     style={{ height: `${(clicks / (step * 2)) * 100}%` }}
-                    className="w-full max-w-6 rounded-t-sm bg-blue-600 group-hover:bg-blue-800 dark:bg-blue-500 dark:group-hover:bg-blue-300 forced-colors:bg-[CanvasText]"
+                    className="w-full max-w-6 rounded-t-sm bg-blue-600 group-hover:bg-blue-800 dark:bg-blue-500 dark:group-hover:bg-blue-300 forced-colors:bg-[CanvasText]!"
                   />
                 </div>
               ))}

@@ -23,7 +23,9 @@ export function CountTable({ label, header, rows }: CountTableProps) {
             key={name}
             className="border-t border-zinc-200 dark:border-zinc-800"
           >
-            <td className="py-2 break-all">{name}</td>
+            <th scope="row" className="py-2 text-left font-normal break-all">
+              {name}
+            </th>
             <td className="py-2 pl-4 text-right tabular-nums">
               {clicks.toLocaleString("pt-BR")}
             </td>

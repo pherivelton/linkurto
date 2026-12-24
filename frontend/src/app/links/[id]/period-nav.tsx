@@ -12,7 +12,7 @@ export function PeriodNav({ id, periods, current }: PeriodNavProps) {
           // Trocar o período não precisa voltar ao topo da página.
           scroll={false}
           aria-current={days === current ? "true" : undefined}
-          className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 aria-[current]:border-foreground aria-[current]:bg-foreground aria-[current]:text-background dark:border-zinc-600 dark:hover:bg-zinc-800 dark:aria-[current]:border-foreground dark:aria-[current]:bg-foreground"
+          className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 aria-[current]:border-foreground aria-[current]:bg-foreground aria-[current]:text-background dark:border-zinc-600 dark:hover:bg-zinc-800 dark:aria-[current]:border-foreground dark:aria-[current]:bg-foreground forced-colors:aria-[current]:underline"
         >
           {days} dias
         </Link>

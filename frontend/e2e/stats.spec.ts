@@ -71,6 +71,7 @@ test("os números do gráfico também estão em uma tabela, pelo teclado", async
   await page.keyboard.press("Enter");
 
   await expect(table.getByRole("row")).toHaveCount(8); // com o cabeçalho
+  await expect(table.getByRole("rowheader", { name: today() })).toBeVisible();
   await expect(table.getByRole("row").nth(1)).toHaveText(`${today()}1`);
   await expect(table.getByRole("row").nth(2)).toHaveText(/\/\d{4}0$/);
 });
@@ -111,13 +112,13 @@ test("sem cliques no período, mostra uma mensagem e não um gráfico", async ({
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("90 dias e uma origem longa cabem em 360 px", async ({ page }) => {
+test("90 dias e uma origem longa cabem em 320 px", async ({ page }) => {
   const { id, code } = await createLink(
     page,
     `https://exemplo.com/${"a".repeat(500)}`,
   );
   await visit(page, code, `https://${"sub.".repeat(55)}exemplo.com/`);
-  await page.setViewportSize({ width: 360, height: 740 });
+  await page.setViewportSize({ width: 320, height: 740 });
 
   await page.goto(`/links/${id}?days=90`);
 
@@ -127,6 +128,21 @@ test("90 dias e uma origem longa cabem em 360 px", async ({ page }) => {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("um link excluído em outra aba avisa o leitor de tela", async ({
+  page,
+}) => {
+  const { id } = await createLink(page, "https://nestjs.com/");
+  await page.goto("/");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await api(page, `/links/${id}`, { method: "DELETE" });
+
+  await page.getByRole("link", { name: /^Estatísticas/ }).click();
+
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Link não encontrado",
+  );
 });
 
 test("o link de outra pessoa não mostra nada", async ({ page }) => {
@@ -205,7 +221,7 @@ test("avisa dos cliques sem histórico, e mostra a origem só como texto", { tag
     await expect(main).toContainText(
       "1.200 cliques são de antes do histórico, e não aparecem abaixo.",
     );
-    await expect(page.getByRole("cell", { name: attack })).toBeVisible();
+    await expect(page.getByRole("rowheader", { name: attack })).toBeVisible();
     await expect(main.locator("img")).toHaveCount(0);
     expect(calls).toEqual(["/links/5/stats?days=7"]);
 
