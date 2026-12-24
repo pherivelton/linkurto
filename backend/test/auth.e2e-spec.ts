@@ -140,6 +140,23 @@ describe('Login (e2e)', () => {
     ]);
   });
 
+  it('um e-mail gigante é recusado sem travar a API', async () => {
+    const parts = Array.from({ length: 9000 }, (_, i) => `q${i + 1000}`);
+    const start = performance.now();
+
+    const { body } = await post('/auth/sign-up', {
+      email: `${parts.join('.')}@x.co`,
+      password: `A1!${'qa'.repeat(18_000)}`,
+    }).expect(400);
+
+    // Sem o corte, leva segundos; com ele, poucos milésimos.
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(body.message).toEqual([
+      'email: deve ter no máximo 254 caracteres',
+      'password: deve ter de 12 a 128 caracteres',
+    ]);
+  });
+
   it.each([12, 128])('aceita senha com %i caracteres', async (length) => {
     await post('/auth/sign-up', {
       ...ana,

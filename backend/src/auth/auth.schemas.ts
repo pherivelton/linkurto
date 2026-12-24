@@ -7,7 +7,9 @@ const email = z
   .pipe(
     z
       .email('deve ser um e-mail válido')
-      .max(254, 'deve ter no máximo 254 caracteres'),
+      // abort: com um e-mail gigante, procurar as partes dele na senha travaria
+      // a API por segundos.
+      .max(254, { error: 'deve ter no máximo 254 caracteres', abort: true }),
   );
 
 // A tela mostra estas regras: mude também frontend/src/lib/sign-up-rules.ts.
