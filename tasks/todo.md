@@ -81,11 +81,11 @@ Depende de: PR 1.
 
 **Checagem:** mostrar o resultado antes de seguir. Se falhar, decidir outra forma de repassar o cookie.
 
-### [ ] 9. Guardar contas e sessões no banco (M)
+### [x] 9. Guardar contas e sessões no banco (M)
 
-- [ ] A migration cria as tabelas de contas e de sessões, sem mexer em `links`.
-- [ ] O armazenamento de sessões passa em `authenticationStoreContract`.
-- [ ] Dois cadastros simultâneos com o mesmo e-mail, mesmo com maiúsculas diferentes, criam uma conta só.
+- [x] A migration cria as tabelas de contas e de sessões, sem mexer em `links`.
+- [x] O armazenamento de sessões passa em `authenticationStoreContract`.
+- [x] Dois cadastros simultâneos com o mesmo e-mail, mesmo com maiúsculas diferentes, criam uma conta só.
 
 Depende de: 8. Arquivos: `backend/src/auth/` (entidades, armazenamento e testes), `backend/src/database/migrations/`.
 

@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
+import { isUniqueViolation } from '../common/is-unique-violation.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
 import type { CreateLink } from './links.schemas.js';
 
 const MAX_ATTEMPTS = 5;
-const UNIQUE_VIOLATION = '23505'; // código de erro do PostgreSQL
 
 @Injectable()
 export class LinksService {
@@ -69,11 +69,4 @@ function linkNotFound(): NotFoundException {
 /** Evita consultar o banco com algo que nunca seria um código. */
 function assertCode(code: string): void {
   if (!CODE_PATTERN.test(code)) throw linkNotFound();
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof QueryFailedError &&
-    (error.driverError as { code?: string }).code === UNIQUE_VIOLATION
-  );
 }
