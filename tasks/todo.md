@@ -71,52 +71,52 @@ Depende de: 1 a 6. Verificação extra: olhar as telas nas duas larguras e nos d
 
 ## PR 2: Login (PRD 0004)
 
-### [ ] 8. Provar o fluxo de login (S, descartável)
+### [x] 8. Provar o fluxo de login (S, descartável)
 
-- [ ] Com `@nestjs/authentication` 1.1.0, entrar pelo Next.js cria a sessão na API, e uma página do Next.js lê um dado protegido.
-- [ ] Sair pelo Next.js invalida o cookie na API.
-- [ ] O resultado e os ajustes necessários ficam anotados em `plan.md`. O código da prova não vai para o PR.
+- [x] Com `@nestjs/authentication` 1.1.0, entrar pelo Next.js cria a sessão na API, e uma página do Next.js lê um dado protegido.
+- [x] Sair pelo Next.js invalida o cookie na API.
+- [x] O resultado e os ajustes necessários ficam anotados em `plan.md`. O código da prova não vai para o PR.
 
 Depende de: PR 1.
 
 **Checagem:** mostrar o resultado antes de seguir. Se falhar, decidir outra forma de repassar o cookie.
 
-### [ ] 9. Guardar contas e sessões no banco (M)
+### [x] 9. Guardar contas e sessões no banco (M)
 
-- [ ] A migration cria as tabelas de contas e de sessões, sem mexer em `links`.
-- [ ] O armazenamento de sessões passa em `authenticationStoreContract`.
-- [ ] Dois cadastros simultâneos com o mesmo e-mail, mesmo com maiúsculas diferentes, criam uma conta só.
+- [x] A migration cria as tabelas de contas e de sessões, sem mexer em `links`.
+- [x] O armazenamento de sessões passa em `authenticationStoreContract`.
+- [x] Dois cadastros simultâneos com o mesmo e-mail, mesmo com maiúsculas diferentes, criam uma conta só.
 
 Depende de: 8. Arquivos: `backend/src/auth/` (entidades, armazenamento e testes), `backend/src/database/migrations/`.
 
-### [ ] 10. Criar conta, entrar e sair pela API (M)
+### [x] 10. Criar conta, entrar e sair pela API (M)
 
-- [ ] Cadastro, entrada, saída e "quem sou eu" seguem o PRD: 400, 401 e 409 nos casos de erro, e a mesma resposta para e-mail inexistente e senha errada.
-- [ ] A sessão vale 7 dias, mesmo sem uso, e sobrevive ao reinício do backend. Depois de sair, o cookie antigo recebe 401.
-- [ ] Toda rota nova nasce fechada. `/:code` fica pública, e `/links` fica aberta só até a tarefa 12.
+- [x] Cadastro, entrada, saída e "quem sou eu" seguem o PRD: 400, 401 e 409 nos casos de erro, e a mesma resposta para e-mail inexistente e senha errada.
+- [x] A sessão vale 7 dias, mesmo sem uso, e sobrevive ao reinício do backend. Depois de sair, o cookie antigo recebe 401.
+- [x] Toda rota nova nasce fechada. `/:code` fica pública, e `/links` fica aberta só até a tarefa 12.
 
 Depende de: 9. Arquivos: `backend/src/auth/`, `backend/src/app.module.ts`, `backend/src/links/`, `backend/test/auth.e2e-spec.ts`.
 
-### [ ] 11. Páginas de entrar e criar conta (M)
+### [x] 11. Páginas de entrar e criar conta (M)
 
-- [ ] Dá para criar conta, entrar e sair pelo navegador. A tela mostra o e-mail de quem está logado.
-- [ ] Os erros aparecem junto do formulário, e o e-mail digitado continua lá.
-- [ ] Só o cookie de sessão passa entre o Next.js e a API.
+- [x] Dá para criar conta, entrar e sair pelo navegador. A tela mostra o e-mail de quem está logado.
+- [x] Os erros aparecem junto do formulário, e o e-mail digitado continua lá.
+- [x] Só o cookie de sessão passa entre o Next.js e a API.
 
 Depende de: 10. Arquivos: `frontend/src/app/entrar/`, `frontend/src/app/criar-conta/`, `frontend/src/lib/api.ts`, `frontend/e2e/`.
 
-### [ ] 12. Cada pessoa com os próprios links (M)
+### [x] 12. Cada pessoa com os próprios links (M)
 
-- [ ] Sem login, `/links` responde 401, e a tela leva para a página de entrar, também quando a sessão expira.
-- [ ] A lista só tem os links da pessoa. Excluir o link de outra responde 404 e não apaga nada.
-- [ ] Links antigos, sem dono, continuam redirecionando.
+- [x] Sem login, `/links` responde 401, e a tela leva para a página de entrar, também quando a sessão expira.
+- [x] A lista só tem os links da pessoa. Excluir o link de outra responde 404 e não apaga nada.
+- [x] Links antigos, sem dono, continuam redirecionando.
 
 Depende de: 11. Arquivos: `backend/src/links/` (entidade, serviço e controller), migration, testes dos dois lados.
 
-### [ ] 13. Entrega do login (S)
+### [x] 13. Entrega do login (S)
 
-- [ ] `README.md`, `.env.example` e os `AGENTS.md` atualizados, incluindo o aviso do Safari e "rota nova nasce fechada".
-- [ ] O PRD 0001 aponta para o 0004, que muda a decisão dele sobre login. PRD 0004 marcado como entregue, e PR aberto.
+- [x] `README.md`, `.env.example` e os `AGENTS.md` atualizados, incluindo o aviso do Safari e "rota nova nasce fechada".
+- [x] O PRD 0001 aponta para o 0004, que muda a decisão dele sobre login. PRD 0004 marcado como entregue, e PR aberto.
 
 Depende de: 8 a 12.
 

@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module.js';
 import { envSchema, type Env } from './config/env.js';
 import { migrations } from './database/migrations/index.js';
 import { LinksModule } from './links/links.module.js';
@@ -32,6 +33,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       // Sem chave fica desligado, em vez de avisar a cada início.
       enabled: Boolean(process.env.OBSERVE_APP_KEY),
     }),
+    AuthModule,
     LinksModule,
   ],
   providers: [

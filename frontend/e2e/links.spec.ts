@@ -1,9 +1,10 @@
-import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
-import { API, API_FORA_DO_AR, WEB_SEM_API } from "../playwright.config";
-import { createLink, deleteAllLinks } from "./api";
+import { API, WEB_SEM_API } from "../playwright.config";
+import { api, createLink, signIn, fakeApi } from "./api";
 
-test.beforeEach(({ request }) => deleteAllLinks(request));
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
 
 test("a página abre em português, com o título do linkurto", async ({
   page,
@@ -24,8 +25,8 @@ test("lista os links do mais novo para o mais antigo", async ({
   page,
   request,
 }) => {
-  const first = await createLink(request, "https://nestjs.com/");
-  const second = await createLink(request, "https://nextjs.org/docs");
+  const first = await createLink(page, "https://nestjs.com/");
+  const second = await createLink(page, "https://nextjs.org/docs");
   await request.get(`${API}/${first.code}`, { maxRedirects: 0 });
 
   await page.goto("/");
@@ -42,9 +43,8 @@ test("lista os links do mais novo para o mais antigo", async ({
 
 test("uma URL longa não quebra o layout em telas de 360 px", async ({
   page,
-  request,
 }) => {
-  await createLink(request, `https://exemplo.com/${"a".repeat(1500)}`);
+  await createLink(page, `https://exemplo.com/${"a".repeat(1500)}`);
   await page.setViewportSize({ width: 360, height: 740 });
 
   await page.goto("/");
@@ -58,9 +58,8 @@ test("uma URL longa não quebra o layout em telas de 360 px", async ({
 
 test("cria um link, que aparece no topo da lista", async ({
   page,
-  request,
 }) => {
-  await createLink(request, "https://nestjs.com/");
+  await createLink(page, "https://nestjs.com/");
   await page.goto("/");
 
   await page.getByLabel("URL para encurtar").fill("https://nextjs.org/docs");
@@ -104,18 +103,18 @@ test("mostra o erro da API junto do campo e mantém o texto", async ({
   await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
 });
 
-test("um clique duplo cria um link só", async ({ page, request }) => {
+test("um clique duplo cria um link só", async ({ page }) => {
   await page.goto("/");
 
   await page.getByLabel("URL para encurtar").fill("https://nestjs.com/");
   await page.getByRole("button", { name: "Encurtar" }).dblclick();
 
   await expect(page.locator("form").getByRole("status")).toContainText("Link criado");
-  const links = await (await request.get(`${API}/links`)).json();
+  const links = await (await api(page, "/links")).json();
   expect(links).toHaveLength(1);
 });
 
-test("com a API ainda fora do ar, tentar de novo mantém o aviso", async ({
+test("com a API ainda fora do ar, tentar de novo mantém o aviso", { tag: "@sem-api" }, async ({
   page,
 }) => {
   await page.goto(WEB_SEM_API);
@@ -128,7 +127,7 @@ test("com a API ainda fora do ar, tentar de novo mantém o aviso", async ({
   );
 });
 
-test("com a API fora do ar, avisa e permite tentar de novo", async ({
+test("com a API fora do ar, avisa e permite tentar de novo", { tag: "@sem-api" }, async ({
   page,
 }) => {
   await page.goto(WEB_SEM_API);
@@ -137,12 +136,9 @@ test("com a API fora do ar, avisa e permite tentar de novo", async ({
   ).toBeVisible();
 
   // A API "volta ao ar", sem nenhum link.
-  const api = createServer((_, response) => {
-    response.setHeader("Content-Type", "application/json").end("[]");
-  });
-  await new Promise<void>((resolve) =>
-    api.listen(Number(new URL(API_FORA_DO_AR).port), "127.0.0.1", resolve),
-  );
+  const fake = await fakeApi(({ url }) => ({
+    body: url === "/links" ? [] : { id: 1, email: "ana@exemplo.com" },
+  }));
   try {
     await page.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
@@ -151,8 +147,7 @@ test("com a API fora do ar, avisa e permite tentar de novo", async ({
       page.getByRole("heading", { name: "Seus links" }),
     ).toBeFocused();
   } finally {
-    api.closeAllConnections();
-    api.close();
+    fake.close();
   }
 
   // A API cai de novo com a página já aberta.

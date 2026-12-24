@@ -33,7 +33,7 @@ describe('LinksService', () => {
       .mockRejectedValueOnce(duplicatedCode)
       .mockImplementationOnce((link: Link) => Promise.resolve(link));
 
-    const link = await service.create({ url });
+    const link = await service.create({ url }, 1);
 
     const codes = repository.create.mock.calls.map(([l]) => (l as Link).code);
     expect(codes).toHaveLength(2);
@@ -44,7 +44,7 @@ describe('LinksService', () => {
   it('desiste depois de 5 códigos repetidos', async () => {
     repository.save.mockRejectedValue(duplicatedCode);
 
-    await expect(service.create({ url })).rejects.toBe(duplicatedCode);
+    await expect(service.create({ url }, 1)).rejects.toBe(duplicatedCode);
     expect(repository.save).toHaveBeenCalledTimes(5);
   });
 
@@ -52,13 +52,13 @@ describe('LinksService', () => {
     const error = new Error('banco fora do ar');
     repository.save.mockRejectedValue(error);
 
-    await expect(service.create({ url })).rejects.toBe(error);
+    await expect(service.create({ url }, 1)).rejects.toBe(error);
     expect(repository.save).toHaveBeenCalledTimes(1);
   });
 
   it('responde 404 ao excluir um link que não existe', async () => {
     repository.delete.mockResolvedValue({ affected: 0 });
 
-    await expect(service.remove(1)).rejects.toThrow(NotFoundException);
+    await expect(service.remove(1, 1)).rejects.toThrow(NotFoundException);
   });
 });

@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
+import { isUniqueViolation } from '../common/is-unique-violation.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
 import type { CreateLink } from './links.schemas.js';
 
 const MAX_ATTEMPTS = 5;
-const UNIQUE_VIOLATION = '23505'; // código de erro do PostgreSQL
 
 @Injectable()
 export class LinksService {
@@ -15,24 +15,26 @@ export class LinksService {
   ) {}
 
   /** Se o código sorteado já existir, sorteia outro. */
-  async create({ url }: CreateLink): Promise<Link> {
+  async create({ url }: CreateLink, userId: number): Promise<Link> {
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.links.save(
-          this.links.create({ url, code: generateCode() }),
+        const { userId: _, ...link } = await this.links.save(
+          this.links.create({ url, code: generateCode(), userId }),
         );
+        return link;
       } catch (error) {
         if (!isUniqueViolation(error) || attempt === MAX_ATTEMPTS) throw error;
       }
     }
   }
 
-  findAll(): Promise<Link[]> {
-    return this.links.find({ order: { id: 'DESC' } });
+  findAll(userId: number): Promise<Link[]> {
+    return this.links.find({ where: { userId }, order: { id: 'DESC' } });
   }
 
-  async remove(id: number): Promise<void> {
-    const { affected } = await this.links.delete({ id });
+  /** O link de outra pessoa dá o mesmo 404 de um que não existe. */
+  async remove(id: number, userId: number): Promise<void> {
+    const { affected } = await this.links.delete({ id, userId });
     if (!affected) throw linkNotFound();
   }
 
@@ -69,11 +71,4 @@ function linkNotFound(): NotFoundException {
 /** Evita consultar o banco com algo que nunca seria um código. */
 function assertCode(code: string): void {
   if (!CODE_PATTERN.test(code)) throw linkNotFound();
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof QueryFailedError &&
-    (error.driverError as { code?: string }).code === UNIQUE_VIOLATION
-  );
 }

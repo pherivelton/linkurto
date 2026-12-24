@@ -39,7 +39,10 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 - **Validation:** Zod schemas passed to `@Body({ schema })`, `@Param('id', { schema })` and so on. `StandardSchemaValidationPipe` is bound globally in `src/app.module.ts`; a parameter without a `schema` is not validated.
 - **Structure:** one folder per feature in `src/`, as in `src/links/`.
 - **Root route:** `GET /:code` (`src/links/redirect.controller.ts`) matches any one-segment path, and Nest uses the first route registered. Import new feature modules before `LinksModule` in `src/app.module.ts`, or their `GET /something` route answers 404.
-- **e2e tests:** they need the database running, and they delete data. They use `encurtador_test`, never the development database.
+- **Login:** every route requires a session unless it is marked `@Public()`. Only sign-up, sign-in and the redirect are public. Read the signed-in account with `@CurrentUser()`.
+- **Data that belongs to someone:** filter by `userId` in the query itself, and answer 404 for another person's row, the same as for a missing one.
+- **Accounts:** only `UsersService` touches the password hash; everything else gets an `Account` (id and e-mail).
+- **e2e tests:** replace `PasswordHasher` with `new PasswordHasher({ logN: 10 })`, because the real one is slow on purpose. They need the database running, and they delete data. They use `encurtador_test`, never the development database.
 - **Before opening a PR:** `npm run format:check`, `lint`, `typecheck`, `test:cov` and `build`, the same steps as the CI. `test:cov` runs the unit and e2e tests together and checks the coverage limits in `CONSTRAINTS.md`.
 
 ## Production data: NestJS Observe

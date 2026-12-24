@@ -1,3 +1,4 @@
+import { Public } from '@nestjs/authentication';
 import {
   Controller,
   Get,
@@ -13,6 +14,7 @@ import { LinksService } from './links.service.js';
 
 // Fica na raiz para o link ser curto: /aB3xK9. Por aceitar qualquer caminho de
 // um nível, precisa ser registrado depois das rotas fixas, como /links.
+@Public()
 @Controller()
 @UseFilters(LinkNotFoundFilter)
 export class RedirectController {

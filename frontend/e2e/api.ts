@@ -1,13 +1,80 @@
-import { expect, type APIRequestContext } from "@playwright/test";
-import { API } from "../playwright.config";
+import { randomUUID } from "node:crypto";
+import { createServer, type IncomingMessage } from "node:http";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { API, API_FORA_DO_AR } from "../playwright.config";
 
-export async function createLink(request: APIRequestContext, url: string) {
-  const response = await request.post(`${API}/links`, { data: { url } });
+export const PASSWORD = "senha-de-teste";
+
+/** Os testes não apagam contas, então cada um usa um e-mail novo. */
+export const newEmail = () => `pessoa-${randomUUID()}@exemplo.com`;
+
+export async function createAccount(request: APIRequestContext) {
+  const email = newEmail();
+  const response = await request.post(`${API}/auth/sign-up`, {
+    data: { email, password: PASSWORD },
+  });
   expect(response.status()).toBe(201);
-  return (await response.json()) as { id: number; code: string };
+  return email;
 }
 
-export async function deleteAllLinks(request: APIRequestContext) {
-  const links = await (await request.get(`${API}/links`)).json();
-  for (const { id } of links) await request.delete(`${API}/links/${id}`);
+/** Entra sem passar pela tela, para os testes que não são de login. */
+export async function signIn(page: Page) {
+  const email = newEmail();
+  const response = await fetch(`${API}/auth/sign-up`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: PASSWORD }),
+  });
+  const [name, value] = response.headers
+    .getSetCookie()[0]
+    .split(";")[0]
+    .split("=");
+  await page.context().addCookies([
+    { name, value, domain: "localhost", path: "/", secure: true, httpOnly: true },
+  ]);
+  return { email, cookie: `${name}=${value}` };
+}
+
+/** Sobe uma API de mentira no endereço que o WEB_SEM_API usa. */
+export async function fakeApi(
+  reply: (request: IncomingMessage) => {
+    status?: number;
+    headers?: Record<string, string | string[]>;
+    body?: unknown;
+  },
+) {
+  const server = createServer((request, response) => {
+    const { status = 200, headers, body } = reply(request);
+    response
+      .writeHead(status, { "Content-Type": "application/json", ...headers })
+      .end(JSON.stringify(body));
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(Number(new URL(API_FORA_DO_AR).port), "127.0.0.1", resolve),
+  );
+  return {
+    close() {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
+/** Chama a API com a sessão de quem está logado na página. */
+export async function api(page: Page, path: string, init?: RequestInit) {
+  const cookies = await page.context().cookies();
+  const Cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  return fetch(`${API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", Cookie },
+  });
+}
+
+export async function createLink(page: Page, url: string) {
+  const response = await api(page, "/links", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
+  expect(response.status).toBe(201);
+  return (await response.json()) as { id: number; code: string };
 }

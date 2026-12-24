@@ -1,5 +1,11 @@
 // Usado só no servidor do Next.js: o navegador nunca fala direto com a API.
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
+const SESSION_COOKIE = "__Host-sid";
+
+export type Account = { id: number; email: string };
 
 export type Link = {
   id: number;
@@ -9,60 +15,173 @@ export type Link = {
   createdAt: string;
 };
 
-export async function listLinks(): Promise<Link[]> {
-  const response = await fetch(`${API_URL}/links`);
-  if (!response.ok) {
-    throw new Error(`GET /links respondeu ${response.status}`);
+/** O erro é devolvido, e não lançado, quando é mostrado junto do formulário. */
+export type Result<T> =
+  | { data: T }
+  | { error: string; invalidFields?: string[] };
+
+/** Quem está logado. Sem login, vai para a página de entrar. */
+export function getAccount(): Promise<Account> {
+  return get("/auth/me");
+}
+
+export async function signIn(
+  path: "/auth/sign-in" | "/auth/sign-up",
+  email: string,
+  password: string,
+): Promise<Result<Account>> {
+  const response = await tryRequest(path, postJson({ email, password }));
+  if (response?.ok) await saveSession(response);
+  const result = await toResult<Account>(
+    response,
+    path === "/auth/sign-up"
+      ? "Não foi possível criar a conta."
+      : "Não foi possível entrar.",
+  );
+  // Nestas duas respostas, a mensagem da API não diz o campo.
+  if ("error" in result) {
+    if (response?.status === 401) result.invalidFields = ["email", "password"];
+    if (response?.status === 409) result.invalidFields = ["email"];
   }
-  return response.json();
+  return result;
+}
+
+export async function signOut(): Promise<void> {
+  const response = await request("/auth/sign-out", { method: "POST" });
+  // 401: a sessão já tinha acabado, e só falta apagar o cookie.
+  if (!response.ok && response.status !== 401) {
+    throw new Error(`POST /auth/sign-out respondeu ${response.status}`);
+  }
+  await setSessionCookie("", 0);
+}
+
+export function listLinks(): Promise<Link[]> {
+  return get("/links");
 }
 
 export function shortUrl(code: string): string {
   return `${API_URL}/${code}`;
 }
 
-export type CreateLinkResult = { link: Link } | { error: string };
-
-/** Devolve o erro em vez de lançar, porque ele é mostrado junto do campo. */
-export async function createLink(url: string): Promise<CreateLinkResult> {
-  try {
-    const response = await fetch(`${API_URL}/links`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    });
-    if (response.ok) return { link: await response.json() };
-    if (response.status === 400) {
-      const { message } = (await response.json()) as { message: string[] };
-      return { error: message.map(readableMessage).join(" ") };
-    }
-    console.error(`POST /links respondeu ${response.status}`);
-  } catch (error) {
-    console.error(error);
-  }
-  return {
-    error:
-      "Não foi possível criar o link. Confira se o backend está no ar e tente de novo.",
-  };
+export async function createLink(url: string): Promise<Result<Link>> {
+  const response = await tryRequest("/links", postJson({ url }));
+  redirectIfSignedOut(response);
+  return toResult(response, "Não foi possível criar o link.");
 }
 
 /** Diz se o link não existe mais, mesmo que outra aba já o tenha excluído. */
 export async function deleteLink(id: number): Promise<boolean> {
-  try {
-    // Number: o id chega do navegador e não pode mudar o caminho da URL.
-    const response = await fetch(`${API_URL}/links/${Number(id)}`, {
-      method: "DELETE",
-    });
-    if (response.ok || response.status === 404) return true;
-    console.error(`DELETE /links respondeu ${response.status}`);
-  } catch (error) {
-    console.error(error);
-  }
-  return false;
+  // Number: o id chega do navegador e não pode mudar o caminho da URL.
+  const path = `/links/${Number(id)}`;
+  const response = await tryRequest(path, { method: "DELETE" });
+  redirectIfSignedOut(response);
+  return response !== null && (response.ok || response.status === 404);
 }
 
-/** "url: deve ser..." vira "Deve ser...". */
+/** Repassa à API o cookie de sessão do navegador, e nenhum outro. */
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  const session = (await cookies()).get(SESSION_COOKIE);
+  const headers = new Headers(init?.headers);
+  if (session) {
+    headers.set(
+      "Cookie",
+      `${SESSION_COOKIE}=${encodeURIComponent(session.value)}`,
+    );
+  }
+  return fetch(`${API_URL}${path}`, { ...init, headers });
+}
+
+/** Como request, mas devolve null se a API não responder. */
+async function tryRequest(
+  path: string,
+  init: RequestInit,
+): Promise<Response | null> {
+  try {
+    const response = await request(path, init);
+    if (response.status >= 500) {
+      console.error(`${init.method} ${path} respondeu ${response.status}`);
+    }
+    return response;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+async function get<T>(path: string): Promise<T> {
+  const response = await request(path);
+  redirectIfSignedOut(response);
+  if (!response.ok) {
+    throw new Error(`GET ${path} respondeu ${response.status}`);
+  }
+  return response.json();
+}
+
+function postJson(body: object): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
+// redirect() funciona lançando um erro: não chame dentro de um try.
+function redirectIfSignedOut(response: Response | null): void {
+  if (response?.status === 401) redirect("/entrar");
+}
+
+async function toResult<T>(
+  response: Response | null,
+  failure: string,
+): Promise<Result<T>> {
+  if (response?.ok) return { data: await response.json() };
+  if (response && [400, 401, 409].includes(response.status)) {
+    const { message } = (await response.json()) as {
+      message: string | string[];
+    };
+    const messages = [message].flat();
+    return {
+      error: messages.map(readableMessage).join(" "),
+      invalidFields: messages.map((text) => text.split(":")[0]),
+    };
+  }
+  return {
+    error: `${failure} Confira se o backend está no ar e tente de novo.`,
+  };
+}
+
+/** Copia para o navegador o cookie de sessão que a API criou. */
+async function saveSession(response: Response): Promise<void> {
+  for (const cookie of response.headers.getSetCookie()) {
+    const [, value, maxAge] =
+      /^__Host-sid=([^;]+);.*Max-Age=(\d+)/.exec(cookie) ?? [];
+    if (value) return setSessionCookie(value, Number(maxAge));
+  }
+  throw new Error("A API não criou o cookie de sessão");
+}
+
+// cookies().delete() não serve: sem "secure", o navegador ignora o pedido
+// quando o nome do cookie começa com "__Host-".
+async function setSessionCookie(value: string, maxAge: number): Promise<void> {
+  (await cookies()).set(SESSION_COOKIE, value, {
+    maxAge,
+    path: "/",
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+  });
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  email: "E-mail: ",
+  password: "Senha: ",
+};
+
+/** "url: deve ser..." vira "Deve ser...", e "email: ..." vira "E-mail: ...". */
 function readableMessage(message: string): string {
-  const text = message.replace(/^\w+: /, "");
+  const text = message.replace(
+    /^(\w+): /,
+    (_, field: string) => FIELD_LABELS[field] ?? "",
+  );
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }

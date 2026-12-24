@@ -1,37 +1,53 @@
+import { PasswordHasher } from '@nestjs/authentication';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import type { Repository } from 'typeorm';
+import { DataSource, type Repository } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { Link } from '../src/links/link.entity.js';
 
 describe('Links (e2e)', () => {
   let app: INestApplication<App>;
+  // Duas pessoas logadas, cada uma com o próprio cookie.
+  let ana: ReturnType<typeof request.agent>;
+  let ze: ReturnType<typeof request.agent>;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      // O hash de verdade é lento de propósito.
+      .overrideProvider(PasswordHasher)
+      .useValue(new PasswordHasher({ logN: 10 }))
+      .compile();
     app = moduleRef.createNestApplication();
     // Uma porta aberta permite requisições simultâneas nos testes.
     await app.listen(0);
   });
 
   beforeEach(async () => {
-    await app.get<Repository<Link>>(getRepositoryToken(Link)).clear();
+    await app.get(DataSource).query('TRUNCATE users, sessions, links');
+    ana = await signUp('ana@exemplo.com');
+    ze = await signUp('ze@exemplo.com');
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  const createLink = async (url: string): Promise<Link> => {
-    const { body } = await request(app.getHttpServer())
-      .post('/links')
-      .send({ url })
+  const signUp = async (email: string) => {
+    const response = await request(app.getHttpServer())
+      .post('/auth/sign-up')
+      .send({ email, password: 'senha-de-teste' })
       .expect(201);
+    const cookie = response.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
+    return request.agent(app.getHttpServer()).set('Cookie', cookie);
+  };
+
+  const createLink = async (url: string, person = ana): Promise<Link> => {
+    const { body } = await person.post('/links').send({ url }).expect(201);
     return body as Link;
   };
 
@@ -54,30 +70,70 @@ describe('Links (e2e)', () => {
     ['URL longa demais', { url: `https://a.com/${'a'.repeat(2048)}` }],
     ['caractere nulo', { url: 'https://a.com/\0' }],
   ])('rejeita com 400: %s', async (_, body) => {
-    await request(app.getHttpServer()).post('/links').send(body).expect(400);
+    await ana.post('/links').send(body).expect(400);
   });
 
   it('lista do mais novo para o mais antigo', async () => {
     const first = await createLink('https://nestjs.com');
     const second = await createLink('https://nextjs.org');
 
-    await request(app.getHttpServer())
-      .get('/links')
-      .expect(200)
-      .expect([second, first]);
+    await ana.get('/links').expect(200).expect([second, first]);
   });
 
   it('exclui um link, e a segunda exclusão responde 404', async () => {
     const { id } = await createLink('https://nestjs.com');
 
-    await request(app.getHttpServer()).delete(`/links/${id}`).expect(204);
-    await request(app.getHttpServer()).get('/links').expect(200).expect([]);
-    await request(app.getHttpServer()).delete(`/links/${id}`).expect(404);
+    await ana.delete(`/links/${id}`).expect(204);
+    await ana.get('/links').expect(200).expect([]);
+    await ana.delete(`/links/${id}`).expect(404);
+  });
+
+  it('sem login, criar, listar e excluir respondem 401', async () => {
+    const { id } = await createLink('https://nestjs.com');
+    const anonymous = request(app.getHttpServer());
+
+    await anonymous
+      .post('/links')
+      .send({ url: 'https://nextjs.org' })
+      .expect(401);
+    await anonymous.get('/links').expect(401);
+    await anonymous.delete(`/links/${id}`).expect(401);
+
+    const { body } = await ana.get('/links').expect(200);
+    expect(body).toHaveLength(1);
+  });
+
+  it('cada pessoa lista só os próprios links', async () => {
+    const fromAna = await createLink('https://nestjs.com', ana);
+    const fromZe = await createLink('https://nextjs.org', ze);
+
+    await ana.get('/links').expect(200).expect([fromAna]);
+    await ze.get('/links').expect(200).expect([fromZe]);
+  });
+
+  it('excluir o link de outra pessoa responde como se ele não existisse', async () => {
+    const link = await createLink('https://nestjs.com', ana);
+
+    const other = await ze.delete(`/links/${link.id}`).expect(404);
+    const missing = await ze.delete('/links/2147483647').expect(404);
+
+    expect(other.body).toEqual(missing.body);
+    await ana.get('/links').expect(200).expect([link]);
+  });
+
+  it('um link sem dono redireciona, mas não aparece para ninguém', async () => {
+    const links = app.get<Repository<Link>>(getRepositoryToken(Link));
+    const { id } = await links.save({ code: 'antigo', url: 'https://a.com' });
+
+    await request(app.getHttpServer()).get('/antigo').expect(302);
+    await ana.get('/links').expect(200).expect([]);
+    await ana.delete(`/links/${id}`).expect(404);
+    await request(app.getHttpServer()).get('/antigo').expect(302);
   });
 
   describe('GET /:code', () => {
     const clicksByCode = async (): Promise<Record<string, number>> => {
-      const { body } = await request(app.getHttpServer()).get('/links');
+      const { body } = await ana.get('/links');
       return Object.fromEntries(
         (body as Link[]).map((link) => [link.code, link.clicks]),
       );
@@ -187,7 +243,7 @@ describe('Links (e2e)', () => {
   it.each(['abc', '0', '1.5', '1e1', '0x10', '99999999999'])(
     'rejeita id inválido com 400: %s',
     async (id) => {
-      await request(app.getHttpServer()).delete(`/links/${id}`).expect(400);
+      await ana.delete(`/links/${id}`).expect(400);
     },
   );
 });

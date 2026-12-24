@@ -1,6 +1,6 @@
 # 0004 - Login
 
-**Status:** Aprovado
+**Status:** Entregue ([PR #16](https://github.com/pherivelton/linkurto/pull/16))
 
 ## Problema
 
@@ -14,27 +14,27 @@ Cada pessoa tem uma conta e só vê e exclui os próprios links. Os links curtos
 
 Conta e sessão:
 
-- [ ] Dá para criar conta com e-mail e senha. A conta criada já entra logada.
-- [ ] E-mail inválido ou senha com menos de 8 ou mais de 128 caracteres é recusado (400).
-- [ ] E-mail já cadastrado é recusado (409), mesmo com duas requisições simultâneas ou com maiúsculas diferentes.
-- [ ] Entrar com e-mail inexistente ou com senha errada dá a mesma resposta (401).
-- [ ] Sair encerra a sessão no servidor: o cookie antigo deixa de funcionar.
-- [ ] A sessão dura 7 dias e continua válida quando o backend reinicia.
-- [ ] A senha nunca aparece em respostas ou logs, e o banco guarda só o hash.
+- [x] Dá para criar conta com e-mail e senha. A conta criada já entra logada.
+- [x] E-mail inválido ou senha com menos de 8 ou mais de 128 caracteres é recusado (400).
+- [x] E-mail já cadastrado é recusado (409), mesmo com duas requisições simultâneas ou com maiúsculas diferentes.
+- [x] Entrar com e-mail inexistente ou com senha errada dá a mesma resposta (401).
+- [x] Sair encerra a sessão no servidor: o cookie antigo deixa de funcionar.
+- [x] A sessão dura 7 dias e continua válida quando o backend reinicia.
+- [x] A senha nunca aparece em respostas ou logs, e o banco guarda só o hash.
 
 Links:
 
-- [ ] Sem login, `GET /links`, `POST /links` e `DELETE /links/:id` respondem 401.
-- [ ] `GET /links` devolve só os links de quem está logado.
-- [ ] Excluir o link de outra pessoa responde 404, igual a um link que não existe, e não apaga nada.
-- [ ] `GET /:code` e `HEAD /:code` continuam públicos.
-- [ ] Links criados antes do login continuam redirecionando, mas não aparecem na lista de ninguém.
+- [x] Sem login, `GET /links`, `POST /links` e `DELETE /links/:id` respondem 401.
+- [x] `GET /links` devolve só os links de quem está logado.
+- [x] Excluir o link de outra pessoa responde 404, igual a um link que não existe, e não apaga nada.
+- [x] `GET /:code` e `HEAD /:code` continuam públicos.
+- [x] Links criados antes do login continuam redirecionando, mas não aparecem na lista de ninguém.
 
 Tela:
 
-- [ ] Há páginas para entrar e para criar conta. Os erros aparecem junto do formulário, sem apagar o e-mail digitado.
-- [ ] Quem não está logado e abre a lista vai para a página de entrar. Se a sessão expirar, acontece o mesmo.
-- [ ] A tela mostra o e-mail de quem está logado e um botão para sair.
+- [x] Há páginas para entrar e para criar conta. Os erros aparecem junto do formulário, sem apagar o e-mail digitado.
+- [x] Quem não está logado e abre a lista vai para a página de entrar. Se a sessão expirar, acontece o mesmo.
+- [x] A tela mostra o e-mail de quem está logado e um botão para sair.
 
 ## Fora do escopo
 

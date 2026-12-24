@@ -33,16 +33,29 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
    npm run dev
    ```
 
-Abra http://localhost:3000 para criar, copiar e excluir links curtos. A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço.
+Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê só os próprios links, mas os links curtos abrem para qualquer um.
+
+- **Safari:** pode recusar o cookie de login em `http://localhost`. Use Chrome, Edge ou Firefox.
+- **Outro endereço:** o login exige HTTPS fora do `localhost`, como ao abrir pelo IP da rede.
+- **Senha esquecida:** ainda não dá para recuperar.
+- **Links criados antes do login:** continuam abrindo, mas não aparecem na lista de ninguém.
+
+A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço.
 
 ## API
 
 | Método e rota | O que faz | Respostas |
 | --- | --- | --- |
-| `POST /links` | cria um link curto; corpo: `{ "url": "https://..." }` | 201, 400 |
-| `GET /links` | lista os links com o total de cliques, do mais novo para o mais antigo | 200 |
-| `DELETE /links/:id` | exclui um link | 204, 400, 404 |
-| `GET /:code` | redireciona para a URL original e conta um clique | 302, 404 |
+| `POST /auth/sign-up` | cria a conta e já entra; corpo: `{ "email": "...", "password": "..." }` | 201, 400, 409 |
+| `POST /auth/sign-in` | entra; mesmo corpo | 200, 400, 401 |
+| `POST /auth/sign-out` | encerra a sessão | 204, 401 |
+| `GET /auth/me` | diz quem está logado | 200, 401 |
+| `POST /links` | cria um link curto; corpo: `{ "url": "https://..." }` | 201, 400, 401 |
+| `GET /links` | lista os próprios links com o total de cliques, do mais novo para o mais antigo | 200, 401 |
+| `DELETE /links/:id` | exclui um dos próprios links | 204, 400, 401, 404 |
+| `GET /:code` | redireciona para a URL original e conta um clique; não exige login | 302, 404 |
+
+O login fica em um cookie de sessão que dura 7 dias. Para testar com o `curl`, use `-c cookies.txt` ao entrar e `-b cookies.txt` nas outras chamadas.
 
 No `GET /:code`, o 404 é uma página simples para quem abre o link no navegador e JSON para os demais.
 
