@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { API, API_FORA_DO_AR } from "../playwright.config";
 
-export const PASSWORD = "senha-de-teste";
+export const PASSWORD = "Senha-de-teste";
 
 /** Os testes não apagam contas, então cada um usa um e-mail novo. */
 export const newEmail = () => `pessoa-${randomUUID()}@exemplo.com`;

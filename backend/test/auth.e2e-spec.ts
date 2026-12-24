@@ -5,10 +5,11 @@ import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
+import { UsersService } from '../src/auth/users.service.js';
 import { configureApp } from '../src/configure-app.js';
 
 describe('Login (e2e)', () => {
-  const ana = { email: 'ana@exemplo.com', password: 'senha-da-ana' };
+  const ana = { email: 'ana@exemplo.com', password: 'Girafa-azul-toca' };
   let app: NestExpressApplication;
 
   const startApp = async () => {
@@ -57,20 +58,86 @@ describe('Login (e2e)', () => {
   });
 
   it.each([
-    ['e-mail inválido', { ...ana, email: 'ana' }],
-    ['senha com 7 caracteres', { ...ana, password: 'segredo' }],
-    ['senha com 129 caracteres', { ...ana, password: 'x'.repeat(129) }],
-    ['sem senha', { email: ana.email }],
-  ])('recusa o cadastro com 400: %s', async (_, body) => {
-    const { text } = await post('/auth/sign-up', body).expect(400);
+    [
+      'e-mail inválido',
+      { ...ana, email: 'ana' },
+      'email: deve ser um e-mail válido',
+    ],
+    [
+      '11 caracteres',
+      { ...ana, password: 'x7K!p2m#Qz9' },
+      'password: deve ter de 12 a 128 caracteres',
+    ],
+    [
+      '129 caracteres',
+      { ...ana, password: 'x7K!'.padEnd(129, 'praia verde') },
+      'password: deve ter de 12 a 128 caracteres',
+    ],
+    [
+      'sem maiúscula',
+      { ...ana, password: 'girafa-azul-toca' },
+      'password: precisa de uma letra maiúscula',
+    ],
+    [
+      'sem minúscula',
+      { ...ana, password: 'GIRAFA-AZUL-TOCA' },
+      'password: precisa de uma letra minúscula',
+    ],
+    [
+      'sem caractere especial',
+      { ...ana, password: 'Girafa azul toca' },
+      'password: precisa de um caractere especial, como ! ou @',
+    ],
+    [
+      'com parte do e-mail',
+      { ...ana, password: 'Girafa-ANA-azul' },
+      'password: não pode ter partes do seu e-mail',
+    ],
+    [
+      'muito comum',
+      { ...ana, password: 'Senha@123456' },
+      'password: é fácil de adivinhar, escolha uma menos comum',
+    ],
+    [
+      'sem senha',
+      { email: ana.email },
+      'password: deve ter de 12 a 128 caracteres',
+    ],
+  ])('recusa o cadastro com 400: %s', async (_, body, message) => {
+    const response = await post('/auth/sign-up', body).expect(400);
 
-    if ('password' in body) expect(text).not.toContain(body.password);
+    expect(response.body.message).toEqual([message]);
+    if ('password' in body) expect(response.text).not.toContain(body.password);
   });
 
-  it.each([8, 128])('aceita senha com %i caracteres', async (length) => {
+  it('a senha pode ter espaços, e eles fazem parte dela', async () => {
+    const password = ' Praia verde  mesa! ';
+    await post('/auth/sign-up', { ...ana, password }).expect(201);
+
+    await post('/auth/sign-in', { ...ana, password }).expect(200);
+    await post('/auth/sign-in', {
+      ...ana,
+      password: 'Praia verde mesa!',
+    }).expect(401);
+  });
+
+  it('diz de uma vez tudo o que falta na senha', async () => {
+    const { body } = await post('/auth/sign-up', {
+      ...ana,
+      password: 'curta',
+    }).expect(400);
+
+    expect(body.message).toEqual([
+      'password: deve ter de 12 a 128 caracteres',
+      'password: precisa de uma letra maiúscula',
+      'password: precisa de um caractere especial, como ! ou @',
+    ]);
+  });
+
+  it.each([12, 128])('aceita senha com %i caracteres', async (length) => {
     await post('/auth/sign-up', {
       ...ana,
-      password: 'x'.repeat(length),
+      password: 'x7K!p2m#Qz9$'.padEnd(length, ' girafa azul toca violino'),
     }).expect(201);
   });
 
@@ -180,6 +247,12 @@ describe('Login (e2e)', () => {
 
     // Entrar com a mesma senha prova que a conta não foi gravada.
     await post('/auth/sign-in', ana).expect(401);
+  });
+
+  it('entrar numa conta antiga não exige senha forte', async () => {
+    await app.get(UsersService).register(ana.email, '12345678');
+
+    await post('/auth/sign-in', { ...ana, password: '12345678' }).expect(200);
   });
 
   it('recusa um pedido feito por outro site, e a sessão continua', async () => {
