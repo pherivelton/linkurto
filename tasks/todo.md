@@ -173,11 +173,11 @@ Depende de: PR 3. Arquivos: entidade de clique, migration, `links.service.ts`, `
 
 Depende de: 18. Arquivos: `backend/src/links/` (consulta, schema e rota) e testes.
 
-### [ ] 20. Página de estatísticas (M)
+### [x] 20. Página de estatísticas (M)
 
-- [ ] Cada link da lista leva à página dele, com gráfico por dia, origens e escolha de 7, 30 ou 90 dias.
-- [ ] Os mesmos números aparecem em uma tabela acessível.
-- [ ] A tela trata os dois casos especiais: sem cliques no período, e cliques anteriores ao histórico.
+- [x] Cada link da lista leva à página dele, com gráfico por dia, origens e escolha de 7, 30 ou 90 dias.
+- [x] Os mesmos números aparecem em uma tabela acessível.
+- [x] A tela trata os dois casos especiais: sem cliques no período, e cliques anteriores ao histórico.
 
 Depende de: 19. Arquivos: `frontend/src/app/links/[id]/`, `frontend/src/lib/api.ts`, `frontend/e2e/`.
 

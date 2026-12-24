@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { listLinks, shortUrl } from "@/lib/api";
+import { clicksLabel } from "@/lib/clicks-label";
 import { CopyButton } from "./copy-button";
 import { DeleteButton } from "./delete-link";
 import { LocalTime } from "./local-time";
@@ -32,12 +34,19 @@ export async function LinkList() {
             {link.url}
           </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {link.clicks} {link.clicks === 1 ? "clique" : "cliques"} · criado em{" "}
+            {clicksLabel(link.clicks)} · criado em{" "}
             <LocalTime date={link.createdAt} />
           </p>
           {link.expiresAt && <Expiry date={link.expiresAt} />}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <CopyButton text={shortUrl(link.code)} />
+            <Link
+              href={`/links/${link.id}`}
+              aria-label={`Estatísticas de ${shortUrl(link.code)}`}
+              className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+            >
+              Estatísticas
+            </Link>
             <DeleteButton
               link={{
                 id: link.id,

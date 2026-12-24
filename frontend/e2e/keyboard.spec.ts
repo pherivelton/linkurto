@@ -42,6 +42,8 @@ test("cria, copia e exclui só com o teclado, em 360 px", async ({
   await expect(page.getByText("Copiado", { exact: true })).toBeVisible();
 
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: /^Estatísticas/ })).toBeFocused();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Space");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
