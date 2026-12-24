@@ -159,8 +159,9 @@ jobs:
       - name: Instalar dependências
         run: npm ci && npm --prefix ../backend ci
 
+      # Sem --with-deps: as bibliotecas já vêm no ubuntu-latest, e baixá-las leva minutos.
       - name: Instalar o navegador
-        run: npx playwright install --with-deps --only-shell chromium
+        run: npx playwright install --only-shell chromium
 
       # Compila os dois lados e sobe backend e frontend (playwright.config.ts).
       - name: Testes no navegador
