@@ -24,8 +24,11 @@ export class UsersService {
       );
       return { id, email };
     } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      throw new ConflictException('Já existe uma conta com este e-mail');
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Já existe uma conta com este e-mail');
+      }
+      // O log mostra os parâmetros da consulta, e um deles é o hash da senha.
+      throw Object.assign(error as Error, { parameters: [] });
     }
   }
 
