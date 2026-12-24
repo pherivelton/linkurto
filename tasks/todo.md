@@ -71,11 +71,11 @@ Depende de: 1 a 6. Verificação extra: olhar as telas nas duas larguras e nos d
 
 ## PR 2: Login (PRD 0004)
 
-### [ ] 8. Provar o fluxo de login (S, descartável)
+### [x] 8. Provar o fluxo de login (S, descartável)
 
-- [ ] Com `@nestjs/authentication` 1.1.0, entrar pelo Next.js cria a sessão na API, e uma página do Next.js lê um dado protegido.
-- [ ] Sair pelo Next.js invalida o cookie na API.
-- [ ] O resultado e os ajustes necessários ficam anotados em `plan.md`. O código da prova não vai para o PR.
+- [x] Com `@nestjs/authentication` 1.1.0, entrar pelo Next.js cria a sessão na API, e uma página do Next.js lê um dado protegido.
+- [x] Sair pelo Next.js invalida o cookie na API.
+- [x] O resultado e os ajustes necessários ficam anotados em `plan.md`. O código da prova não vai para o PR.
 
 Depende de: PR 1.
 

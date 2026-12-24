@@ -50,6 +50,27 @@ As tarefas são feitas em ordem. Quase todas mexem no mesmo serviço (`links.ser
 | Migration errada perde dados | Alto | Só adicionar tabelas e colunas ou aumentar tamanho. Testar em um banco com links já criados |
 | Uma rota nova fica escondida por `/:code` | Médio | Importar os módulos novos antes de `LinksModule`, como diz o `backend/AGENTS.md` |
 
+## Resultado da prova do login (tarefa 8)
+
+Feita em 24/12/2026 com `@nestjs/authentication` 1.1.0, em uma cópia descartável, com Chromium, Next.js e API de verdade. Funcionou, e o plano continua como está.
+
+| O que foi provado | Resultado |
+| --- | --- |
+| Entrar pelo Next.js | a sessão nasce na API, e o cookie chega ao navegador valendo 7 dias |
+| Página do Next.js lendo um dado protegido | funciona, também depois de recarregar |
+| Sair pelo Next.js | o cookie some do navegador, e a API responde 401 ao cookie antigo |
+| E-mail inexistente e senha errada | mesma resposta, em cerca de 0,5 s nos dois casos |
+| Cookie enviado por outro site | a API ignora |
+| JavaScript da página | não enxerga o cookie |
+
+O que as próximas tarefas precisam respeitar:
+
+- **Apagar o cookie:** `cookies().delete()` do Next.js não apaga o `__Host-sid`, porque não envia `Secure`. É preciso repassar o cookie vazio que a API devolve, com `maxAge: 0` e `secure: true`.
+- **Repasse:** ler o cookie da API com `getSetCookie()` e copiar só o `__Host-sid`.
+- **Rotas fechadas:** ao instalar o módulo, todas as rotas passam a exigir login. As de `/links` e `/:code` precisam de `@Public()` na tarefa 10.
+- **Produção:** com `NODE_ENV=production`, a API nem inicia se as sessões estiverem só na memória. A tarefa 9 resolve isso.
+- **Testes:** conferir a senha é lento de propósito. Os testes da API usam um `PasswordHasher` mais leve.
+
 ## Pontos de checagem
 
 Em cada um, o trabalho para até você revisar:
