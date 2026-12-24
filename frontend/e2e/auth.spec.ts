@@ -35,6 +35,25 @@ test("cria a conta pela tela e já entra", async ({ page }) => {
   expect(await page.evaluate(() => document.cookie)).toBe("");
 });
 
+test("ao trocar de página, o foco vai para o título da nova", async ({
+  page,
+}) => {
+  await page.goto("/entrar");
+  await page.getByRole("link", { name: "Criar conta" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Criar conta no linkurto" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("textbox", { name: "E-mail" })).toBeFocused();
+
+  await submit(page, newEmail(), PASSWORD, "Criar conta");
+
+  await expect(page.getByRole("heading", { name: "linkurto" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Sair" })).toBeFocused();
+});
+
 test("entra, e sair encerra a sessão na API e apaga o cookie", async ({
   page,
   request,
@@ -110,6 +129,32 @@ test("ao criar conta, mostra o que a API recusou", async ({
   await expect(alert).toHaveText("Já existe uma conta com este e-mail.");
 });
 
+test("o erro fica ligado só ao campo que precisa de correção", async ({
+  page,
+  request,
+}) => {
+  const email = page.getByRole("textbox", { name: "E-mail" });
+  const password = page.getByRole("textbox", { name: "Senha" });
+  await page.goto("/criar-conta");
+
+  await submit(page, newEmail(), "curta", "Criar conta");
+  await expect(password).toHaveAttribute("aria-invalid", "true");
+  await expect(password).toHaveAccessibleDescription(/deve ter de 8/);
+  await expect(email).not.toHaveAttribute("aria-invalid");
+  await expect(email).toHaveAccessibleDescription("");
+
+  await submit(page, await createAccount(request), PASSWORD, "Criar conta");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveAccessibleDescription(/^Já existe uma conta/);
+  await expect(password).not.toHaveAttribute("aria-invalid");
+
+  await page.goto("/entrar");
+  await submit(page, newEmail(), "", "Entrar");
+  await expect(page.locator("form").getByRole("alert")).toHaveText(
+    "Senha: é obrigatória.",
+  );
+});
+
 test("com a API fora do ar, avisa e mantém o e-mail", { tag: "@sem-api" }, async ({ page }) => {
   await page.goto(`${WEB_SEM_API}/entrar`);
 
@@ -120,6 +165,15 @@ test("com a API fora do ar, avisa e mantém o e-mail", { tag: "@sem-api" }, asyn
   );
   await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveValue(
     "ana@exemplo.com",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "E-mail" }),
+  ).not.toHaveAttribute("aria-invalid");
+
+  await page.goto(`${WEB_SEM_API}/criar-conta`);
+  await submit(page, "ana@exemplo.com", PASSWORD, "Criar conta");
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "Não foi possível criar a conta",
   );
 });
 

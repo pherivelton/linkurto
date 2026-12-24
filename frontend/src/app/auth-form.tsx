@@ -24,6 +24,10 @@ export function AuthForm({
   const id = useId();
   const error = pending ? undefined : state.error;
   const errorId = error && `${id}-erro`;
+  const isInvalid = (field: string) =>
+    Boolean(error && state.invalidFields?.includes(field)) || undefined;
+  const emailInvalid = isInvalid("email");
+  const passwordInvalid = isInvalid("password");
   const inputClassName =
     "rounded-lg border border-zinc-500 bg-transparent px-3 py-2";
 
@@ -48,7 +52,8 @@ export function AuthForm({
           autoComplete="email"
           required
           defaultValue={state.email}
-          aria-describedby={errorId}
+          aria-invalid={emailInvalid}
+          aria-describedby={emailInvalid && errorId}
           className={inputClassName}
         />
       </div>
@@ -62,9 +67,11 @@ export function AuthForm({
           type="password"
           autoComplete={passwordAutoComplete}
           required
+          aria-invalid={passwordInvalid}
           aria-describedby={
-            [passwordHint && `${id}-dica`, errorId].filter(Boolean).join(" ") ||
-            undefined
+            [passwordHint && `${id}-dica`, passwordInvalid && errorId]
+              .filter(Boolean)
+              .join(" ") || undefined
           }
           className={inputClassName}
         />

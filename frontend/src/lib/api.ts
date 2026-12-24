@@ -16,7 +16,9 @@ export type Link = {
 };
 
 /** O erro é devolvido, e não lançado, quando é mostrado junto do formulário. */
-export type Result<T> = { data: T } | { error: string };
+export type Result<T> =
+  | { data: T }
+  | { error: string; invalidFields?: string[] };
 
 /** Quem está logado. Sem login, vai para a página de entrar. */
 export function getAccount(): Promise<Account> {
@@ -30,7 +32,18 @@ export async function signIn(
 ): Promise<Result<Account>> {
   const response = await tryRequest(path, postJson({ email, password }));
   if (response?.ok) await saveSession(response);
-  return toResult(response, "Não foi possível entrar.");
+  const result = await toResult<Account>(
+    response,
+    path === "/auth/sign-up"
+      ? "Não foi possível criar a conta."
+      : "Não foi possível entrar.",
+  );
+  // Nestas duas respostas, a mensagem da API não diz o campo.
+  if ("error" in result) {
+    if (response?.status === 401) result.invalidFields = ["email", "password"];
+    if (response?.status === 409) result.invalidFields = ["email"];
+  }
+  return result;
 }
 
 export async function signOut(): Promise<void> {
@@ -126,7 +139,11 @@ async function toResult<T>(
     const { message } = (await response.json()) as {
       message: string | string[];
     };
-    return { error: [message].flat().map(readableMessage).join(" ") };
+    const messages = [message].flat();
+    return {
+      error: messages.map(readableMessage).join(" "),
+      invalidFields: messages.map((text) => text.split(":")[0]),
+    };
   }
   return {
     error: `${failure} Confira se o backend está no ar e tente de novo.`,

@@ -8,6 +8,8 @@ export type AuthState = {
   /** O que volta para o campo. A senha nunca volta. */
   email: string;
   error?: string;
+  /** Os campos que o erro pede para corrigir. */
+  invalidFields?: string[];
 };
 
 export async function signInAction(
@@ -31,7 +33,7 @@ async function authenticate(
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const result = await signIn(path, email, password);
-  if ("error" in result) return { email, error: result.error };
+  if ("error" in result) return { email, ...result };
   redirect("/");
 }
 

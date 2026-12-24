@@ -8,7 +8,9 @@ export const metadata: Metadata = { title: "Criar conta" };
 export default function SignUpPage() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-10 sm:py-16">
-      <h1 className="text-2xl font-semibold">Criar conta no linkurto</h1>
+      <h1 tabIndex={-1} className="text-2xl font-semibold">
+        Criar conta no linkurto
+      </h1>
       <AuthForm
         action={signUpAction}
         button="Criar conta"

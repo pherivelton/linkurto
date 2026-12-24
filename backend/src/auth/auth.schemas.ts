@@ -17,10 +17,10 @@ export const signUpSchema = z.object({
     .max(128, 'deve ter de 8 a 128 caracteres'),
 });
 
-// Sem limites de tamanho: aqui, uma senha fora da regra é só uma senha errada.
+// Sem as regras do cadastro: aqui, uma senha fora da regra é só uma senha errada.
 export const signInSchema = z.object({
   email,
-  password: z.string('é obrigatória'),
+  password: z.string('é obrigatória').min(1, 'é obrigatória'),
 });
 
 export type SignUp = z.infer<typeof signUpSchema>;

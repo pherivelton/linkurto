@@ -93,6 +93,15 @@ describe('Login (e2e)', () => {
     await me(cookieOf(response)).expect(200);
   });
 
+  it('recusa com 400 a entrada sem senha', async () => {
+    const { body } = await post('/auth/sign-in', {
+      ...ana,
+      password: '',
+    }).expect(400);
+
+    expect(body.message).toEqual(['password: é obrigatória']);
+  });
+
   it('dá a mesma resposta para e-mail inexistente e senha errada', async () => {
     await post('/auth/sign-up', ana);
 
