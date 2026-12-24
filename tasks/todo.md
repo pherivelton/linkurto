@@ -59,11 +59,11 @@ Depende de: 3. Arquivos: `frontend/src/app/delete-button.tsx`, `frontend/src/app
 
 Depende de: nada. Arquivos: `backend/src/links/redirect.controller.ts`, uma página HTML ao lado dele, `backend/test/links.e2e-spec.ts`.
 
-### [ ] 7. Acabamento e entrega (M)
+### [x] 7. Acabamento e entrega (M)
 
-- [ ] Todo o fluxo funciona só com o teclado, em 360 px de largura, nos temas claro e escuro.
-- [ ] `README.md` e `frontend/AGENTS.md` explicam a tela, os testes no navegador e a variável `API_URL`.
-- [ ] PRD 0003 marcado como entregue, e PR aberto.
+- [x] Todo o fluxo funciona só com o teclado, em 360 px de largura, nos temas claro e escuro.
+- [x] `README.md` e `frontend/AGENTS.md` explicam a tela, os testes no navegador e a variável `API_URL`.
+- [x] PRD 0003 marcado como entregue, e PR aberto.
 
 Depende de: 1 a 6. Verificação extra: olhar as telas nas duas larguras e nos dois temas.
 

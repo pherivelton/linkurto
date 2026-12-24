@@ -1,6 +1,6 @@
 # 0003 - Tela de links
 
-**Status:** Entregue
+**Status:** Entregue ([PR #15](https://github.com/pherivelton/linkurto/pull/15))
 
 ## Problema
 
