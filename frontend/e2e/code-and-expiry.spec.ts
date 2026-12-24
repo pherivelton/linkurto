@@ -31,6 +31,9 @@ test("cria com o código escolhido, em minúsculas, e limpa o formulário", asyn
   await code.fill(chosen.toUpperCase());
   await submit.click();
 
+  await expect(code).toHaveAccessibleDescription(
+    /Maiúsculas viram minúsculas\./,
+  );
   await expect(page.locator("form").getByRole("status")).toHaveText(
     `Link criado: ${API}/${chosen}`,
   );
@@ -79,6 +82,19 @@ test("a validade vale no horário do computador da pessoa", async ({ page }) => 
   await expect(page.getByRole("listitem")).toHaveCount(1);
   const [link] = await (await api(page, "/links")).json();
   expect(link.expiresAt).toBe("2999-12-31T13:00:00.000Z"); // Tóquio é UTC+9
+});
+
+test("uma data pela metade não vira um link sem validade", async ({ page }) => {
+  const { url, expiresAt, submit } = fields(page);
+
+  await url.fill("https://nestjs.com/");
+  await expiresAt.focus();
+  await page.keyboard.type("1212"); // só o dia e o mês
+  await submit.click();
+
+  // O navegador avisa no próprio campo e não envia.
+  await expect(expiresAt).toBeFocused();
+  expect(await (await api(page, "/links")).json()).toEqual([]);
 });
 
 test("cada erro aponta para o próprio campo", async ({ page }) => {

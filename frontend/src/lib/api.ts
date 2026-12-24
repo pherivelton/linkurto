@@ -189,13 +189,14 @@ async function setSessionCookie(value: string, maxAge: number): Promise<void> {
 }
 
 const FIELD_LABELS: Record<string, string> = {
+  url: "URL: ",
   email: "E-mail: ",
   password: "Senha: ",
   code: "Código: ",
   expiresAt: "Validade: ",
 };
 
-/** "url: deve ser..." vira "Deve ser...", e "email: ..." vira "E-mail: ...". */
+/** "email: deve ser..." vira "E-mail: deve ser...". */
 function readableMessage(message: string): string {
   const text = message.replace(
     /^(\w+): /,

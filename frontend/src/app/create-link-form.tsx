@@ -98,6 +98,7 @@ export function CreateLinkForm() {
           />
           <p id="codigo-dica" className={HINT_CLASS_NAME}>
             O final do link: de 3 a 30 letras sem acento, números ou hífens.
+            Maiúsculas viram minúsculas.
           </p>
         </div>
         <div className="flex min-w-0 flex-col gap-2">
