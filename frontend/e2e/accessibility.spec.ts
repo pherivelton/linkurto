@@ -1,10 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { createLink, signIn } from "./api";
+import { createLink, emptyList, signIn } from "./api";
 
 /** Regras do WCAG 2.2 A e AA. Só falhas graves reprovam (CONSTRAINTS.md). */
 async function expectAccessible(page: Page) {
+  // O título some por um instante quando o Next.js atualiza a página.
+  await expect(page).toHaveTitle(/linkurto/);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -28,7 +30,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("lista vazia", async ({ page }) => {
       await page.goto("/");
-      await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+      await expect(emptyList(page)).toBeVisible();
       await expectAccessible(page);
     });
 
