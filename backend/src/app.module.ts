@@ -27,7 +27,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
     // then run `npx @nestjs/observe link` to write your key pair into .env.
-    ObserveModule.forRoot({ serviceId: 'backend' }),
+    ObserveModule.forRoot({
+      serviceId: 'backend',
+      // Sem chave fica desligado, em vez de avisar a cada início.
+      enabled: Boolean(process.env.OBSERVE_APP_KEY),
+    }),
     LinksModule,
   ],
   providers: [
