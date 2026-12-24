@@ -1,0 +1,53 @@
+# 0006 - Estatísticas de cliques
+
+**Status:** Aprovado
+
+## Problema
+
+Cada link mostra só o total de cliques. Não dá para saber quando ele foi usado nem de onde as pessoas vieram.
+
+## Objetivo
+
+Ver, para cada link, os cliques por dia e os sites de onde eles vieram.
+
+## Requisitos
+
+Registro:
+
+- [ ] Cada `GET /:code` que redireciona registra a data e a origem do clique, além de somar no total.
+- [ ] O registro e a soma acontecem juntos: se um falhar, o outro também não acontece. Acessos simultâneos são todos registrados.
+- [ ] `HEAD`, link inexistente e link expirado não registram nada.
+- [ ] A origem é só o domínio do site anterior, como `github.com`. Sem essa informação, ou com um valor inválido, o clique entra como "Direto ou desconhecido", e o redirecionamento funciona igual.
+- [ ] Excluir o link apaga os cliques dele.
+
+Consulta:
+
+- [ ] `GET /links/:id/stats?days=30` devolve o total do link, os cliques de cada dia do período e as 10 origens com mais cliques. Dias sem clique aparecem com 0.
+- [ ] `days` aceita 7, 30 ou 90, com 30 como padrão. Outro valor responde 400.
+- [ ] Sem login responde 401, e o link de outra pessoa responde 404.
+
+Tela:
+
+- [ ] Cada link da lista leva a uma página com um gráfico por dia, as origens e a escolha do período.
+- [ ] Os números do gráfico também podem ser lidos em uma tabela, por teclado e por leitor de tela.
+- [ ] Se o link tem cliques anteriores a esta funcionalidade, a tela diz quantos são e que não há histórico deles.
+- [ ] Um link sem cliques no período mostra uma mensagem, e não um gráfico vazio.
+
+## Fora do escopo
+
+- País, cidade, navegador e aparelho.
+- Visitantes únicos e identificação de robôs, como no [PRD 0002](0002-redirecionamento-e-cliques.md).
+- Exportar os dados, e comparar links.
+- Apagar ou resumir cliques antigos. No uso local, a tabela cresce pouco.
+
+## Decisões
+
+| Decisão | Motivo |
+| --- | --- |
+| Uma linha por clique, em uma tabela nova | permite agrupar por dia e por origem; é o caminho que o PRD 0002 já previa |
+| Manter o total em `links.clicks` | a lista continua rápida, e o total inclui os cliques sem histórico |
+| Guardar só o domínio de origem, sem IP, navegador ou endereço completo | o endereço completo pode ter dados pessoais, e nada na tela precisa deles |
+| O dia segue sempre o fuso `America/Sao_Paulo` | em UTC, um clique às 22h em São Paulo cairia no dia seguinte; um fuso por pessoa não faz falta no uso local |
+| Gráfico de barras sem biblioteca | é um único gráfico simples; HTML e CSS bastam |
+
+Limite conhecido: muitos sites e aplicativos não informam a origem. "Direto ou desconhecido" deve ser a maior fatia, e isso não é um defeito.
