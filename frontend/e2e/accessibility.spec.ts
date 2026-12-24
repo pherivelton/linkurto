@@ -69,6 +69,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       ["/criar-conta", "Criar conta"],
     ]) {
       test(`${path}, vazia e com erro`, async ({ page }) => {
+        // Com login, esta página leva para os links.
+        await page.context().clearCookies();
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expectAccessible(page);

@@ -25,6 +25,12 @@ export function getAccount(): Promise<Account> {
   return get("/auth/me");
 }
 
+/** Com a API fora do ar, responde que não. */
+export async function isSignedIn(): Promise<boolean> {
+  const response = await tryRequest("/auth/me", { method: "GET" });
+  return response?.ok ?? false;
+}
+
 export async function signIn(
   path: "/auth/sign-in" | "/auth/sign-up",
   email: string,
