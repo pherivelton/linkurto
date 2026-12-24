@@ -1,6 +1,6 @@
 # 0003 - Tela de links
 
-**Status:** Aprovado
+**Status:** Entregue
 
 ## Problema
 
@@ -14,28 +14,28 @@ Criar, ver, copiar e excluir links curtos pelo navegador, sem conhecer a API.
 
 Criar e listar:
 
-- [ ] A página inicial tem um campo de URL. Ao enviar, o novo link aparece no topo da lista sem recarregar a página à mão.
-- [ ] Se a API recusar a URL, a mensagem aparece junto do campo e o texto digitado continua lá.
-- [ ] A lista mostra, do mais novo para o mais antigo: link curto completo, URL original, total de cliques e data de criação.
-- [ ] Sem nenhum link, a tela explica como criar o primeiro.
-- [ ] URLs longas não quebram o layout.
+- [x] A página inicial tem um campo de URL. Ao enviar, o novo link aparece no topo da lista sem recarregar a página à mão.
+- [x] Se a API recusar a URL, a mensagem aparece junto do campo e o texto digitado continua lá.
+- [x] A lista mostra, do mais novo para o mais antigo: link curto completo, URL original, total de cliques e data de criação.
+- [x] Sem nenhum link, a tela explica como criar o primeiro.
+- [x] URLs longas não quebram o layout.
 
 Copiar e excluir:
 
-- [ ] Um botão copia o link curto completo e confirma que copiou. Se o navegador não permitir a cópia, a tela avisa.
-- [ ] Excluir pede confirmação e diz qual link será apagado. Depois, o link some da lista.
-- [ ] Excluir um link que já foi apagado em outra aba atualiza a lista, sem mostrar erro.
+- [x] Um botão copia o link curto completo e confirma que copiou. Se o navegador não permitir a cópia, a tela avisa.
+- [x] Excluir pede confirmação e diz qual link será apagado. Depois, o link some da lista.
+- [x] Excluir um link que já foi apagado em outra aba atualiza a lista, sem mostrar erro.
 
 Erros:
 
-- [ ] Com a API fora do ar, a tela mostra uma mensagem e um botão para tentar de novo.
-- [ ] Abrir no navegador um link curto que não existe mostra uma página simples em português. A resposta continua sendo 404, e quem não pede HTML continua recebendo JSON.
+- [x] Com a API fora do ar, a tela mostra uma mensagem e um botão para tentar de novo.
+- [x] Abrir no navegador um link curto que não existe mostra uma página simples em português. A resposta continua sendo 404, e quem não pede HTML continua recebendo JSON.
 
 Qualidade:
 
-- [ ] Tudo funciona só com o teclado, e as mensagens de sucesso e erro são anunciadas por leitores de tela.
-- [ ] A tela funciona a partir de 360 px de largura, nos temas claro e escuro.
-- [ ] O idioma da página é `pt-BR`, e o título da aba é o do linkurto.
+- [x] Tudo funciona só com o teclado, e as mensagens de sucesso e erro são anunciadas por leitores de tela.
+- [x] A tela funciona a partir de 360 px de largura, nos temas claro e escuro.
+- [x] O idioma da página é `pt-BR`, e o título da aba é o do linkurto.
 
 ## Fora do escopo
 

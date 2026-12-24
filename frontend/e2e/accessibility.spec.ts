@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { WEB_SEM_API } from "../playwright.config";
+import { API, WEB_SEM_API } from "../playwright.config";
 import { createLink, deleteAllLinks } from "./api";
 
 /** Regras do WCAG 2.2 A e AA. Só falhas graves reprovam (CONSTRAINTS.md). */
@@ -46,6 +46,29 @@ for (const colorScheme of ["light", "dark"] as const) {
       await field.fill("nestjs");
       await field.press("Enter");
       await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("confirmação e aviso de exclusão", async ({ page, request }) => {
+      await createLink(request, "https://nestjs.com/");
+      await page.goto("/");
+
+      await page.getByRole("button", { name: /^Excluir/ }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      await expectAccessible(page);
+
+      await dialog.getByRole("button", { name: "Excluir" }).click();
+      await expect(page.getByText(/^Link excluído/)).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("link inexistente", async ({ page }) => {
+      const response = await page.goto(`${API}/naoexiste`);
+      expect(response?.status()).toBe(404);
+      await expect(
+        page.getByRole("heading", { name: "Este link não existe" }),
+      ).toBeVisible();
       await expectAccessible(page);
     });
 

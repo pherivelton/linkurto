@@ -33,6 +33,8 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
    npm run dev
    ```
 
+Abra http://localhost:3000 para criar, copiar e excluir links curtos. A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço.
+
 ## API
 
 | Método e rota | O que faz | Respostas |
@@ -42,14 +44,28 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
 | `DELETE /links/:id` | exclui um link | 204, 400, 404 |
 | `GET /:code` | redireciona para a URL original e conta um clique | 302, 404 |
 
-## Testes do backend
+No `GET /:code`, o 404 é uma página simples para quem abre o link no navegador e JSON para os demais.
+
+## Testes
+
+O banco precisa estar no ar, menos para os unitários. Todos usam o banco `encurtador_test`, separado do banco de desenvolvimento.
+
+Na pasta `backend`:
 
 ```bash
 npm test          # unitários
-npm run test:e2e  # e2e, com o banco no ar
+npm run test:e2e  # e2e
+npm run test:cov  # os dois, com os limites de cobertura
 ```
 
-Os testes e2e usam o banco `encurtador_test`, separado do banco de desenvolvimento.
+Na pasta `frontend`, os testes abrem a tela em um navegador e conferem a acessibilidade:
+
+```bash
+npx playwright install chromium  # só na primeira vez
+npm run test:e2e
+```
+
+O que uma mudança precisa cumprir para entrar na `main` está no [CONSTRAINTS.md](CONSTRAINTS.md).
 
 ## Migrations
 

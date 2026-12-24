@@ -6,7 +6,7 @@ Um PRD (documento de requisitos do produto) por funcionalidade. Ele registra o q
 | --- | --- |
 | [0001 - API de links](0001-api-de-links.md) | Entregue |
 | [0002 - Redirecionamento e contagem de cliques](0002-redirecionamento-e-cliques.md) | Entregue |
-| [0003 - Tela de links](0003-tela-de-links.md) | Aprovado |
+| [0003 - Tela de links](0003-tela-de-links.md) | Entregue |
 | [0004 - Login](0004-login.md) | Aprovado |
 | [0005 - Código próprio e validade](0005-codigo-proprio-e-validade.md) | Aprovado |
 | [0006 - Estatísticas de cliques](0006-estatisticas-de-cliques.md) | Aprovado |
