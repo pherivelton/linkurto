@@ -165,11 +165,11 @@ Depende de: 16.
 
 Depende de: PR 3. Arquivos: entidade de clique, migration, `links.service.ts`, `redirect.controller.ts` e testes.
 
-### [ ] 19. Consultar as estatísticas (M)
+### [x] 19. Consultar as estatísticas (M)
 
-- [ ] `GET /links/:id/stats` devolve total, cliques por dia (com os dias zerados) e as 10 maiores origens.
-- [ ] Um clique às 22h em São Paulo conta no dia certo.
-- [ ] 400 para período inválido, 401 sem login e 404 para o link de outra pessoa.
+- [x] `GET /links/:id/stats` devolve total, cliques por dia (com os dias zerados) e as 10 maiores origens.
+- [x] Um clique às 22h em São Paulo conta no dia certo.
+- [x] 400 para período inválido, 401 sem login e 404 para o link de outra pessoa.
 
 Depende de: 18. Arquivos: `backend/src/links/` (consulta, schema e rota) e testes.
 

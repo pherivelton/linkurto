@@ -3,7 +3,6 @@ import {
   GoneException,
   type HttpException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
@@ -11,6 +10,7 @@ import { isUniqueViolation } from '../common/is-unique-violation.js';
 import { Click } from './click.entity.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
+import { linkNotFound } from './link-not-found.js';
 import type { CreateLink } from './links.schemas.js';
 
 const MAX_ATTEMPTS = 5;
@@ -99,10 +99,6 @@ function activeLink(code: string): FindOptionsWhere<Link>[] {
     { code, expiresAt: IsNull() },
     { code, expiresAt: Raw((column) => `${column} > now()`) },
   ];
-}
-
-function linkNotFound(): NotFoundException {
-  return new NotFoundException('Link não encontrado');
 }
 
 /** Evita consultar o banco com algo que nunca seria um código. */
