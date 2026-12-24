@@ -44,7 +44,14 @@ test("da lista, abre os cliques por dia e as origens do link", async ({
   );
   await expect(period(page, "30 dias")).toHaveAttribute("aria-current", "true");
   await expect(page.getByTitle(`${today()}: 3 cliques`)).toBeVisible();
-  await expect(main).not.toContainText("sem histórico");
+  await expect(main).not.toContainText("antes do histórico");
+
+  // Com 3 cliques o eixo vai até 4, e a barra ocupa três quartos da altura.
+  const column = page.getByTitle(`${today()}: 3 cliques`);
+  const full = (await column.boundingBox())!.height;
+  const bar = (await column.locator("div").boundingBox())!.height;
+  expect(bar / full).toBeCloseTo(0.75, 1);
+  await expect(page.getByRole("figure")).toContainText("420");
 
   const referrers = page.getByRole("table", { name: "Origens" });
   await expect(referrers.getByRole("row")).toHaveText([
