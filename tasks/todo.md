@@ -51,11 +51,11 @@ Depende de: 2. Arquivos: `frontend/src/app/copy-button.tsx`, `frontend/e2e/`.
 
 Depende de: 3. Arquivos: `frontend/src/app/delete-button.tsx`, `frontend/src/app/actions.ts`, `frontend/e2e/`.
 
-### [ ] 6. Página para link inexistente (S)
+### [x] 6. Página para link inexistente (S)
 
-- [ ] No navegador, um código inexistente mostra uma página em português, com status 404.
-- [ ] Quem não pede HTML continua recebendo o JSON de hoje.
-- [ ] Nada vindo do endereço é escrito na página sem tratamento.
+- [x] No navegador, um código inexistente mostra uma página em português, com status 404.
+- [x] Quem não pede HTML continua recebendo o JSON de hoje.
+- [x] Nada vindo do endereço é escrito na página sem tratamento.
 
 Depende de: nada. Arquivos: `backend/src/links/redirect.controller.ts`, uma página HTML ao lado dele, `backend/test/links.e2e-spec.ts`.
 

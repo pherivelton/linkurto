@@ -138,6 +138,50 @@ describe('Links (e2e)', () => {
         expect(await clicksByCode()).toEqual({ [link.code]: 0 });
       },
     );
+
+    // O que o Chrome envia ao abrir um endereço.
+    const BROWSER_ACCEPT =
+      'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8';
+
+    it('mostra uma página 404 em português para o navegador', async () => {
+      const path = '/%3Cscript%3Ealert(1)%3C%2Fscript%3E';
+      const response = await request(app.getHttpServer())
+        .get(path)
+        .set('Accept', BROWSER_ACCEPT)
+        .expect(404)
+        .expect('Content-Type', /^text\/html; charset=utf-8/)
+        .expect('Vary', /Accept/)
+        .expect('Cache-Control', 'no-store');
+
+      expect(response.text).toContain('<html lang="pt-BR">');
+      expect(response.text).toContain('Este link não existe');
+      expect(response.text).not.toContain('alert(1)');
+    });
+
+    it.each(['*/*', 'application/json'])(
+      'continua respondendo JSON para quem pede %s',
+      async (accept) => {
+        await request(app.getHttpServer())
+          .get('/naoexiste')
+          .set('Accept', accept)
+          .expect(404)
+          .expect({
+            statusCode: 404,
+            message: 'Link não encontrado',
+            error: 'Not Found',
+          });
+      },
+    );
+
+    it('redireciona o navegador quando o link existe', async () => {
+      const { code } = await createLink('https://nestjs.com');
+
+      await request(app.getHttpServer())
+        .get(`/${code}`)
+        .set('Accept', BROWSER_ACCEPT)
+        .expect(302)
+        .expect('Location', 'https://nestjs.com');
+    });
   });
 
   it.each(['abc', '0', '1.5', '1e1', '0x10', '99999999999'])(

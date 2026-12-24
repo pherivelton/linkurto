@@ -5,13 +5,16 @@ import {
   Header,
   Param,
   Redirect,
+  UseFilters,
   type HttpRedirectResponse,
 } from '@nestjs/common';
+import { LinkNotFoundFilter } from './link-not-found.filter.js';
 import { LinksService } from './links.service.js';
 
 // Fica na raiz para o link ser curto: /aB3xK9. Por aceitar qualquer caminho de
 // um nível, precisa ser registrado depois das rotas fixas, como /links.
 @Controller()
+@UseFilters(LinkNotFoundFilter)
 export class RedirectController {
   constructor(private readonly links: LinksService) {}
 
