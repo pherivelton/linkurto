@@ -105,11 +105,11 @@ Depende de: 9. Arquivos: `backend/src/auth/`, `backend/src/app.module.ts`, `back
 
 Depende de: 10. Arquivos: `frontend/src/app/entrar/`, `frontend/src/app/criar-conta/`, `frontend/src/lib/api.ts`, `frontend/e2e/`.
 
-### [ ] 12. Cada pessoa com os próprios links (M)
+### [x] 12. Cada pessoa com os próprios links (M)
 
-- [ ] Sem login, `/links` responde 401, e a tela leva para a página de entrar, também quando a sessão expira.
-- [ ] A lista só tem os links da pessoa. Excluir o link de outra responde 404 e não apaga nada.
-- [ ] Links antigos, sem dono, continuam redirecionando.
+- [x] Sem login, `/links` responde 401, e a tela leva para a página de entrar, também quando a sessão expira.
+- [x] A lista só tem os links da pessoa. Excluir o link de outra responde 404 e não apaga nada.
+- [x] Links antigos, sem dono, continuam redirecionando.
 
 Depende de: 11. Arquivos: `backend/src/links/` (entidade, serviço e controller), migration, testes dos dois lados.
 

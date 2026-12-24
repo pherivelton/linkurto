@@ -1,6 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { createAccount, fakeApi, newEmail, PASSWORD } from "./api";
+import {
+  api,
+  createAccount,
+  createLink,
+  fakeApi,
+  newEmail,
+  PASSWORD,
+  signIn,
+} from "./api";
 
 async function submit(page: Page, email: string, password: string, button: string) {
   await page.getByRole("textbox", { name: "E-mail" }).fill(email);
@@ -102,7 +110,7 @@ test("ao criar conta, mostra o que a API recusou", async ({
   await expect(alert).toHaveText("Já existe uma conta com este e-mail.");
 });
 
-test("com a API fora do ar, avisa e mantém o e-mail", async ({ page }) => {
+test("com a API fora do ar, avisa e mantém o e-mail", { tag: "@sem-api" }, async ({ page }) => {
   await page.goto(`${WEB_SEM_API}/entrar`);
 
   await submit(page, "ana@exemplo.com", PASSWORD, "Entrar");
@@ -115,11 +123,11 @@ test("com a API fora do ar, avisa e mantém o e-mail", async ({ page }) => {
   );
 });
 
-test("só o cookie de sessão passa entre o navegador e a API", async ({
+test("só o cookie de sessão passa entre o navegador e a API", { tag: "@sem-api" }, async ({
   page,
 }) => {
   const received: (string | undefined)[] = [];
-  const api = await fakeApi(({ url, headers }) => {
+  const fake = await fakeApi(({ url, headers }) => {
     received.push(headers.cookie);
     if (url === "/links") return { body: [] };
     return {
@@ -140,10 +148,71 @@ test("só o cookie de sessão passa entre o navegador e a API", async ({
     await submit(page, "ana@exemplo.com", PASSWORD, "Entrar");
     await expect(page.getByText("ana@exemplo.com")).toBeVisible();
   } finally {
-    api.close();
+    fake.close();
   }
 
   expect(new Set(received)).toEqual(new Set([undefined, "__Host-sid=da-api"]));
   const names = (await page.context().cookies()).map(({ name }) => name);
   expect(names.sort()).toEqual(["__Host-sid", "outro"]);
 });
+
+test("sem login, a lista leva para a página de entrar", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page).toHaveURL("/entrar");
+  await expect(
+    page.getByRole("heading", { name: "Entrar no linkurto" }),
+  ).toBeVisible();
+});
+
+test("cada pessoa vê só os próprios links", async ({ page, request }) => {
+  await signIn(page);
+  await createLink(page, "https://nestjs.com/");
+  await page.goto("/");
+  await expect(page.getByRole("listitem")).toContainText("https://nestjs.com/");
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL("/entrar");
+
+  await submit(page, await createAccount(request), PASSWORD, "Entrar");
+
+  await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+  expect(await page.content()).not.toContain("https://nestjs.com/");
+});
+
+for (const [action, act] of [
+  ["abrir a lista", (page: Page) => page.reload()],
+  [
+    "criar um link",
+    async (page: Page) => {
+      await page.getByLabel("URL para encurtar").fill("https://nextjs.org/");
+      await page.getByRole("button", { name: "Encurtar" }).click();
+    },
+  ],
+  [
+    "excluir um link",
+    async (page: Page) => {
+      await page.getByRole("button", { name: /^Excluir/ }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Excluir" })
+        .click();
+    },
+  ],
+] as const) {
+  test(`com a sessão encerrada, ${action} leva para a página de entrar`, async ({
+    page,
+  }) => {
+    await signIn(page);
+    await createLink(page, "https://nestjs.com/");
+    await page.goto("/");
+    await expect(page.getByRole("listitem")).toHaveCount(1);
+    await api(page, "/auth/sign-out", { method: "POST" });
+
+    await act(page);
+
+    await expect(page).toHaveURL("/entrar");
+    await expect(
+      page.getByRole("heading", { name: "Entrar no linkurto" }),
+    ).toBeVisible();
+  });
+}

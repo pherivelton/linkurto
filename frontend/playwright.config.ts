@@ -19,8 +19,8 @@ export const API_FORA_DO_AR = "http://127.0.0.1:3103";
 
 export default defineConfig({
   testDir: "./e2e",
-  // Todos os testes usam o mesmo banco, então rodam um de cada vez.
-  workers: 1,
+  // Cada teste cria a própria conta, então um não vê os links do outro.
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
@@ -28,7 +28,20 @@ export default defineConfig({
     locale: "pt-BR",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      grepInvert: /@sem-api/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Dividem a porta da API que não existe, então rodam um de cada vez.
+      name: "sem-api",
+      grep: /@sem-api/,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: [
     {
       command: "node dist/main",

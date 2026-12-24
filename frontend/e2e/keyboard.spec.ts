@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { deleteAllLinks } from "./api";
+import { signIn } from "./api";
 
 test.use({ viewport: { width: 360, height: 740 } });
-test.beforeEach(({ request }) => deleteAllLinks(request));
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
 
 test("cria, copia e exclui só com o teclado, em 360 px", async ({
   page,
@@ -11,8 +13,8 @@ test("cria, copia e exclui só com o teclado, em 360 px", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
 
-  await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
-  await page.keyboard.press("Tab"); // Entrar
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await page.keyboard.press("Tab"); // Sair
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("URL para encurtar")).toBeFocused();
   await page.keyboard.type("https://nestjs.com/");

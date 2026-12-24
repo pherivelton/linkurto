@@ -15,24 +15,26 @@ export class LinksService {
   ) {}
 
   /** Se o código sorteado já existir, sorteia outro. */
-  async create({ url }: CreateLink): Promise<Link> {
+  async create({ url }: CreateLink, userId: number): Promise<Link> {
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.links.save(
-          this.links.create({ url, code: generateCode() }),
+        const { userId: _, ...link } = await this.links.save(
+          this.links.create({ url, code: generateCode(), userId }),
         );
+        return link;
       } catch (error) {
         if (!isUniqueViolation(error) || attempt === MAX_ATTEMPTS) throw error;
       }
     }
   }
 
-  findAll(): Promise<Link[]> {
-    return this.links.find({ order: { id: 'DESC' } });
+  findAll(userId: number): Promise<Link[]> {
+    return this.links.find({ where: { userId }, order: { id: 'DESC' } });
   }
 
-  async remove(id: number): Promise<void> {
-    const { affected } = await this.links.delete({ id });
+  /** O link de outra pessoa dá o mesmo 404 de um que não existe. */
+  async remove(id: number, userId: number): Promise<void> {
+    const { affected } = await this.links.delete({ id, userId });
     if (!affected) throw linkNotFound();
   }
 

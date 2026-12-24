@@ -60,13 +60,21 @@ export async function fakeApi(
   };
 }
 
-export async function createLink(request: APIRequestContext, url: string) {
-  const response = await request.post(`${API}/links`, { data: { url } });
-  expect(response.status()).toBe(201);
-  return (await response.json()) as { id: number; code: string };
+/** Chama a API com a sessão de quem está logado na página. */
+export async function api(page: Page, path: string, init?: RequestInit) {
+  const cookies = await page.context().cookies();
+  const Cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  return fetch(`${API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", Cookie },
+  });
 }
 
-export async function deleteAllLinks(request: APIRequestContext) {
-  const links = await (await request.get(`${API}/links`)).json();
-  for (const { id } of links) await request.delete(`${API}/links/${id}`);
+export async function createLink(page: Page, url: string) {
+  const response = await api(page, "/links", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
+  expect(response.status).toBe(201);
+  return (await response.json()) as { id: number; code: string };
 }

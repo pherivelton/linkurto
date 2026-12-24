@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { createLink, deleteAllLinks, fakeApi } from "./api";
+import { api, createLink, signIn, fakeApi } from "./api";
 
-test.beforeEach(({ request }) => deleteAllLinks(request));
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
 
 test("a confirmação diz qual link será excluído, e cancelar não exclui", async ({
   page,
-  request,
 }) => {
-  const { code } = await createLink(request, "https://nestjs.com/");
+  const { code } = await createLink(page, "https://nestjs.com/");
   await page.goto("/");
   const open = page.getByRole("button", { name: `Excluir ${API}/${code}` });
 
@@ -24,12 +25,12 @@ test("a confirmação diz qual link será excluído, e cancelar não exclui", as
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
   await expect(page.getByRole("listitem")).toHaveCount(1);
-  expect(await (await request.get(`${API}/links`)).json()).toHaveLength(1);
+  expect(await (await api(page, "/links")).json()).toHaveLength(1);
 });
 
-test("depois de confirmar, o link some da lista", async ({ page, request }) => {
-  const kept = await createLink(request, "https://nestjs.com/");
-  const { code } = await createLink(request, "https://nextjs.org/");
+test("depois de confirmar, o link some da lista", async ({ page }) => {
+  const kept = await createLink(page, "https://nestjs.com/");
+  const { code } = await createLink(page, "https://nextjs.org/");
   await page.goto("/");
 
   await page.getByRole("button", { name: `Excluir ${API}/${code}` }).click();
@@ -49,11 +50,10 @@ test("depois de confirmar, o link some da lista", async ({ page, request }) => {
 
 test("um link já excluído em outra aba só some da lista", async ({
   page,
-  request,
 }) => {
-  const { id } = await createLink(request, "https://nestjs.com/");
+  const { id } = await createLink(page, "https://nestjs.com/");
   await page.goto("/");
-  await request.delete(`${API}/links/${id}`);
+  await api(page, `/links/${id}`, { method: "DELETE" });
 
   await page.getByRole("button", { name: /^Excluir/ }).click();
   await page
@@ -65,7 +65,7 @@ test("um link já excluído em outra aba só some da lista", async ({
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
 });
 
-test("se a API cair, a confirmação mostra o erro e continua aberta", async ({
+test("se a API cair, a confirmação mostra o erro e continua aberta", { tag: "@sem-api" }, async ({
   page,
 }) => {
   const link = {
@@ -75,14 +75,14 @@ test("se a API cair, a confirmação mostra o erro e continua aberta", async ({
     clicks: 0,
     createdAt: "2026-12-24T12:00:00.000Z",
   };
-  const api = await fakeApi(({ url }) => ({
+  const fake = await fakeApi(({ url }) => ({
     body: url === "/links" ? [link] : { id: 1, email: "ana@exemplo.com" },
   }));
   try {
     await page.goto(WEB_SEM_API);
     await page.getByRole("button", { name: /^Excluir/ }).click();
   } finally {
-    api.close();
+    fake.close();
   }
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Excluir" }).click();

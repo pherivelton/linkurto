@@ -2,8 +2,12 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { User } from '../auth/user.entity.js';
 
 @Entity('links')
 export class Link {
@@ -22,4 +26,15 @@ export class Link {
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
+
+  // Vazio nos links criados antes do login, que só redirecionam.
+  // Fora das consultas comuns: a dona do link já sabe quem é.
+  @Index()
+  @Column({ type: 'integer', nullable: true, select: false })
+  userId?: number | null;
+
+  // Sem a conta, o link continua redirecionando.
+  @ManyToOne(() => User, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'userId' })
+  user?: User | null;
 }

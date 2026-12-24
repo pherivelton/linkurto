@@ -1,16 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { API } from "../playwright.config";
-import { createLink, deleteAllLinks } from "./api";
+import { createLink, signIn } from "./api";
 
-test.beforeEach(({ request }) => deleteAllLinks(request));
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
 
 test("copia o link curto completo e confirma", async ({
   page,
   context,
-  request,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const { code } = await createLink(request, "https://nestjs.com/");
+  const { code } = await createLink(page, "https://nestjs.com/");
   await page.goto("/");
 
   await page.getByRole("button", { name: `Copiar ${API}/${code}` }).click();
@@ -25,13 +26,12 @@ test("copia o link curto completo e confirma", async ({
 
 test("avisa quando o navegador não permite copiar", async ({
   page,
-  request,
 }) => {
   // É o que acontece em um endereço sem HTTPS que não seja o localhost.
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "clipboard", { value: undefined }),
   );
-  await createLink(request, "https://nestjs.com/");
+  await createLink(page, "https://nestjs.com/");
   await page.goto("/");
 
   await page.getByRole("button", { name: /^Copiar/ }).click();
@@ -43,9 +43,8 @@ test("avisa quando o navegador não permite copiar", async ({
 
 test("o aviso de cópia não tira o botão de excluir do lugar", async ({
   page,
-  request,
 }) => {
-  await createLink(request, "https://nestjs.com/");
+  await createLink(page, "https://nestjs.com/");
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
   const deleteButton = page.getByRole("button", { name: /^Excluir/ });
@@ -61,9 +60,8 @@ test("o aviso de cópia não tira o botão de excluir do lugar", async ({
 
 test("copiar de novo repete o aviso para o leitor de tela", async ({
   page,
-  request,
 }) => {
-  await createLink(request, "https://nestjs.com/");
+  await createLink(page, "https://nestjs.com/");
   await page.goto("/");
   const status = page.getByRole("listitem").getByRole("status");
   const copyButton = page.getByRole("button", { name: /^Copiar/ });

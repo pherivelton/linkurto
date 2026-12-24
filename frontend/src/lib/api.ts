@@ -1,5 +1,6 @@
 // Usado só no servidor do Next.js: o navegador nunca fala direto com a API.
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
 const SESSION_COOKIE = "__Host-sid";
@@ -17,14 +18,9 @@ export type Link = {
 /** O erro é devolvido, e não lançado, quando é mostrado junto do formulário. */
 export type Result<T> = { data: T } | { error: string };
 
-/** Quem está logado, ou null. */
-export async function getAccount(): Promise<Account | null> {
-  const response = await request("/auth/me");
-  if (response.status === 401) return null;
-  if (!response.ok) {
-    throw new Error(`GET /auth/me respondeu ${response.status}`);
-  }
-  return response.json();
+/** Quem está logado. Sem login, vai para a página de entrar. */
+export function getAccount(): Promise<Account> {
+  return get("/auth/me");
 }
 
 export async function signIn(
@@ -32,9 +28,9 @@ export async function signIn(
   email: string,
   password: string,
 ): Promise<Result<Account>> {
-  return post(path, { email, password }, "Não foi possível entrar.", (response) =>
-    saveSession(response),
-  );
+  const response = await tryRequest(path, postJson({ email, password }));
+  if (response?.ok) await saveSession(response);
+  return toResult(response, "Não foi possível entrar.");
 }
 
 export async function signOut(): Promise<void> {
@@ -46,35 +42,27 @@ export async function signOut(): Promise<void> {
   await setSessionCookie("", 0);
 }
 
-export async function listLinks(): Promise<Link[]> {
-  const response = await request("/links");
-  if (!response.ok) {
-    throw new Error(`GET /links respondeu ${response.status}`);
-  }
-  return response.json();
+export function listLinks(): Promise<Link[]> {
+  return get("/links");
 }
 
 export function shortUrl(code: string): string {
   return `${API_URL}/${code}`;
 }
 
-export function createLink(url: string): Promise<Result<Link>> {
-  return post("/links", { url }, "Não foi possível criar o link.");
+export async function createLink(url: string): Promise<Result<Link>> {
+  const response = await tryRequest("/links", postJson({ url }));
+  redirectIfSignedOut(response);
+  return toResult(response, "Não foi possível criar o link.");
 }
 
 /** Diz se o link não existe mais, mesmo que outra aba já o tenha excluído. */
 export async function deleteLink(id: number): Promise<boolean> {
-  try {
-    // Number: o id chega do navegador e não pode mudar o caminho da URL.
-    const response = await request(`/links/${Number(id)}`, {
-      method: "DELETE",
-    });
-    if (response.ok || response.status === 404) return true;
-    console.error(`DELETE /links respondeu ${response.status}`);
-  } catch (error) {
-    console.error(error);
-  }
-  return false;
+  // Number: o id chega do navegador e não pode mudar o caminho da URL.
+  const path = `/links/${Number(id)}`;
+  const response = await tryRequest(path, { method: "DELETE" });
+  redirectIfSignedOut(response);
+  return response !== null && (response.ok || response.status === 404);
 }
 
 /** Repassa à API o cookie de sessão do navegador, e nenhum outro. */
@@ -90,31 +78,55 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${API_URL}${path}`, { ...init, headers });
 }
 
-async function post<T>(
+/** Como request, mas devolve null se a API não responder. */
+async function tryRequest(
   path: string,
-  body: object,
-  failure: string,
-  onSuccess?: (response: Response) => Promise<void>,
-): Promise<Result<T>> {
+  init: RequestInit,
+): Promise<Response | null> {
   try {
-    const response = await request(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (response.ok) {
-      await onSuccess?.(response);
-      return { data: await response.json() };
+    const response = await request(path, init);
+    if (response.status >= 500) {
+      console.error(`${init.method} ${path} respondeu ${response.status}`);
     }
-    if ([400, 401, 409].includes(response.status)) {
-      const { message } = (await response.json()) as {
-        message: string | string[];
-      };
-      return { error: [message].flat().map(readableMessage).join(" ") };
-    }
-    console.error(`POST ${path} respondeu ${response.status}`);
+    return response;
   } catch (error) {
     console.error(error);
+    return null;
+  }
+}
+
+async function get<T>(path: string): Promise<T> {
+  const response = await request(path);
+  redirectIfSignedOut(response);
+  if (!response.ok) {
+    throw new Error(`GET ${path} respondeu ${response.status}`);
+  }
+  return response.json();
+}
+
+function postJson(body: object): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
+// redirect() funciona lançando um erro: não chame dentro de um try.
+function redirectIfSignedOut(response: Response | null): void {
+  if (response?.status === 401) redirect("/entrar");
+}
+
+async function toResult<T>(
+  response: Response | null,
+  failure: string,
+): Promise<Result<T>> {
+  if (response?.ok) return { data: await response.json() };
+  if (response && [400, 401, 409].includes(response.status)) {
+    const { message } = (await response.json()) as {
+      message: string | string[];
+    };
+    return { error: [message].flat().map(readableMessage).join(" ") };
   }
   return {
     error: `${failure} Confira se o backend está no ar e tente de novo.`,
