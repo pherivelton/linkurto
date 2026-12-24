@@ -1,6 +1,6 @@
 # 0007 - Proteção do login
 
-**Status:** Entregue
+**Status:** Entregue ([PR #18](https://github.com/pherivelton/linkurto/pull/18))
 
 ## Problema
 
