@@ -5,6 +5,7 @@ Encurtador de links, feito para aprender NestJS e Next.js. Como rodar: [README.m
 - `backend/`: API em NestJS. Leia também [backend/AGENTS.md](backend/AGENTS.md).
 - `frontend/`: tela em Next.js. Leia também [frontend/AGENTS.md](frontend/AGENTS.md).
 - `docs/prd/`: um PRD por funcionalidade, com o contexto e as decisões.
+- `tasks/`: plano e tarefas do ciclo atual. Marque a tarefa em `todo.md` ao concluir.
 
 ## Funcionalidade nova
 
