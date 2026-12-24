@@ -40,7 +40,7 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 - **Structure:** one folder per feature in `src/`, as in `src/links/`.
 - **Root route:** `GET /:code` (`src/links/redirect.controller.ts`) matches any one-segment path, and Nest uses the first route registered. Import new feature modules before `LinksModule` in `src/app.module.ts`, or their `GET /something` route answers 404.
 - **e2e tests:** they need the database running, and they delete data. They use `encurtador_test`, never the development database.
-- **Before opening a PR:** `npm run format:check`, `lint`, `typecheck`, `test`, `test:e2e` and `build`, the same steps as the CI.
+- **Before opening a PR:** `npm run format:check`, `lint`, `typecheck`, `test:cov` and `build`, the same steps as the CI. `test:cov` runs the unit and e2e tests together and checks the coverage limits in `CONSTRAINTS.md`.
 
 ## Production data: NestJS Observe
 

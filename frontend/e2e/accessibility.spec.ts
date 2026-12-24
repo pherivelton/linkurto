@@ -1,0 +1,101 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { API, WEB_SEM_API } from "../playwright.config";
+import { createLink, deleteAllLinks } from "./api";
+
+/** Regras do WCAG 2.2 A e AA. Só falhas graves reprovam (CONSTRAINTS.md). */
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  const serious = violations
+    .filter(({ impact }) => impact === "critical" || impact === "serious")
+    .map(({ id, help, nodes }) => ({
+      id,
+      help,
+      elements: nodes.map(({ html }) => html),
+    }));
+  expect(serious).toEqual([]);
+}
+
+test.beforeEach(({ request }) => deleteAllLinks(request));
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`tema ${colorScheme}`, () => {
+    test.use({ colorScheme });
+
+    test("lista vazia", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("lista com links, sucesso e erro ao criar", async ({
+      page,
+      request,
+    }) => {
+      await createLink(request, "https://nestjs.com/");
+      await page.goto("/");
+      const field = page.getByLabel("URL para encurtar");
+
+      await field.fill("https://nextjs.org/");
+      await field.press("Enter");
+      await expect(page.locator("form").getByRole("status")).toContainText("Link criado");
+      await expectAccessible(page);
+
+      await field.fill("nestjs");
+      await field.press("Enter");
+      await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("confirmação e aviso de exclusão", async ({ page, request }) => {
+      await createLink(request, "https://nestjs.com/");
+      await page.goto("/");
+
+      await page.getByRole("button", { name: /^Excluir/ }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      await expectAccessible(page);
+
+      await dialog.getByRole("button", { name: "Excluir" }).click();
+      await expect(page.getByText(/^Link excluído/)).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("link inexistente", async ({ page }) => {
+      const response = await page.goto(`${API}/naoexiste`);
+      expect(response?.status()).toBe(404);
+      await expect(
+        page.getByRole("heading", { name: "Este link não existe" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("API fora do ar", async ({ page }) => {
+      await page.goto(WEB_SEM_API);
+      await expect(
+        page.getByRole("button", { name: "Tentar de novo" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+    });
+  });
+}
+
+test("com o texto em 200%, a confirmação cabe em 360 px", async ({
+  page,
+  request,
+}) => {
+  await createLink(request, "https://nestjs.com/");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+
+  await page.getByRole("button", { name: /^Excluir/ }).click();
+
+  const dialog = await page.getByRole("alertdialog").boundingBox();
+  const cancel = await page
+    .getByRole("button", { name: "Cancelar" })
+    .boundingBox();
+  expect(cancel!.x).toBeGreaterThan(dialog!.x);
+});
