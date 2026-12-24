@@ -1,6 +1,6 @@
 # 0001 - API de links
 
-**Status:** Entregue ([PR #7](https://github.com/pherivelton/test-system/pull/7)). Escrito depois do código, para registrar o contexto.
+**Status:** Entregue ([PR #7](https://github.com/pherivelton/linkurto/pull/7)). Escrito depois do código, para registrar o contexto.
 
 ## Problema
 

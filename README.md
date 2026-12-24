@@ -1,4 +1,4 @@
-# test-system
+# linkurto
 
 Encurtador de links com NestJS (backend) e Next.js (frontend).
 

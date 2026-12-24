@@ -1,6 +1,6 @@
 # 0002 - Redirecionamento e contagem de cliques
 
-**Status:** Entregue ([PR #9](https://github.com/pherivelton/test-system/pull/9))
+**Status:** Entregue ([PR #9](https://github.com/pherivelton/linkurto/pull/9))
 
 ## Problema
 
