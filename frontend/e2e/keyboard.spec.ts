@@ -11,6 +11,8 @@ test("cria, copia e exclui só com o teclado, em 360 px", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
 
+  await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
+  await page.keyboard.press("Tab"); // Entrar
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("URL para encurtar")).toBeFocused();
   await page.keyboard.type("https://nestjs.com/");

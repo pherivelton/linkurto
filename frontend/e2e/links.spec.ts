@@ -1,7 +1,6 @@
-import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
-import { API, API_FORA_DO_AR, WEB_SEM_API } from "../playwright.config";
-import { createLink, deleteAllLinks } from "./api";
+import { API, WEB_SEM_API } from "../playwright.config";
+import { createLink, deleteAllLinks, fakeApi } from "./api";
 
 test.beforeEach(({ request }) => deleteAllLinks(request));
 
@@ -137,12 +136,9 @@ test("com a API fora do ar, avisa e permite tentar de novo", async ({
   ).toBeVisible();
 
   // A API "volta ao ar", sem nenhum link.
-  const api = createServer((_, response) => {
-    response.setHeader("Content-Type", "application/json").end("[]");
-  });
-  await new Promise<void>((resolve) =>
-    api.listen(Number(new URL(API_FORA_DO_AR).port), "127.0.0.1", resolve),
-  );
+  const api = await fakeApi(({ url }) => ({
+    body: url === "/links" ? [] : { id: 1, email: "ana@exemplo.com" },
+  }));
   try {
     await page.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(page.getByText("Você ainda não tem links.")).toBeVisible();
@@ -151,7 +147,6 @@ test("com a API fora do ar, avisa e permite tentar de novo", async ({
       page.getByRole("heading", { name: "Seus links" }),
     ).toBeFocused();
   } finally {
-    api.closeAllConnections();
     api.close();
   }
 

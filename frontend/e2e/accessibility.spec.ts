@@ -63,6 +63,21 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    for (const [path, button] of [
+      ["/entrar", "Entrar"],
+      ["/criar-conta", "Criar conta"],
+    ]) {
+      test(`${path}, vazia e com erro`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectAccessible(page);
+
+        await page.getByRole("button", { name: button }).click();
+        await expect(page.locator("form").getByRole("alert")).toBeVisible();
+        await expectAccessible(page);
+      });
+    }
+
     test("link inexistente", async ({ page }) => {
       const response = await page.goto(`${API}/naoexiste`);
       expect(response?.status()).toBe(404);

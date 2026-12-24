@@ -1,7 +1,6 @@
-import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
-import { API, API_FORA_DO_AR, WEB_SEM_API } from "../playwright.config";
-import { createLink, deleteAllLinks } from "./api";
+import { API, WEB_SEM_API } from "../playwright.config";
+import { createLink, deleteAllLinks, fakeApi } from "./api";
 
 test.beforeEach(({ request }) => deleteAllLinks(request));
 
@@ -76,19 +75,13 @@ test("se a API cair, a confirmação mostra o erro e continua aberta", async ({
     clicks: 0,
     createdAt: "2026-12-24T12:00:00.000Z",
   };
-  const api = createServer((_, response) => {
-    response
-      .setHeader("Content-Type", "application/json")
-      .end(JSON.stringify([link]));
-  });
-  await new Promise<void>((resolve) =>
-    api.listen(Number(new URL(API_FORA_DO_AR).port), "127.0.0.1", resolve),
-  );
+  const api = await fakeApi(({ url }) => ({
+    body: url === "/links" ? [link] : { id: 1, email: "ana@exemplo.com" },
+  }));
   try {
     await page.goto(WEB_SEM_API);
     await page.getByRole("button", { name: /^Excluir/ }).click();
   } finally {
-    api.closeAllConnections();
     api.close();
   }
   const dialog = page.getByRole("alertdialog");

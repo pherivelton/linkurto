@@ -97,11 +97,11 @@ Depende de: 8. Arquivos: `backend/src/auth/` (entidades, armazenamento e testes)
 
 Depende de: 9. Arquivos: `backend/src/auth/`, `backend/src/app.module.ts`, `backend/src/links/`, `backend/test/auth.e2e-spec.ts`.
 
-### [ ] 11. Páginas de entrar e criar conta (M)
+### [x] 11. Páginas de entrar e criar conta (M)
 
-- [ ] Dá para criar conta, entrar e sair pelo navegador. A tela mostra o e-mail de quem está logado.
-- [ ] Os erros aparecem junto do formulário, e o e-mail digitado continua lá.
-- [ ] Só o cookie de sessão passa entre o Next.js e a API.
+- [x] Dá para criar conta, entrar e sair pelo navegador. A tela mostra o e-mail de quem está logado.
+- [x] Os erros aparecem junto do formulário, e o e-mail digitado continua lá.
+- [x] Só o cookie de sessão passa entre o Next.js e a API.
 
 Depende de: 10. Arquivos: `frontend/src/app/entrar/`, `frontend/src/app/criar-conta/`, `frontend/src/lib/api.ts`, `frontend/e2e/`.
 

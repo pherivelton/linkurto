@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "linkurto",
+  title: { default: "linkurto", template: "%s · linkurto" },
   description: "Encurtador de links",
 };
 
