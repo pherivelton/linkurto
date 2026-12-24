@@ -13,11 +13,13 @@ Leia o [CONSTRAINTS.md](CONSTRAINTS.md) antes de codar. Não afrouxe a régua pa
 
 1. Leia os PRDs relacionados em [docs/prd/](docs/prd/README.md).
 2. Escreva o PRD da funcionalidade a partir do modelo e espere a aprovação antes de codar.
-3. Implemente com testes para cada requisito.
-   Se a mudança envolver dados (banco, API, login ou entrada de fora), faça a revisão de segurança com a skill `security-and-hardening`: as ameaças antes de codar, e o código antes do PR. Diga no PR o que ela achou.
-4. No mesmo PR, marque o PRD como entregue e atualize o que mudou no README e nos `AGENTS.md`.
+3. Antes de codar, liste as ameaças com a skill `security-and-hardening`. Sempre, mesmo que a funcionalidade não pareça mexer com dados.
+4. Implemente com testes para cada requisito.
+5. Antes de cada commit, revise a mudança com as skills `code-review-and-quality` e `security-and-hardening`, e corrija o que elas acharem.
+6. No PR, repita as duas revisões no conjunto das mudanças em relação à `main`. Escreva na descrição o que cada uma achou, ou que não achou nada.
+7. No mesmo PR, marque o PRD como entregue e atualize o que mudou no README e nos `AGENTS.md`.
 
-Correções de bugs, dependências e ajustes de configuração não precisam de PRD.
+Correções de bugs, dependências e ajustes de configuração não precisam de PRD, mas passam pela mesma revisão de segurança.
 
 ## Branches e PRs
 
