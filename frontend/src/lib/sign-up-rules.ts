@@ -11,16 +11,35 @@ export function isValidEmail(email: string): boolean {
 
 export function passwordRules(password: string, email: string) {
   return [
-    { label: "Pelo menos 12 caracteres", met: password.length >= 12 },
-    { label: "Pelo menos uma letra maiúscula", met: /\p{Lu}/u.test(password) },
-    { label: "Pelo menos uma letra minúscula", met: /\p{Ll}/u.test(password) },
-    { label: "Pelo menos um número", met: /\d/.test(password) },
+    {
+      label: "Pelo menos 12 caracteres",
+      short: "12 caracteres",
+      // Como a API: um emoji conta como um, e em password.length seriam dois.
+      met: [...password].length >= 12,
+    },
+    {
+      label: "Pelo menos uma letra maiúscula",
+      short: "letra maiúscula",
+      met: /\p{Lu}/u.test(password),
+    },
+    {
+      label: "Pelo menos uma letra minúscula",
+      short: "letra minúscula",
+      met: /\p{Ll}/u.test(password),
+    },
+    {
+      label: "Pelo menos um número",
+      short: "número",
+      met: /\d/.test(password),
+    },
     {
       label: "Pelo menos um caractere especial, como ! ou @",
+      short: "caractere especial",
       met: /[\p{P}\p{S}]/u.test(password),
     },
     {
       label: "Não ter partes do seu e-mail",
+      short: "não ter partes do e-mail",
       met:
         password !== "" &&
         isValidEmail(email) &&

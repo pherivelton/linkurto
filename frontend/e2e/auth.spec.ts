@@ -230,6 +230,9 @@ test("o erro fica ligado só ao campo que precisa de correção", async ({
   await submit(page, "pessoa@exemplo.com", "Senha@123456", "Criar conta");
   await expect(password).toHaveAttribute("aria-invalid", "true");
   await expect(password).toHaveAccessibleDescription(/fácil de adivinhar/);
+  await password.fill(PASSWORD);
+  await expect(password).not.toHaveAttribute("aria-invalid");
+  await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
   await expect(email).not.toHaveAttribute("aria-invalid");
   await expect(email).toHaveAccessibleDescription("");
 
@@ -241,6 +244,7 @@ test("o erro fica ligado só ao campo que precisa de correção", async ({
   await email.fill(newEmail());
   await expect(email).not.toHaveAttribute("aria-invalid");
   await expect(page.getByText("E-mail válido")).toBeVisible();
+  await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
 
   await page.goto("/entrar");
   await submit(page, newEmail(), "", "Entrar");
@@ -269,6 +273,20 @@ test("com a API fora do ar, avisa e mantém o e-mail", { tag: "@sem-api" }, asyn
   await expect(page.locator("form").getByRole("alert")).toContainText(
     "Não foi possível criar a conta",
   );
+});
+
+test("ao criar conta, mostra o aviso de muitas tentativas", { tag: "@sem-api" }, async ({
+  page,
+}) => {
+  const message = "Muitas tentativas. Espere 15 minutos e tente de novo";
+  const fake = await fakeApi(() => ({ status: 429, body: { message } }));
+  try {
+    await page.goto(`${WEB_SEM_API}/criar-conta`);
+    await submit(page, "pessoa@exemplo.com", PASSWORD, "Criar conta");
+    await expect(page.locator("form").getByRole("alert")).toHaveText(`${message}.`);
+  } finally {
+    fake.close();
+  }
 });
 
 test("ao entrar, a API recebe o endereço de quem acessa", { tag: "@sem-api" }, async ({

@@ -121,13 +121,94 @@ test("com o botão bloqueado, nem o Enter nem o clique enviam", async ({
 
   await passwordField(page).press("Enter");
   await button(page).click({ force: true });
-  // Continua acessível pelo teclado, sem perder o foco.
+  // Continua acessível pelo teclado.
+  await repeatField(page).press("Tab");
   await expect(button(page)).toBeFocused();
   await page.keyboard.press("Space");
 
   await expect(passwordField(page)).toHaveValue("curta");
   await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
   expect(sent).toEqual([]);
+});
+
+test("tentar enviar mostra o que falta e leva ao campo", async ({ page }) => {
+  await page.goto("/criar-conta");
+  await passwordField(page).fill(PASSWORD);
+  await repeatField(page).fill(PASSWORD);
+
+  await repeatField(page).press("Enter");
+  await expect(emailField(page)).toBeFocused();
+  await expect(page.getByText("E-mail inválido")).toBeVisible();
+  await expect(emailField(page)).toHaveAttribute("aria-invalid", "true");
+
+  await emailField(page).fill(EMAIL);
+  await passwordField(page).fill("Violeta-azul");
+  await emailField(page).press("Enter");
+  await expect(passwordField(page)).toBeFocused();
+  await expect(passwordField(page)).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    page.getByText("5 de 6 regras da senha cumpridas. Falta: número"),
+  ).toBeAttached();
+
+  await passwordField(page).fill(PASSWORD);
+  await expect(passwordField(page)).not.toHaveAttribute("aria-invalid");
+  await repeatField(page).fill("outra");
+  await repeatField(page).press("Enter");
+  await expect(repeatField(page)).toBeFocused();
+  await expect(page.getByText("As senhas não são iguais")).toBeVisible();
+
+  await repeatField(page).fill("");
+  await button(page).click({ force: true });
+  await expect(repeatField(page)).toBeFocused();
+  await expect(page.getByText("Digite a senha de novo")).toBeVisible();
+});
+
+test("a contagem de regras muda quando uma regra troca por outra", async ({
+  page,
+}) => {
+  await page.goto("/criar-conta");
+  await passwordField(page).fill("violetas");
+  await expect(page.getByText(/^1 de 6.*Falta: .*maiúscula, número/)).toBeAttached();
+  await passwordField(page).fill("VIOLETAS");
+  await expect(page.getByText(/^1 de 6.*Falta: .*minúscula, número/)).toBeAttached();
+  await passwordField(page).fill("");
+  await expect(page.getByText(/^0 de 6/)).toBeAttached();
+});
+
+test("sair da página apaga a senha digitada e volta a escondê-la", async ({
+  page,
+}) => {
+  const show = page.getByRole("checkbox", { name: "Mostrar senha" });
+  const fillAndShow = async () => {
+    await emailField(page).fill(EMAIL);
+    await passwordField(page).fill(PASSWORD);
+    await repeatField(page).fill(PASSWORD);
+    await show.check();
+    await expect(button(page)).toBeEnabled();
+  };
+  const expectCleared = async () => {
+    await expect(show).not.toBeChecked();
+    for (const field of [passwordField(page), repeatField(page)]) {
+      await expect(field).toHaveAttribute("type", "password");
+      await expect(field).toHaveValue("");
+    }
+    await expect(page.getByText(": cumprida")).toHaveCount(0);
+    await expect(button(page)).toBeDisabled();
+  };
+  await page.goto("/criar-conta");
+  await fillAndShow();
+
+  await page.getByRole("link", { name: "Entrar" }).click();
+  await expect(page).toHaveURL("/entrar");
+  await page.goBack();
+  await expect(page).toHaveURL("/criar-conta");
+  await expectCleared();
+  await expect(emailField(page)).toHaveValue(EMAIL);
+
+  // Ir para outro site: o navegador pode guardar a página inteira.
+  await fillAndShow();
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expectCleared();
 });
 
 test("vale o que foi digitado antes de a página terminar de carregar", async ({
@@ -143,7 +224,10 @@ test("vale o que foi digitado antes de a página terminar de carregar", async ({
   await emailField(page).fill(EMAIL);
   await passwordField(page).fill(PASSWORD);
   await repeatField(page).fill(PASSWORD);
-  await expect(button(page)).toBeDisabled();
+  // Sem o JavaScript, só o "disabled" de verdade impede o envio.
+  await expect(button(page)).toHaveAttribute("disabled");
+  await repeatField(page).press("Enter");
+  await expect(passwordField(page)).toHaveValue(PASSWORD);
 
   release();
 
@@ -206,6 +290,8 @@ test("Mostrar senha vale para os dois campos e desliga no envio", async ({
     await expect(field).toHaveValue("Senha@123456");
     // O corretor de alguns navegadores envia o texto para a internet.
     await expect(field).toHaveAttribute("spellcheck", "false");
+    // O navegador grava no disco o texto visível, a não ser com "off".
+    await expect(field).toHaveAttribute("autocomplete", "off");
   }
 
   const request = page.waitForRequest((sent) => sent.method() === "POST");
@@ -214,6 +300,7 @@ test("Mostrar senha vale para os dois campos e desliga no envio", async ({
   expect((await request).postData()!.split("Senha@123456")).toHaveLength(2);
   for (const field of fields) {
     await expect(field).toHaveAttribute("type", "password");
+    await expect(field).toHaveAttribute("autocomplete", "new-password");
   }
   await expect(show).not.toBeChecked();
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
@@ -258,6 +345,14 @@ test("a tela e a API concordam sobre o que é válido", async ({
     [EMAIL, "Violeta-Soúza-7", false],
     ["ze87.li@exemplo.com", "Violeta-Ze87-azul", false],
     ["ze.li@exemplo.com", "Violeta-ze-azul-7", true],
+    ["jo.li@exemplo.com", "Violeta-Jo.li-7", false],
+    ["ana1987@exemplo.com", "Violeta-1987-azul", false],
+    ["maria87@exemplo.com", "Violeta-maria-7", false],
+    ["ANA@exemplo.com", "Violeta-ana-azul-7", false],
+    ["d'avila@exemplo.com", PASSWORD, true],
+    [EMAIL, "Évora-azul-toca-7", true],
+    // Um emoji conta como um caractere.
+    [EMAIL, "Girafa7😀zul", false],
   ];
   await page.goto("/criar-conta");
   const headers = newAddress();
