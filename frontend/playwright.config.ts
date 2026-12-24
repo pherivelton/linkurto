@@ -50,12 +50,12 @@ export default defineConfig({
       env: { PORT: "3101", DATABASE_URL },
     },
     {
-      command: "npx next start -p 3100",
+      command: "npm run start -- -p 3100",
       url: WEB,
       env: { API_URL: API },
     },
     {
-      command: "npx next start -p 3102",
+      command: "npm run start -- -p 3102",
       url: WEB_SEM_API,
       env: { API_URL: API_FORA_DO_AR },
     },

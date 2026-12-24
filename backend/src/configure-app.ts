@@ -7,6 +7,9 @@ export function configureApp(app: NestExpressApplication): void {
   // isto, o limite de tentativas trataria todo mundo como uma pessoa só.
   app.set('trust proxy', 'loopback');
   app.disable('x-powered-by');
+  // Recusa pedidos que o navegador faz a partir de outro site. O Next.js chama
+  // a API pelo servidor, sem os cabeçalhos do navegador, e continua passando.
+  app.enableCsrfProtection();
   app.use((_request: Request, response: Response, next: NextFunction) => {
     response.set({
       // A única página da API é a de link inexistente: só texto e estilo.

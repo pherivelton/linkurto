@@ -172,13 +172,23 @@ describe('Login (e2e)', () => {
     await post('/auth/sign-out').expect(401);
   });
 
-  it('ignora a sessão em um pedido feito por outro site', async () => {
+  it.each([
+    ['Origin', 'https://outro-site.com'],
+    ['Sec-Fetch-Site', 'cross-site'],
+  ])('outro site não consegue criar conta: %s', async (header, value) => {
+    await post('/auth/sign-up', ana).set(header, value).expect(403);
+
+    // Entrar com a mesma senha prova que a conta não foi gravada.
+    await post('/auth/sign-in', ana).expect(401);
+  });
+
+  it('recusa um pedido feito por outro site, e a sessão continua', async () => {
     const cookie = cookieOf(await post('/auth/sign-up', ana));
 
     await post('/auth/sign-out')
       .set('Cookie', cookie)
       .set('Origin', 'https://outro-site.com')
-      .expect(401);
+      .expect(403);
 
     await me(cookie).expect(200);
   });

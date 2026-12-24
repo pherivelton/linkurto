@@ -44,7 +44,7 @@ describe('Links (e2e)', () => {
   const signUp = async (email: string) => {
     const response = await request(app.getHttpServer())
       .post('/auth/sign-up')
-      .send({ email, password: 'senha-de-teste' })
+      .send({ email, password: 'Senha-de-teste' })
       .expect(201);
     const cookie = response.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
     return request.agent(app.getHttpServer()).set('Cookie', cookie);
@@ -141,6 +141,22 @@ describe('Links (e2e)', () => {
 
       for (const name of names) await create(name).expect(400);
     });
+
+    it.each([
+      'admin',
+      'api',
+      'conta',
+      'criar-conta',
+      'entrar',
+      'login',
+      'senha',
+      'suporte',
+    ])(
+      'recusa com 400 um nome que parece página do sistema: %s',
+      async (name) => {
+        await create(name).expect(400);
+      },
+    );
 
     it('recusa com 409 um código em uso, sem trocar por outro', async () => {
       await create('promo', ana).expect(201);
