@@ -1,6 +1,6 @@
 # Só o banco roda no Docker; backend e frontend rodam com npm.
 # Usuário e senha são apenas para desenvolvimento local.
-name: test-system
+name: linkurto
 
 services:
   db:
