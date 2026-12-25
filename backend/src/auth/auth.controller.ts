@@ -1,27 +1,48 @@
-import { CurrentUser, Public, SignInService } from '@nestjs/authentication';
 import {
+  CurrentUser,
+  Public,
+  SessionService,
+  SignInService,
+} from '@nestjs/authentication';
+import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   HttpCode,
+  Inject,
   Post,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import {
+  minutes,
+  SkipThrottle,
+  ThrottlerException,
+  ThrottlerGuard,
+  ThrottlerStorage,
+} from '@nestjs/throttler';
+import {
+  changePasswordSchema,
+  passwordProblems,
   signInSchema,
   signUpSchema,
+  type ChangePassword,
   type SignIn,
   type SignUp,
 } from './auth.schemas.js';
+import { TOO_MANY_ATTEMPTS } from './rate-limit.js';
 import { UsersService, type Account } from './users.service.js';
+
+const PASSWORD_ATTEMPTS = 10; // de cada conta, a cada 15 minutos
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly users: UsersService,
     private readonly signInService: SignInService,
+    private readonly sessions: SessionService,
+    @Inject(ThrottlerStorage) private readonly attempts: ThrottlerStorage,
   ) {}
 
   @Public()
@@ -56,6 +77,41 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() account: Account): Account {
     return account;
+  }
+
+  @Post('change-password')
+  @HttpCode(204)
+  async changePassword(
+    @Body({ schema: changePasswordSchema })
+    { currentPassword, newPassword }: ChangePassword,
+    @CurrentUser() { id, email }: Account,
+  ): Promise<void> {
+    const problems = passwordProblems(email, newPassword);
+    if (problems.length > 0) {
+      throw new BadRequestException(
+        problems.map((text) => `newPassword: ${text}`),
+      );
+    }
+    await this.countPasswordAttempt(id);
+    if (!(await this.users.changePassword(id, currentPassword, newPassword))) {
+      // Não é 401: a tela trataria como sessão encerrada.
+      throw new BadRequestException('currentPassword: está incorreta');
+    }
+    // O cookie de quem trocou também muda: alguém pode ter copiado o antigo.
+    const own = await this.signInService.rotateSession();
+    await this.sessions.revokeAll(String(id), { except: own?.session.id });
+  }
+
+  /** Quem pegou uma sessão aberta não pode usá-la para adivinhar a senha. */
+  private async countPasswordAttempt(id: number): Promise<void> {
+    const { isBlocked } = await this.attempts.increment(
+      `password:${id}`,
+      minutes(15),
+      PASSWORD_ATTEMPTS,
+      0,
+      'password',
+    );
+    if (isBlocked) throw new ThrottlerException(TOO_MANY_ATTEMPTS);
   }
 
   /** Cria a sessão; o próprio pacote coloca o cookie na resposta. */

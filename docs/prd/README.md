@@ -20,9 +20,9 @@ Um PRD (documento de requisitos do produto) por funcionalidade. Ele registra o q
 
 Os PRDs 0003 a 0006 formam um ciclo e são feitos nessa ordem: a tela é a base dos outros, e as estatísticas dependem do login para mostrar só os links da própria pessoa. O uso é local; publicar na internet fica fora deste ciclo. O plano desse ciclo está no histórico do git.
 
-O PRD 0009 foi o ciclo 3, com o plano em [tasks/plan.md](../../tasks/plan.md).
+O PRD 0009 foi o ciclo 3. O plano dele está no histórico do git.
 
-Os PRDs 0010 a 0013 formam o ciclo 4, feito nessa ordem, um de cada vez. O plano dele entra no primeiro PR do ciclo. Em seguida vêm duas etapas, nesta ordem: o layout das páginas e a publicação na internet.
+Os PRDs 0010 a 0013 formam o ciclo 4, feito nessa ordem, um de cada vez. O plano está em [tasks/plan.md](../../tasks/plan.md). Em seguida vêm duas etapas, nesta ordem: o layout das páginas e a publicação na internet.
 
 ## Como usar
 

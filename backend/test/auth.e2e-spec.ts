@@ -340,6 +340,170 @@ describe('Login (e2e)', () => {
     await me(cookie).expect(401);
   });
 
+  describe('trocar a senha', () => {
+    const newPassword = 'Violino-verde-corre-8';
+    const change = (cookie: string, body: object) =>
+      post('/auth/change-password', body).set('Cookie', cookie);
+    const right = { currentPassword: ana.password, newPassword };
+
+    it('a senha nova passa a valer, e a antiga não entra mais', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+
+      const response = await change(cookie, right).expect(204);
+
+      expect(response.text).toBe('');
+      await post('/auth/sign-in', ana).expect(401);
+      await post('/auth/sign-in', { ...ana, password: newPassword }).expect(
+        200,
+      );
+    });
+
+    it('quem trocou continua com um cookie novo, e todos os outros caem', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+      const other = cookieOf(await post('/auth/sign-in', ana));
+      const ze = { ...ana, email: 'ze@exemplo.com' };
+      const fromZe = cookieOf(await post('/auth/sign-up', ze));
+
+      const response = await change(cookie, right).expect(204);
+
+      await me(cookieOf(response)).expect(200);
+      await me(cookie).expect(401);
+      await me(other).expect(401);
+      await me(fromZe).expect(200);
+      await post('/auth/sign-in', ze).expect(200);
+    });
+
+    it.each([
+      [
+        'senha atual errada',
+        { ...right, currentPassword: 'Girafa-azul-toca-8' },
+        ['currentPassword: está incorreta'],
+      ],
+      [
+        'senha atual gigante',
+        { ...right, currentPassword: 'a'.repeat(129) },
+        ['currentPassword: está incorreta'],
+      ],
+      [
+        'sem a senha atual',
+        { newPassword },
+        ['currentPassword: é obrigatória'],
+      ],
+      [
+        'senha nova igual à atual',
+        { ...right, newPassword: ana.password },
+        ['newPassword: deve ser diferente da atual'],
+      ],
+      [
+        'sem a senha nova',
+        { currentPassword: ana.password },
+        ['newPassword: é obrigatória'],
+      ],
+      [
+        'tudo o que falta na senha nova',
+        { ...right, newPassword: 'ana' },
+        [
+          'newPassword: deve ter de 12 a 128 caracteres',
+          'newPassword: precisa de uma letra maiúscula',
+          'newPassword: precisa de um número',
+          'newPassword: precisa de um caractere especial, como ! ou @',
+          'newPassword: não pode ter partes do seu e-mail',
+        ],
+      ],
+      [
+        'senha nova muito comum',
+        { ...right, newPassword: 'Senha@123456' },
+        ['newPassword: é fácil de adivinhar, escolha uma menos comum'],
+      ],
+    ])('recusa com 400, e nada muda: %s', async (_, body, message) => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+
+      const response = await change(cookie, body).expect(400);
+
+      expect([response.body.message].flat()).toEqual(message);
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      await me(cookie).expect(200);
+      await post('/auth/sign-in', ana).expect(200);
+    });
+
+    it('de duas trocas ao mesmo tempo, só uma vale', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+      const invader = cookieOf(await post('/auth/sign-in', ana));
+      const hasher = app.get(PasswordHasher);
+      const hash = hasher.hash.bind(hasher);
+      // A segunda troca passa inteira depois de a primeira conferir a senha.
+      vi.spyOn(hasher, 'hash').mockImplementationOnce(async (password) => {
+        await change(cookie, right).expect(204);
+        return hash(password);
+      });
+
+      const { body } = await change(invader, {
+        ...right,
+        newPassword: 'Tambor-roxo-pula-9',
+      }).expect(400);
+
+      expect(body.message).toBe('currentPassword: está incorreta');
+      await post('/auth/sign-in', { ...ana, password: newPassword }).expect(
+        200,
+      );
+    });
+
+    it('se a sessão acabar no meio da troca, a senha muda e nenhuma sobra', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+      const other = cookieOf(await post('/auth/sign-in', ana));
+      const hasher = app.get(PasswordHasher);
+      const hash = hasher.hash.bind(hasher);
+      vi.spyOn(hasher, 'hash').mockImplementationOnce(async (password) => {
+        await post('/auth/sign-out').set('Cookie', cookie).expect(204);
+        return hash(password);
+      });
+
+      const response = await change(cookie, right).expect(204);
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      await me(cookie).expect(401);
+      await me(other).expect(401);
+      await post('/auth/sign-in', { ...ana, password: newPassword }).expect(
+        200,
+      );
+    });
+
+    it('na 11ª tentativa da conta, bloqueia até a senha certa', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+      const wrong = { ...right, currentPassword: 'errada' };
+      // Uma senha nova fora das regras não serve para adivinhar: não conta.
+      await change(cookie, { ...wrong, newPassword: 'curta' }).expect(400);
+      for (let attempt = 1; attempt <= 10; attempt++) {
+        // Trocar de aparelho ou de endereço não zera a contagem.
+        await change(cookie, wrong)
+          .set('X-Forwarded-For', `203.0.113.${attempt}`)
+          .expect(400);
+      }
+      const other = cookieOf(await post('/auth/sign-in', ana).expect(200));
+
+      const { body } = await change(other, right).expect(429);
+
+      expect(body.message).toBe(
+        'Muitas tentativas. Espere 15 minutos e tente de novo',
+      );
+      await me(cookie).expect(200);
+      const ze = { ...ana, email: 'ze@exemplo.com' };
+      const fromZe = cookieOf(await post('/auth/sign-up', ze));
+      await change(fromZe, right).expect(204);
+    });
+
+    it('sem login ou a partir de outro site, nada muda', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+
+      await post('/auth/change-password', right).expect(401);
+      await change(cookie, right)
+        .set('Origin', 'https://outro-site.com')
+        .expect(403);
+
+      await post('/auth/sign-in', ana).expect(200);
+    });
+  });
+
   it('os links curtos continuam públicos', async () => {
     await app
       .get(DataSource)
