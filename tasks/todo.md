@@ -41,6 +41,14 @@ Depende de: nada. Arquivos: serviço de limpeza em `backend/src/links/`, `links.
 
 ## PR 2: Aparelhos (PRD 0009)
 
+### [x] 4b. O link abre mesmo se o registro falhar (S)
+
+- [x] Uma falha ao gravar o clique redireciona do mesmo jeito, e nem o total nem o clique mudam.
+- [x] A falha fica em `click_failures`, com o código do link, o do erro e a mensagem, sem dados de quem clicou.
+- [x] Se nem isso puder ser gravado, o motivo sai no log. As falhas são apagadas depois de 30 dias.
+
+Depende de: PR 1. Arquivos: entidade e migration, `links.service.ts`, `click-cleanup.service.ts`, `backend/test/links.e2e-spec.ts`.
+
 ### [ ] 5. Uma linha por aparelho (M)
 
 - [ ] O primeiro clique grava o cookie e cria a linha com o IP. Os próximos só a atualizam, e 30 simultâneos com o mesmo cookie somam 30 em uma linha.

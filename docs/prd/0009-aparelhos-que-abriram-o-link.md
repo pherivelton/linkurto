@@ -30,6 +30,8 @@ Registro:
 - [ ] O mesmo aparelho em dois links tem uma linha em cada um.
 - [ ] Trinta acessos simultâneos com o mesmo cookie geram uma linha só, com 30 cliques.
 - [ ] O total do link, o clique e o aparelho são gravados juntos: ou os três, ou nenhum.
+- [ ] Se gravar falhar, o link abre mesmo assim, e aquele clique não conta. O motivo fica na tabela `click_failures`: quando foi, o código do link, o código do erro e a mensagem.
+- [ ] Se nem a falha puder ser gravada, por exemplo com o disco cheio, o motivo sai no log da API, e o link abre do mesmo jeito.
 - [ ] Um cookie ausente ou com valor inválido vira um código novo, sem erro.
 - [ ] O que não der para descobrir fica vazio e aparece como "Desconhecido". Isso nunca impede o redirecionamento.
 - [ ] Sem o arquivo de cidades, com ele corrompido ou com um IP de rede local, só o local fica vazio.
@@ -53,7 +55,7 @@ Preparo para a internet:
 
 - [x] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
 - [x] Do mesmo IP, só os 60 primeiros acessos por minuto a um link, e os 300 primeiros somando todos os links, são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
-- [ ] Aparelhos sem acesso há mais de 30 dias, e cliques com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
+- [ ] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
 - [x] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
 - [ ] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
 
@@ -62,13 +64,16 @@ Preparo para a internet:
 - Posição exata pelo GPS.
 - Mapa do Google com o local de cada aparelho: fica para a V3. O Maps Embed é gratuito, mas exige uma chave do Google Cloud e envia a localização aproximada ao Google.
 - País, provedor de internet, filtros e exportação.
+- Tela para as falhas. Elas são um controle interno, e o README mostra como consultá-las no banco.
 - Identificar robôs. Quem mostra a prévia do link, como o WhatsApp, conta como um aparelho.
 - Pedir ao navegador o modelo do Android e a versão do Windows. O Chrome só os envia depois da primeira resposta, então faltariam justamente no primeiro clique.
 - As outras pendências do [PRD 0007](0007-protecao-do-login.md#antes-de-publicar-na-internet), como HTTPS, excluir a conta, trocar a senha, senha do banco e links maliciosos. **Este PRD não basta para publicar:** elas precisam de um PRD próprio antes.
 
 ## Banco de dados
 
-Uma migration cria a tabela `link_devices`. Ela não mexe em `links` nem em `clicks`.
+As migrations criam as tabelas `click_failures` e `link_devices`. Elas não mexem em `links` nem em `clicks`.
+
+`link_devices`, uma linha por aparelho em cada link:
 
 | Coluna | Tipo | Observação |
 | --- | --- | --- |
@@ -84,6 +89,16 @@ Uma migration cria a tabela `link_devices`. Ela não mexe em `links` nem em `cli
 
 A gravação é um `INSERT ... ON CONFLICT ("linkId", "deviceId") DO UPDATE`: é o banco, e não o código, que garante uma linha por aparelho.
 
+`click_failures`, uma linha por clique que não pôde ser gravado:
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | `integer` | chave |
+| `linkCode` | `varchar` | o código do link. Sem ligação com `links`, para gravar mesmo que o problema seja lá |
+| `errorCode` | `varchar`, pode ficar vazio | o código do PostgreSQL ou da conexão, como `53100` (disco cheio) |
+| `message` | `varchar` | a mensagem do erro, sem os dados de quem clicou |
+| `createdAt` | `timestamptz` | |
+
 ## Decisões
 
 | Decisão | Motivo |
@@ -96,6 +111,7 @@ A gravação é um `INSERT ... ON CONFLICT ("linkId", "deviceId") DO UPDATE`: é
 | Tirar o período de 90 dias das estatísticas | com os cliques apagados depois de 30 dias, ele mostraria 60 dias zerados, como se ninguém tivesse clicado |
 | Posição aproximada pelo IP, e não a exata | a exata exigiria uma página pedindo permissão antes de abrir o link, e muita gente desistiria |
 | O e-mail de contato fica em uma variável, e não no código | o repositório é público, e o e-mail vai mudar antes da publicação |
+| Abrir o link mesmo sem conseguir gravar o clique | para quem clica, chegar ao site importa mais do que a estatística |
 | Descobrir a cidade em um arquivo local, o DB-IP City Lite | o IP não vai para outra empresa, e o redirecionamento não espera outro site. É gratuito, sem cadastro, com atualização mensal e licença CC BY 4.0. O GeoLite2, da MaxMind, exige conta e chave |
 | O arquivo fica fora do git, no caminho da variável `GEOIP_DB` | é grande e muda todo mês. O README explica como baixar |
 | Passar do limite não responde 429 | o link precisa abrir sempre, e uma empresa inteira pode usar o mesmo IP |
@@ -125,11 +141,14 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | Texto malicioso no nome do navegador | é cortado antes da leitura, vai separado do comando SQL, e a tela o mostra só como texto |
 | Texto gigante feito para travar a leitura do navegador | só os primeiros 500 caracteres são lidos |
 | Usar o cookie para entrar na conta de alguém | ele não tem relação com o login, e a API o ignora nas outras rotas |
+| Provocar falhas para encher `click_failures` | só um acesso dentro do limite por IP chega a gravar, e as falhas também são apagadas depois de 30 dias |
+| Dados de quem clicou irem parar na tabela de falhas | dela fazem parte só o código e a mensagem do erro. O PostgreSQL põe os valores da linha em outro campo, que não é guardado |
 | Vazar os dados do banco | só fica o necessário para a tela, por até 30 dias. IPs não vão para os logs |
 | Criar um link só para descobrir o IP e a cidade de alguém | **risco que permanece**, porque é o que a funcionalidade faz. A página `/privacidade` avisa, mas quem clica não a vê antes |
 
 ## Limites conhecidos
 
+- Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
 - Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados.

@@ -33,7 +33,9 @@ describe('Estatísticas (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await app.get(DataSource).query('TRUNCATE users, sessions, links, clicks');
+    await app
+      .get(DataSource)
+      .query('TRUNCATE users, sessions, links, clicks, click_failures');
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');
     ze = await signUp('ze@exemplo.com');
@@ -203,6 +205,21 @@ describe('Estatísticas (e2e)', () => {
       const stats = await getStats();
       expect(stats).toMatchObject({ total: 3, withoutHistory: 1 });
       expect(stats.days[0].clicks).toBeGreaterThanOrEqual(1);
+    });
+
+    it('apaga também as falhas antigas', async () => {
+      const db = app.get(DataSource);
+      await db.query(
+        `INSERT INTO click_failures ("linkCode", message, "createdAt")
+         VALUES ('abc', 'antiga', $1), ('abc', 'recente', $2)`,
+        [ago(30 * 24 + 1), ago(30 * 24 - 1)],
+      );
+
+      const other = await startApp();
+      await expect
+        .poll(() => db.query('SELECT message FROM click_failures'))
+        .toEqual([{ message: 'recente' }]);
+      await other.close();
     });
 
     it('repete todo dia, até a API encerrar', async () => {

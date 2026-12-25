@@ -30,7 +30,9 @@ describe('Links (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await app.get(DataSource).query('TRUNCATE users, sessions, links, clicks');
+    await app
+      .get(DataSource)
+      .query('TRUNCATE users, sessions, links, clicks, click_failures');
     // Zera a contagem do limite de tentativas.
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');
@@ -390,20 +392,67 @@ describe('Links (e2e)', () => {
       expect(await savedClicks()).toHaveLength(61);
     });
 
-    it('se o registro falhar, o total também não muda', async () => {
-      const { code } = await createLink('https://nestjs.com');
-      const db = app.get(DataSource);
-      await db.query(
-        `ALTER TABLE clicks ADD CONSTRAINT falha CHECK (referrer <> 'falha.com')`,
-      );
-      try {
-        await open(code, 'https://falha.com/').expect(500);
-      } finally {
-        await db.query('ALTER TABLE clicks DROP CONSTRAINT falha');
-      }
+    describe('se o registro falhar', () => {
+      const savedFailures = () =>
+        app
+          .get(DataSource)
+          .query('SELECT "linkCode", "errorCode", message FROM click_failures');
 
-      expect(await savedClicks()).toEqual([]);
-      expect(await total()).toBe(0);
+      /** Faz o banco recusar o clique que vem de falha.com. */
+      const whileFailing = async (run: () => Promise<void>) => {
+        const db = app.get(DataSource);
+        await db.query(
+          `ALTER TABLE clicks ADD CONSTRAINT falha CHECK (referrer <> 'falha.com')`,
+        );
+        try {
+          await run();
+        } finally {
+          await db.query('ALTER TABLE clicks DROP CONSTRAINT falha');
+        }
+      };
+
+      it('o link abre, o total não muda e o motivo fica guardado', async () => {
+        const { code } = await createLink('https://nestjs.com');
+
+        await whileFailing(async () => {
+          await open(code, 'https://falha.com/')
+            .expect(302)
+            .expect('Location', 'https://nestjs.com');
+        });
+
+        expect(await savedClicks()).toEqual([]);
+        expect(await total()).toBe(0);
+        expect(await savedFailures()).toEqual([
+          {
+            linkCode: code,
+            errorCode: '23514',
+            message:
+              'new row for relation "clicks" violates check constraint "falha"',
+          },
+        ]);
+      });
+
+      it('o link abre mesmo se nem o motivo puder ser guardado', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        const db = app.get(DataSource);
+
+        await whileFailing(async () => {
+          await db.query('ALTER TABLE click_failures RENAME TO fora');
+          try {
+            await open(code, 'https://falha.com/').expect(302);
+          } finally {
+            await db.query('ALTER TABLE fora RENAME TO click_failures');
+          }
+        });
+
+        expect(await savedClicks()).toEqual([]);
+      });
+
+      it('link excluído ou expirado não conta como falha', async () => {
+        await open('naoexiste').expect(404);
+
+        expect(await savedFailures()).toEqual([]);
+      });
     });
 
     it('HEAD, link inexistente e link expirado não registram nada', async () => {
