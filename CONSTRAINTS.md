@@ -20,7 +20,7 @@ Vale para tudo o que a branch muda. Quem confere é o `node scripts/floor-guard.
 | Linhas novas do backend | ≥ 80% testadas | Obriga a testar, mas deixa passar uma linha de configuração | `npm run test:cov`, em `backend/` | Fim da tarefa e CI |
 | Total do backend | ≥ 99.5% das linhas testadas | Era tudo testado quando a régua nasceu; fica meio ponto de folga | `npm run test:cov`, em `backend/` | Fim da tarefa e CI |
 | Acessibilidade | Nenhuma falha crítica ou séria nas regras WCAG 2.2 A e AA | As moderadas e leves costumam ser discutíveis | `npm run test:e2e`, em `frontend/` (axe) | Fim da tarefa e CI |
-| Segredos | Nenhum no código, nem nos commits do PR | Um segredo no GitHub já vazou, mesmo se for apagado depois | gitleaks, job "Régua de qualidade" | CI |
+| Segredos | Nenhum no código, nem nos commits do PR | Um segredo no GitHub já vazou, mesmo se for apagado depois | gitleaks, em `.githooks/pre-push` e no job "Régua de qualidade" | Antes do push, em quem instalou o hook, e CI |
 | Falhas no código | Nenhuma grave | Os avisos do Semgrep têm muito alarme falso; eles aparecem no log | Semgrep e `scripts/semgrep-gate.mjs`, job "Régua de qualidade" | CI |
 | Dependências | Nenhuma falha alta ou crítica | Abaixo disso é quase só ruído | `npm audit --audit-level=high`, jobs "Segurança" | CI |
 

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Procura segredos nos commits que ainda não estão no GitHub, antes do push.
+# O repositório é público: na CI, o aviso chega depois que o segredo já vazou.
+# Instale uma cópia: cp .githooks/pre-push .git/hooks/pre-push
+# Não use core.hooksPath: o git rodaria qualquer hook que viesse no PR de outra pessoa.
+# Mantenha a versão igual à de .github/workflows/ci.yml.
+# shortcut: não lê arquivos em UTF-16 nem mensagens de commit; o gitleaks não os confere.
+image=ghcr.io/gitleaks/gitleaks:v8.30.1
+remote=$1
+export MSYS_NO_PATHCONV=1 # o Git Bash trocaria /repo por um caminho do Windows
+# Só o .git principal: a pasta tem o .env e, em um worktree, não tem os commits.
+git_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+
+while read -r _ sha _ _; do
+  case $sha in *[!0]*) ;; *) continue ;; esac # só zeros: a branch está sendo apagada
+
+  # --redact: o segredo encontrado nunca aparece na tela.
+  # -m: sem ele, o git não mostra o que foi escrito em um commit de merge.
+  output=$(docker run --rm --network none -v "$git_dir:/repo:ro" \
+    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+    "$image" git /repo --log-opts="-m $sha --not --remotes=$remote" \
+    --redact --verbose --no-banner --no-color 2>&1 </dev/null)
+  status=$?
+
+  # Se o git falhar, o gitleaks não confere nada e mesmo assim termina bem.
+  if [ "$status" -ne 0 ] || printf '%s\n' "$output" | grep -q ' ERR '; then
+    printf '%s\n' "$output" >&2
+    echo 'Push cancelado: o gitleaks achou um segredo ou não conseguiu rodar (o Docker está aberto?).' >&2
+    exit 1
+  fi
+done
