@@ -134,7 +134,8 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados.
 - A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias.
-- O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só.
+- O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só. Quem tem um bloco maior passa do limite.
+- Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
 
 ## Testes

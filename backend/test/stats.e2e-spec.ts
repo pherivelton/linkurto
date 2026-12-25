@@ -208,7 +208,10 @@ describe('Estatísticas (e2e)', () => {
     it('repete todo dia, até a API encerrar', async () => {
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
       try {
+        await clickAt(ago(30 * 24 + 1), 'antes-de-iniciar.com');
         const other = await startApp();
+        // A limpeza do início roda em paralelo: espera ela acabar.
+        await expect.poll(savedReferrers).toEqual([]);
         await clickAt(ago(30 * 24 + 1), 'antigo.com');
 
         vi.advanceTimersByTime(23 * HOUR);
