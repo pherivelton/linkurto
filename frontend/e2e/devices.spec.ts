@@ -129,6 +129,7 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
           browser: "W".repeat(50),
           city: "Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch",
         },
+        { ...DEVICE, id: 3, deviceType: null, deviceModel: null, browser: null },
       ],
     })();
   });
@@ -138,7 +139,7 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
 
     const main = page.getByRole("main");
     await expect(main).toContainText("1.234 aparelhos nos últimos 30 dias");
-    await expect(main).toContainText("Aqui estão os 2 vistos por último.");
+    await expect(main).toContainText("Aqui estão os 3 vistos por último.");
     await expect(main).toContainText("estimados pelo IP");
     await expect(
       page.getByRole("link", { name: "IP Geolocation by DB-IP" }),
@@ -146,6 +147,7 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
     await expect(main.getByRole("heading", { level: 2 })).toHaveText([
       "Celular · Samsung SM-S918B",
       "W".repeat(50),
+      "Dispositivo desconhecido",
     ]);
     const [first, second] = await page.getByRole("listitem").all();
     for (const text of [

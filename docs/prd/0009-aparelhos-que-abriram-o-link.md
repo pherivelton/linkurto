@@ -36,7 +36,7 @@ Registro:
 - [x] Um cookie ausente ou com valor inválido vira um código novo, sem erro.
 - [x] O que não der para descobrir fica vazio e aparece como "Desconhecido". Isso nunca impede o redirecionamento.
 - [x] Sem o arquivo de cidades, com ele corrompido ou com um IP de rede local, só o local fica vazio.
-- [x] Um link embutido em outra página, como em uma imagem, abre sem registrar nada, porque ninguém clicou nele.
+- [x] Um link embutido em outra página, como em uma imagem, abre sem registrar nada.
 - [x] `HEAD`, link inexistente e link expirado não registram nada nem gravam o cookie.
 - [x] Excluir o link apaga os aparelhos dele.
 
@@ -153,6 +153,8 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 
 - Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
 - Navegadores e leitores de e-mail que não enviam `Sec-Fetch-Dest` contam também o link usado como imagem. Sem HTTPS, nenhum envia, a não ser em `localhost`.
+- Um clique de verdade em um link que abre dentro de um `iframe` não conta: o navegador não o distingue de um `iframe` que só carregou o link.
+- Um site pode pedir ao Chrome que carregue o link antes do clique (`speculationrules`), e esse acesso talvez conte. Não foi testado. Se acontecer, a saída é ler o cabeçalho `Sec-Purpose`.
 - Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.
