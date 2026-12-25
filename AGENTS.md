@@ -18,7 +18,7 @@ Leia o [CONSTRAINTS.md](CONSTRAINTS.md) antes de codar. Não afrouxe a régua pa
 5. Antes de cada commit, revise a mudança com as skills `code-review-and-quality` e `security-and-hardening`, e corrija o que elas acharem.
 6. No PR, repita as duas revisões no conjunto das mudanças em relação à `main`. Escreva na descrição o que cada uma achou, ou que não achou nada.
 7. No mesmo PR, marque o PRD como entregue e atualize o que mudou no README e nos `AGENTS.md`.
-8. Com o PR aberto, passe o conjunto das mudanças pelo agente `code-reviewer`. Confira cada achado no código e corrija o que proceder. Não publique o relatório dele no GitHub.
+8. Com o PR aberto, passe o conjunto das mudanças pelo agente `code-reviewer`. Confira cada achado no código, corrija o que proceder e envie a correção para o mesmo PR, sem pedir OK. Não publique o relatório dele no GitHub.
 9. Se a mudança envolver segurança, como login, senha, sessão, permissão ou dados pessoais, passe também o agente `security-auditor`. Faça o mesmo sempre que outro agente apontar algo de segurança. Trate os achados como no passo 8.
 
 Correções de bugs, dependências e ajustes de configuração não precisam de PRD, mas passam pelas mesmas revisões, inclusive as dos agentes dos passos 8 e 9.
@@ -83,7 +83,7 @@ Só use a pedido da pessoa responsável pelo projeto:
 - A `main` só recebe código por PR, com a CI verde. Crie a branch a partir da `main` atualizada: `feat/`, `fix/`, `chore/` ou `docs/`.
 - Quem faz o merge é a pessoa responsável pelo projeto, nunca um agente.
 - O hook `.githooks/pre-push` procura segredos antes do push. Se ele barrar, tire o segredo do commit; um agente nunca usa `--no-verify`. A versão do gitleaks dele e a de `.github/workflows/ci.yml` mudam juntas. Cada clone usa uma cópia, em `.git/hooks/`: não ligue o `core.hooksPath`, que rodaria os hooks do PR de outra pessoa.
-- Um agente só faz commit, push ou abre PR depois do OK dessa pessoa. O OK para abrir um PR vale também para o commit e o push das correções dos passos 8 e 9 nesse mesmo PR.
+- Um agente só faz commit, push ou abre PR depois do OK dessa pessoa. As correções dos passos 8 e 9 não precisam de OK: aplique, faça o commit e o push no mesmo PR e depois conte o que mudou. Afrouxar a régua e instalar dependência nova continuam precisando de aprovação.
 - Textos, comentários, commits e PRs em português; nomes no código em inglês.
 - PR de outra pessoa, ou do Dependabot, precisa da aprovação de quem está em `.github/CODEOWNERS`.
 - A CI roda nos PRs e na `main`. Em uma branch sem PR, ela não roda sozinha: abra o PR ou use "Run workflow" na aba Actions.
