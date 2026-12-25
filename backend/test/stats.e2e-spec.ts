@@ -15,16 +15,21 @@ describe('Estatísticas (e2e)', () => {
   let ze: ReturnType<typeof request.agent>;
   let link: Link;
 
-  beforeAll(async () => {
+  const startApp = async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
       .compile();
-    app = moduleRef.createNestApplication<NestExpressApplication>();
-    configureApp(app);
-    await app.listen(0);
+    const started = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(started);
+    await started.listen(0);
+    return started;
+  };
+
+  beforeAll(async () => {
+    app = await startApp();
   });
 
   beforeEach(async () => {
@@ -98,7 +103,7 @@ describe('Estatísticas (e2e)', () => {
     });
   });
 
-  it.each([7, 30, 90])('aceita um período de %i dias', async (days) => {
+  it.each([7, 30])('aceita um período de %i dias', async (days) => {
     // O primeiro dia do período entra inteiro, e o anterior a ele, não.
     await clickAt(`${day(days - 1)}T00:00:00-03:00`, 'dentro.com');
     await clickAt(`${day(days)}T23:59:59-03:00`, 'fora.com');
@@ -172,6 +177,64 @@ describe('Estatísticas (e2e)', () => {
     expect(stats).toMatchObject({ total: 6, withoutHistory: 5 });
   });
 
+  describe('limpeza dos cliques com mais de 30 dias', () => {
+    const HOUR = 3_600_000;
+    const ago = (hours: number) =>
+      new Date(Date.now() - hours * HOUR).toISOString();
+    const savedReferrers = async () => {
+      const clicks = await app
+        .get(DataSource)
+        .query<{ referrer: string }[]>('SELECT referrer FROM clicks');
+      return clicks.map(({ referrer }) => referrer);
+    };
+
+    it('ao iniciar, apaga só os antigos e mantém o total e o gráfico', async () => {
+      await clickAt(ago(30 * 24 + 1), 'antigo.com');
+      await clickAt(ago(30 * 24 - 1), 'recente.com');
+      await clickAt(`${day(29)}T00:00:00-03:00`, 'primeiro-dia.com');
+
+      await (await startApp()).close();
+
+      expect(await savedReferrers()).toEqual([
+        'recente.com',
+        'primeiro-dia.com',
+      ]);
+      const stats = await getStats();
+      expect(stats).toMatchObject({ total: 3, withoutHistory: 1 });
+      expect(stats.days[0].clicks).toBeGreaterThanOrEqual(1);
+    });
+
+    it('repete todo dia, até a API encerrar', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      try {
+        const other = await startApp();
+        await clickAt(ago(30 * 24 + 1), 'antigo.com');
+
+        vi.advanceTimersByTime(23 * HOUR);
+        expect(await savedReferrers()).toEqual(['antigo.com']);
+        vi.advanceTimersByTime(HOUR);
+        await expect.poll(savedReferrers).toEqual([]);
+
+        await other.close();
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('se a limpeza falhar, a API inicia mesmo assim', async () => {
+      const db = app.get(DataSource);
+      await db.query('ALTER TABLE clicks RENAME TO clicks_fora');
+      try {
+        const other = await startApp();
+        await request(other.getHttpServer()).get('/links').expect(401);
+        await other.close();
+      } finally {
+        await db.query('ALTER TABLE clicks_fora RENAME TO clicks');
+      }
+    });
+  });
+
   it('não mistura os cliques de outro link', async () => {
     const other = await createLink('https://nextjs.org');
     await clickAt(new Date().toISOString(), 'github.com', other.id);
@@ -185,6 +248,7 @@ describe('Estatísticas (e2e)', () => {
   it.each([
     'days=0',
     'days=31',
+    'days=90',
     'days=-7',
     'days=1e1',
     'days=99999999',

@@ -23,7 +23,7 @@ Registro:
 Consulta:
 
 - [x] `GET /links/:id/stats?days=30` devolve o total do link, os cliques de cada dia do período e as 10 origens com mais cliques. Dias sem clique aparecem com 0.
-- [x] `days` aceita 7, 30 ou 90, com 30 como padrão. Outro valor responde 400.
+- [x] `days` aceita 7, 30 ou 90, com 30 como padrão. Outro valor responde 400. Depois, o [PRD 0009](0009-aparelhos-que-abriram-o-link.md) tirou o período de 90 dias.
 - [x] Sem login responde 401, e o link de outra pessoa responde 404.
 
 Tela:
@@ -38,7 +38,7 @@ Tela:
 - País, cidade, navegador e aparelho.
 - Visitantes únicos e identificação de robôs, como no [PRD 0002](0002-redirecionamento-e-cliques.md).
 - Exportar os dados, e comparar links.
-- Apagar ou resumir cliques antigos. No uso local, a tabela cresce pouco.
+- Apagar ou resumir cliques antigos. No uso local, a tabela cresce pouco. Isso mudou no [PRD 0009](0009-aparelhos-que-abriram-o-link.md), que os apaga depois de 30 dias.
 
 ## Decisões
 

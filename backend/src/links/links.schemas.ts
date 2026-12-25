@@ -50,8 +50,9 @@ export const createLinkSchema = z.object({
 
 export type CreateLink = z.infer<typeof createLinkSchema>;
 
+// No máximo 30: a API apaga os cliques mais antigos (click-cleanup.service.ts).
 export const statsPeriodSchema = z
-  .enum(['7', '30', '90'], 'deve ser 7, 30 ou 90')
+  .enum(['7', '30'], 'deve ser 7 ou 30')
   .default('30')
   .transform(Number);
 

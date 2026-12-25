@@ -10,7 +10,7 @@ import { PeriodNav } from "./period-nav";
 
 export const metadata: Metadata = { title: "Estatísticas" };
 
-const PERIODS = [7, 30, 90];
+const PERIODS = [7, 30];
 
 export default function StatsPage(props: PageProps<"/links/[id]">) {
   return (

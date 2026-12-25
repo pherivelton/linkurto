@@ -29,11 +29,11 @@ Depende de: nada. Arquivos: `backend/src/config/env.ts` e `env.spec.ts`, `backen
 
 Depende de: 2. Arquivos: `backend/src/links/redirect.controller.ts`, `links.module.ts`, `backend/test/links.e2e-spec.ts`.
 
-### [ ] 4. Guardar cliques por 30 dias (M)
+### [x] 4. Guardar cliques por 30 dias (M)
 
-- [ ] Cliques com mais de 30 dias são apagados quando a API inicia e uma vez por dia. O total do link não muda.
-- [ ] O gráfico de 30 dias continua completo, inclusive no primeiro dia.
-- [ ] A tela e a API oferecem só 7 e 30 dias. `days=90` responde 400.
+- [x] Cliques com mais de 30 dias são apagados quando a API inicia e uma vez por dia. O total do link não muda.
+- [x] O gráfico de 30 dias continua completo, inclusive no primeiro dia.
+- [x] A tela e a API oferecem só 7 e 30 dias. `days=90` responde 400.
 
 Depende de: nada. Arquivos: serviço de limpeza em `backend/src/links/`, `links.schemas.ts`, `backend/test/stats.e2e-spec.ts`, `frontend/src/app/links/[id]/page.tsx`, `frontend/e2e/stats.spec.ts`. O `README.md` muda junto.
 

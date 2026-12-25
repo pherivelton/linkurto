@@ -51,10 +51,10 @@ Tela:
 
 Preparo para a internet:
 
-- [ ] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
-- [ ] Do mesmo IP, só os 60 primeiros acessos por minuto a um link são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
+- [x] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
+- [x] Do mesmo IP, só os 60 primeiros acessos por minuto a um link são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
 - [ ] Aparelhos sem acesso há mais de 30 dias, e cliques com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
-- [ ] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
+- [x] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
 - [ ] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
 
 ## Fora do escopo
@@ -133,7 +133,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados.
-- O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só.
+- O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
 
 ## Testes
