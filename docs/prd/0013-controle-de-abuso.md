@@ -14,29 +14,31 @@ Quem administra o linkurto tira do ar um link ou uma conta inteira com um comand
 
 Limites:
 
-- [ ] Uma conta cria no máximo 30 links por hora. O próximo responde 429, a tela explica e mantém o que foi digitado. Pedidos recusados por outro motivo não contam.
+- [ ] Uma conta cria no máximo 30 links por hora. O próximo responde 429, a tela explica e mantém o que foi digitado. Pedidos com dados inválidos não contam; os que escolhem um código já usado contam. Pedidos simultâneos não passam do limite.
 - [ ] Uma conta faz no máximo 60 consultas por minuto, somando as estatísticas e os aparelhos. A próxima responde 429, e a tela diz para esperar.
 - [ ] Uma conta não gasta o limite da outra. Listar, editar, excluir e abrir links não são afetados.
 
 Link desativado:
 
 - [ ] `GET /:code` e `HEAD /:code` respondem 410, não redirecionam e não contam nem registram nada. O navegador mostra uma página dizendo que o link foi desativado, sem mostrar o destino.
-- [ ] A pessoa dona o vê na lista como desativado, com o contato para contestar. Editar e excluir respondem 409.
+- [ ] A pessoa dona o vê na lista como desativado, com o contato para contestar. Editar e excluir respondem 409, mesmo que o link seja desativado no instante do pedido.
 - [ ] O código não pode ser usado de novo por ninguém.
-- [ ] Excluir a conta mantém só o código, a URL e as datas do link desativado, sem dono. Os cliques e aparelhos dele são apagados.
-- [ ] Reativar devolve o link como estava, com os números de antes.
+- [ ] Excluir a conta mantém só o código, a URL e as datas do link desativado, sem dono. Os cliques e aparelhos dele são apagados, e o total volta a zero.
+- [ ] Reativar devolve o link como estava, com os números de antes. Um link sem dono não pode ser reativado, e o comando diz por quê.
 
 Conta bloqueada:
 
-- [ ] As sessões abertas deixam de funcionar no próximo pedido, e entrar com a senha certa responde 403, com o contato. Com a senha errada, a resposta é o mesmo 401 de sempre.
+- [ ] As sessões são apagadas, a conta não vale mais em nenhum pedido novo, e entrar com a senha certa responde 403, com o contato. Com a senha errada, a resposta é o mesmo 401 de sempre.
 - [ ] Todos os links da conta respondem 410, como os desativados.
 - [ ] Recuperar a senha não desbloqueia a conta. A resposta é a mesma de sempre, e nenhum e-mail é enviado.
 - [ ] Confirmar o e-mail e um link de senha pedido antes do bloqueio também não dão acesso. A limpeza das contas não confirmadas não apaga uma conta bloqueada, para o e-mail não ficar livre.
-- [ ] Desbloquear devolve o acesso e os links, menos os que foram desativados um a um.
+- [ ] Em uma conta bloqueada e não confirmada, a entrada responde o 401 de sempre, e repetir o cadastro não muda a senha nem envia nada.
+- [ ] Uma exclusão de conta em andamento no instante do bloqueio não apaga nada.
+- [ ] Desbloquear devolve os links, menos os que foram desativados um a um, e a pessoa precisa entrar de novo.
 
 Comandos, na pasta `backend`:
 
-- [ ] `npm run moderate -- show-link <código>` mostra a URL, as datas de criação e de troca da URL, o total de cliques, o e-mail da conta e se algo está bloqueado.
+- [ ] `npm run moderate -- show-link <código>` mostra a URL, as datas de criação e de troca da URL, o total de cliques, o e-mail da conta e se algo está bloqueado. Caracteres de controle na URL aparecem escritos, sem agir no terminal.
 - [ ] `disable-link`, `enable-link`, `disable-account` e `enable-account` fazem a mudança e dizem o resultado. Os de link recebem o código, e os de conta, o e-mail.
 - [ ] Código ou e-mail que não existe, ou comando errado, mostra uma mensagem clara, não muda nada e termina com erro.
 - [ ] Repetir um comando não dá erro nem muda a data do bloqueio.
@@ -44,7 +46,8 @@ Comandos, na pasta `backend`:
 Denúncia:
 
 - [ ] A página pública `/denunciar` diz o que pode ser denunciado e o que enviar: o link curto, para onde ele levou e por quê. O contato é o mesmo e-mail de `/privacidade`.
-- [ ] O rodapé de todas as páginas e a página de link desativado levam a ela ou mostram o contato.
+- [ ] O rodapé de todas as páginas e a página de link desativado levam a ela. A página de link desativado é da API, que usa `WEB_URL`, do PRD 0012.
+- [ ] `denunciar` e `privacidade` não podem ser códigos de link.
 - [ ] As telas novas ou alteradas funcionam em 360 px de largura, só com o teclado e com leitor de tela.
 - [ ] `/privacidade` diz que um link desativado por abuso continua guardado, sem ligação com a conta excluída.
 
@@ -88,6 +91,9 @@ Levantadas com a skill `security-and-hardening`.
 | Reativar o link com uma edição | editar um link desativado responde 409 |
 | Trocar a URL por uma inocente antes da análise | `show-link` mostra a data da troca, e a denúncia pede o endereço de destino |
 | Criar outra conta depois do bloqueio | exige outro e-mail confirmado. Isso atrasa, mas não impede |
+| Esperar o desbloqueio com uma sessão antiga guardada | bloquear apaga todas as sessões |
+| Excluir ou editar no mesmo instante do bloqueio | o bloqueio é conferido no próprio comando que altera ou apaga |
+| Uma URL com caracteres que mudam o terminal esconder o golpe de quem analisa | `show-link` mostra esses caracteres escritos |
 | Usar os comandos sem permissão | eles só rodam no servidor, com acesso ao banco. A API não tem nenhuma rota para isso |
 | Denúncias falsas para derrubar o link de alguém | nada é automático: uma pessoa decide, e dá para reativar |
 | O e-mail da conta aparecer onde não deve | só `show-link` o mostra, no terminal de quem administra |

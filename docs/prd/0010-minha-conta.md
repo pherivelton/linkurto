@@ -19,12 +19,13 @@ Trocar a senha:
 - [ ] Senha atual errada responde 400, no campo `currentPassword`, e nada muda. Senha nova igual à atual também responde 400.
 - [ ] Depois da troca, a senha antiga não entra mais, e as sessões dos outros aparelhos deixam de funcionar.
 - [ ] Quem trocou continua logado, com um cookie novo. O cookie antigo deixa de funcionar, mesmo que alguém o tenha copiado.
+- [ ] Se a senha mudar por outro caminho enquanto a troca confere a atual, a troca responde 400 e não grava nada.
 
 Excluir a conta:
 
 - [ ] `POST /auth/delete-account` recebe `password` e responde 204. Senha errada responde 400, e nada é apagado.
 - [ ] A exclusão apaga a conta, as sessões em todos os aparelhos, os links e os cliques e aparelhos deles. Se uma parte falhar, nada é apagado.
-- [ ] Um link criado ao mesmo tempo que a exclusão não sobra no banco.
+- [ ] Um link criado ao mesmo tempo que a exclusão não sobra no banco, e esse pedido responde 401.
 - [ ] Os links curtos da conta passam a responder 404, e o mesmo e-mail pode criar uma conta nova, vazia.
 - [ ] Nada muda nas contas e nos links das outras pessoas, nem nos links antigos sem dono.
 
@@ -63,7 +64,7 @@ Nenhuma mudança. A exclusão apaga os links antes da conta, em uma transação,
 | Pedir a senha atual nas duas ações | uma sessão aberta em um computador emprestado não basta para tomar ou apagar a conta |
 | 400 para a senha atual errada, e não 401 | a tela trata 401 como sessão encerrada e levaria a pessoa para `/entrar` |
 | Trocar também o cookie de quem fez a troca | se o invasor copiou esse cookie, encerrar só as outras sessões não o expulsaria |
-| Usar `SignInService.rotateSession()` e `SessionService.revokeAll()` | já vêm no `@nestjs/authentication` instalado |
+| Usar `SignInService.rotateSession()` e `SessionService.revokeAll()` | já vêm no `@nestjs/authentication` instalado. Servem para a troca; na exclusão, as sessões são apagadas na mesma transação do resto |
 | `POST` para excluir, e não `DELETE` | a senha vai no corpo, e alguns servidores no caminho descartam o corpo de um `DELETE` |
 | Excluir a conta apaga também os links | é o que se espera de "excluir meus dados". Sem dono, eles continuariam abrindo sem ninguém para corrigi-los |
 | Apagar os links explicitamente, sem mudar a chave estrangeira | o [PRD 0013](0013-controle-de-abuso.md) precisa que um link desativado por abuso continue existindo sem dono |
@@ -79,6 +80,7 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é o acesso 
 | Usar a sessão aberta para adivinhar a senha atual | limite de 10 tentativas por conta em 15 minutos |
 | Outro site enviar o pedido no lugar da pessoa | a API já recusa com 403 os pedidos feitos a partir de outro site, e a senha atual também é exigida |
 | O invasor continuar conectado depois da troca | todas as sessões acabam, e a atual ganha um cookie novo |
+| O invasor trocar a senha no mesmo instante em que a pessoa a troca ou recupera | a troca só grava se a senha conferida ainda for a que está no banco |
 | Trocar a senha ou excluir a conta de outra pessoa | a conta vem sempre da sessão, e nunca do pedido |
 | A exclusão deixar dados para trás | tudo acontece em uma transação, e um teste confere cada tabela |
 | Senha gigante feita para travar a API | a nova tem o limite de 128 caracteres; a atual também será limitada antes de ser conferida |
@@ -86,7 +88,7 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é o acesso 
 ## Limites conhecidos
 
 - Excluir a conta libera os códigos dos links, e outra pessoa pode usá-los, como já acontece ao excluir um link.
-- Alguém com a sessão aberta pode gastar as 10 tentativas e impedir a troca por 15 minutos.
+- Alguém com a sessão aberta pode gastar as 10 tentativas e impedir a troca por 15 minutos, quantas vezes quiser. A saída é recuperar a senha, com o PRD 0012.
 - Uma entrada com a senha antiga que esteja em andamento no instante da troca pode criar uma sessão. Trocar a senha de novo a encerra.
 - A exclusão não alcança cópias de segurança do banco. Hoje não há nenhuma; ao publicar, elas precisam de um prazo.
 

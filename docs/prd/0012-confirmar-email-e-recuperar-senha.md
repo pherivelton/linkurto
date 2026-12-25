@@ -1,6 +1,6 @@
 # 0012 - Confirmar o e-mail e recuperar a senha
 
-**Status:** Aprovado em 25/12/2026
+**Status:** Aprovado em 25/12/2026, com uma [questão em aberto](#questões-em-aberto)
 
 ## Problema
 
@@ -14,7 +14,7 @@ Uma conta só funciona depois que a pessoa prova que o e-mail é dela, e quem es
 
 | Onde | Como | Custo |
 | --- | --- | --- |
-| Neste computador e nos testes | cada e-mail vira um arquivo em `backend/var/mail`, e nada é enviado | nenhum |
+| Neste computador e nos testes da tela | cada e-mail vira um arquivo em `backend/var/mail`, e nada é enviado | nenhum |
 | Na internet, mais tarde | por SMTP, com um serviço como o Brevo ou o Resend | os dois têm plano gratuito; em 25/12/2026, 300 e 100 e-mails por dia |
 
 Tudo pode ser feito e testado agora, sem domínio nem conta em um serviço. A escolha do serviço fica para a publicação, e a troca é só de configuração.
@@ -26,37 +26,39 @@ Cadastro:
 - [ ] `POST /auth/sign-up` com dados válidos responde sempre 202, sem corpo e sem entrar na conta. A resposta é a mesma, e no mesmo tempo, com ou sem conta naquele e-mail.
 - [ ] E-mail novo: a conta é criada sem confirmação, e chega um link que vale 24 horas e uma vez só.
 - [ ] E-mail de uma conta já confirmada: nada muda na conta, e chega um aviso de que ela já existe, com os caminhos para entrar e recuperar a senha.
-- [ ] E-mail de uma conta ainda não confirmada: a senha passa a ser a do último cadastro, e chega um link novo.
+- [ ] E-mail de uma conta ainda não confirmada: a senha passa a ser a do último cadastro, e chega um link novo. Se a conta for confirmada no mesmo instante, a senha dela não muda.
 - [ ] Senha ou e-mail fora das regras continuam respondendo 400.
 
 Confirmação:
 
 - [ ] O link abre `/confirmar-email`, que pede o e-mail e a senha. `POST /auth/confirm-email` confirma a conta e já entra.
-- [ ] Link inválido, usado ou vencido responde 400. Senha errada responde 401, e o link continua valendo.
-- [ ] O link só confirma a conta para a qual foi enviado, mesmo com o e-mail e a senha certos de outra conta.
-- [ ] Confirmar tem os mesmos limites de tentativas da entrada, por e-mail e por IP. Gravar a senha nova tem o limite por IP.
+- [ ] O link é conferido antes da senha. Inválido, usado, vencido ou de outra conta, a resposta é sempre 400, com a senha certa ou não.
+- [ ] Com o link certo, senha errada responde 401, e o link continua valendo. O mesmo acontece se a senha mudar enquanto é conferida.
+- [ ] Confirmar tem limite de tentativas por e-mail e por IP, com os números da entrada. Gravar a senha nova tem o limite por IP.
 - [ ] Só abrir o link não confirma nada.
-- [ ] Entrar em uma conta não confirmada, com a senha certa, responde 403, diz o que falta e envia outro link. Com a senha errada, a resposta é o mesmo 401 de sempre.
-- [ ] Contas sem confirmação há mais de 7 dias são apagadas pela limpeza diária.
+- [ ] Entrar em uma conta não confirmada responde o mesmo 401 de uma senha errada, no mesmo tempo, e não envia nada. O texto é um só para todos: "E-mail ou senha incorretos. Se você acabou de criar a conta, confirme pelo link que enviamos ao seu e-mail".
+- [ ] Quem perdeu o link recebe outro ao repetir o cadastro, ou usa "Esqueci a senha", que também confirma.
+- [ ] Contas criadas há mais de 7 dias, sem confirmação e sem um link ainda válido, são apagadas pela limpeza diária.
 - [ ] As contas que já existem no banco passam a valer como confirmadas e continuam entrando.
 
 Recuperar a senha:
 
 - [ ] `/entrar` leva a `/esqueci-a-senha`. `POST /auth/forgot-password` responde sempre 202, com ou sem conta, no mesmo tempo.
 - [ ] Se a conta existir, chega um link que vale 1 hora e uma vez só.
-- [ ] O link abre `/nova-senha`, com a mesma lista de regras do cadastro e a repetição da senha. `POST /auth/reset-password` grava a senha nova e responde 204.
+- [ ] O link abre `/nova-senha`, com as regras do cadastro e a repetição da senha. A página não sabe o e-mail, então a regra das partes do e-mail aparece só como texto, e quem a confere é a API. `POST /auth/reset-password` grava a senha nova e responde 204.
 - [ ] A senha nova segue as regras do cadastro. Se for recusada, responde 400, e o link continua valendo.
 - [ ] Link inválido, usado ou vencido responde 400, e a tela oferece pedir outro. Trocar a senha por qualquer caminho invalida os links pedidos antes.
-- [ ] A troca encerra todas as sessões e também confirma o e-mail. Depois, a pessoa entra com a senha nova.
+- [ ] A troca encerra todas as sessões e também confirma o e-mail, gravado junto com a senha. Depois, a pessoa entra com a senha nova.
 
 Envio:
 
 - [ ] A resposta não espera o envio. Se ele falhar, o motivo sai no log, sem o e-mail da pessoa nem o link.
-- [ ] Cada e-mail recebe no máximo 3 mensagens por hora, somando todos os tipos. Cada endereço IP provoca no máximo 10 por hora.
-- [ ] No cadastro e em `forgot-password`, passar do limite responde 429, igual com ou sem conta. Na entrada em uma conta não confirmada, o link só deixa de ser reenviado.
+- [ ] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, em outra contagem, 3 de cadastro. Cada endereço IP provoca no máximo 10 por hora, somando tudo.
+- [ ] Passar do limite responde 429, igual com ou sem conta. Esgotar os cadastros de um e-mail não impede a recuperação da senha dele.
 - [ ] Os e-mails são em português, têm versão em texto e em HTML e não mostram nada digitado por quem fez o pedido.
 - [ ] `MAIL_TRANSPORT` aceita `file` ou `smtp` e é obrigatória, sem valor padrão. Com `smtp`, `SMTP_URL` e `MAIL_FROM` também são. Se algo faltar, a API não inicia e diz o quê.
-- [ ] Uma variável `WEB_URL` diz o endereço da tela usado nos links. Ele nunca vem do pedido.
+- [ ] `WEB_URL` diz o endereço da tela usado nos links, que nunca vem do pedido. Também é obrigatória, sem valor padrão.
+- [ ] O código do link vem depois de `#`, e não na parte do endereço que chega ao servidor.
 
 Tela:
 
@@ -77,14 +79,16 @@ Tela:
 ## Banco de dados
 
 - `users` ganha `emailVerifiedAt` (`timestamptz`, pode ficar vazia). A migration preenche as contas existentes.
-- Uma tabela nova, `email_tokens`, guarda os links pendentes. Do código de cada link fica só o hash. Os vencidos são apagados pela limpeza diária, e os de uma conta, junto com ela.
+- Uma tabela nova, `email_tokens`, guarda os links pendentes. Do código de cada link fica só o hash. Os vencidos são apagados pela limpeza diária. Os de uma conta somem com ela, por uma chave estrangeira, mesmo que o pedido chegue no instante da exclusão.
 
 ## Decisões
 
 | Decisão | Motivo |
 | --- | --- |
-| Usar `EmailVerificationService` e `PasswordResetService`, do `@nestjs/authentication` | já estão instalados e resolvem uso único, validade, hash e a resposta igual para todos |
+| Usar `EmailVerificationService` e `PasswordResetService`, do `@nestjs/authentication` | já estão instalados e resolvem uso único, validade e hash. Fica por nossa conta conferir de quem é o link antes de gastá-lo, não esperar o envio no cadastro e trocar o `?token=` do pacote por `#` |
 | Pedir a senha ao confirmar | sem isso, alguém cadastraria o e-mail da vítima com a própria senha, esperaria ela clicar no link e entraria na conta |
+| Conta não confirmada responde como senha errada | uma resposta própria revelaria quem tem conta: bastaria cadastrar o e-mail da pessoa e tentar entrar com a mesma senha |
+| Contar a recuperação separada do cadastro | com uma contagem só, três cadastros por hora com o e-mail de alguém impediriam essa pessoa de recuperar a senha |
 | O cadastro deixa de entrar na conta na hora | é o que permite responder igual para todo mundo. Muda o [PRD 0004](0004-login.md) |
 | O código vai depois de `#` no link | essa parte do endereço não é enviada ao servidor, então não fica em logs nem vai para outro site |
 | Páginas que enviam o código por `POST` | antivírus e prévias de link abrem os endereços dos e-mails e gastariam um link que funcionasse só de abrir |
@@ -108,13 +112,14 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 
 | Ameaça | Resposta |
 | --- | --- |
-| Descobrir quem tem conta pelo cadastro ou pela recuperação | mesma resposta e mesmo tempo, e o limite conta antes de procurar a conta |
+| Descobrir quem tem conta pelo cadastro, pela entrada, pela confirmação ou pela recuperação | mesma resposta e mesmo tempo, e o limite conta antes de procurar a conta |
 | Cadastrar o e-mail de outra pessoa e esperar que ela confirme | a confirmação exige também a senha do cadastro, e recuperar a senha a substitui |
-| Usar a confirmação para adivinhar a senha de alguém | os mesmos limites de tentativas da entrada |
+| Usar a confirmação para adivinhar a senha de alguém | sem um link válido daquela conta, a senha nem é conferida |
+| Repetir o cadastro no instante da confirmação ou da recuperação, para deixar valendo outra senha | a confirmação só vale se a senha conferida ainda for a do banco, a recuperação grava senha e confirmação juntas, e o cadastro só troca a senha de uma conta não confirmada |
 | Adivinhar ou reaproveitar um link | código aleatório de 256 bits, com validade e uso único, garantido pelo banco |
 | Ler o banco e usar os links pendentes | só o hash é guardado |
 | Fazer o link apontar para outro site, forjando o endereço do pedido | o endereço vem de `WEB_URL` |
-| Encher a caixa de entrada de alguém | 3 mensagens por hora para cada e-mail |
+| Encher a caixa de entrada de alguém | no máximo 6 mensagens por hora para cada e-mail, 3 de cada contagem |
 | Gastar a cota diária do serviço com e-mails inventados | 10 por hora para cada IP. Com muitos IPs, o risco permanece |
 | O invasor continuar conectado depois da recuperação | todas as sessões acabam |
 | Links nos logs ou no git | o log não os mostra, e `backend/var/` fica fora do git |
@@ -122,7 +127,8 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 
 ## Limites conhecidos
 
-- Alguém pode gastar as 3 mensagens por hora de um e-mail. A pessoa recebe esses e-mails e pode usar o último link.
+- Alguém pode gastar as 3 mensagens de recuperação por hora de um e-mail. A pessoa recebe esses e-mails e pode usar o último link.
+- Quem já sabe a senha pode trocá-la e gastar essa cota, o que invalida os links e atrasa a recuperação. A saída é bloquear a conta, com o [PRD 0013](0013-controle-de-abuso.md).
 - Os limites ficam na memória, como os do login, e zeram quando a API reinicia.
 - Se a API parar no meio de um envio, o e-mail se perde, e a pessoa precisa pedir outro.
 - Contas criadas antes deste PRD valem como confirmadas sem prova. Por isso, a publicação deve começar com o banco vazio.
@@ -130,12 +136,16 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 ## Riscos
 
 - Quase todos os testes criam conta e já entram. Eles passam a precisar confirmar a conta, e a mudança precisa ficar em um lugar só: `createAccount` e `signIn`, em `frontend/e2e/api.ts`, e o equivalente no backend.
-- Como hoje os testes criam uma conta por vez a partir de IPs diferentes, o limite por IP não deve atrapalhar. Isso precisa ser conferido na primeira tarefa.
+- A maioria dos testes da tela cria cada conta a partir de um IP diferente e não deve bater no limite. Os que fazem o cadastro pela própria tela dividem um IP, e `sign-up-rules.spec.ts` repete o e-mail e o IP: esses precisam ser adaptados.
 
 ## Testes
 
 | O quê | Onde |
 | --- | --- |
 | Variáveis de e-mail e `WEB_URL` | `backend/src/config/env.spec.ts` |
-| Cadastro, confirmação, recuperação, limites, limpeza, uso único simultâneo e respostas iguais | `backend/test/`, com banco de verdade e os e-mails na memória |
+| Cadastro, confirmação, recuperação, limites, limpeza, uso único, mudanças de senha simultâneas e respostas iguais | `backend/test/`, com banco de verdade e os e-mails na memória |
 | Os fluxos inteiros, lendo o link no arquivo do e-mail, e acessibilidade | `frontend/e2e/` |
+
+## Questões em aberto
+
+- **Quem ainda não confirmou o e-mail pode receber, ao entrar, a mesma resposta de uma senha errada?** A versão aprovada dava um aviso próprio e reenviava o link, mas a revisão de segurança mostrou que isso revela quem tem conta. Recomendo que sim, e o PRD já está escrito assim: o texto do erro lembra de confirmar o e-mail. A alternativa é manter o aviso próprio e aceitar que dá para descobrir quem tem conta.
