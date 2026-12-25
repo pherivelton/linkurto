@@ -82,11 +82,11 @@ Depende de: 1 e 5. Arquivos: serviço e teste em `backend/src/links/`, `links.se
 
 Depende de: 5 a 7. Arquivos: `links.controller.ts`, `links.service.ts`, `frontend/src/app/links/[id]/aparelhos/`, `frontend/src/lib/api.ts`, testes dos dois lados.
 
-### [ ] 9. Página de privacidade (S)
+### [x] 9. Página de privacidade (S)
 
-- [ ] `/privacidade` abre sem login e diz o que é guardado, para quê, por até 31 dias, quem vê e como pedir a exclusão.
-- [ ] O e-mail vem de `PRIVACY_EMAIL`. Sem ela, o build falha com uma mensagem clara.
-- [ ] Todas as páginas têm um link para ela.
+- [x] `/privacidade` abre sem login e diz o que é guardado, para quê, por até 31 dias, quem vê e como pedir a exclusão.
+- [x] O e-mail vem de `PRIVACY_EMAIL`. Sem ela, o build falha com uma mensagem clara.
+- [x] Todas as páginas têm um link para ela.
 
 Depende de: 8. Arquivos: `frontend/src/app/privacidade/page.tsx`, `frontend/src/app/layout.tsx`, `frontend/.env.example`, `frontend/e2e/`, e um e-mail de exemplo na CI e no Playwright.
 
