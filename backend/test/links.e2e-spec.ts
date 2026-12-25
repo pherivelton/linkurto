@@ -322,6 +322,39 @@ describe('Links (e2e)', () => {
       expect(await total()).toBe(30);
     });
 
+    it('do mesmo endereço, conta 60 acessos por minuto a cada link', async () => {
+      const link = await createLink('https://nestjs.com');
+      const other = await createLink('https://nextjs.org');
+      const openFrom = (ip: string, code = link.code) =>
+        open(code).set('X-Forwarded-For', ip).expect(302);
+      await Promise.all(
+        Array.from({ length: 60 }, () => openFrom('203.0.113.1')),
+      );
+
+      await openFrom('203.0.113.1').expect('Location', 'https://nestjs.com');
+      expect(await savedClicks()).toHaveLength(60);
+
+      await openFrom('203.0.113.2');
+      await openFrom('203.0.113.1', other.code);
+      expect(await savedClicks()).toHaveLength(62);
+      const { body } = await ana.get('/links').expect(200);
+      expect((body as Link[]).map(({ clicks }) => clicks)).toEqual([1, 61]);
+    });
+
+    it('um bloco IPv6, que é de uma pessoa só, conta como um endereço', async () => {
+      const { code } = await createLink('https://nestjs.com');
+      const openFrom = (ip: string) =>
+        open(code).set('X-Forwarded-For', ip).expect(302);
+      await Promise.all(
+        Array.from({ length: 61 }, (_, i) => openFrom(`2001:db8::1:${i}`)),
+      );
+
+      expect(await savedClicks()).toHaveLength(60);
+
+      await openFrom('2001:db8:0:1::1');
+      expect(await savedClicks()).toHaveLength(61);
+    });
+
     it('se o registro falhar, o total também não muda', async () => {
       const { code } = await createLink('https://nestjs.com');
       const db = app.get(DataSource);

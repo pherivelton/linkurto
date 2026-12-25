@@ -21,11 +21,11 @@ Depende de: nada. Não muda o código do projeto.
 
 Depende de: nada. Arquivos: `backend/src/config/env.ts` e `env.spec.ts`, `backend/src/configure-app.ts`, `backend/.env.example`, `backend/test/`.
 
-### [ ] 3. Limitar os cliques que viram registro (M)
+### [x] 3. Limitar os cliques que viram registro (M)
 
-- [ ] Do mesmo IP, o 61º acesso a um link em 1 minuto redireciona, mas não soma nem grava.
-- [ ] Outro IP, ou outro link, não é afetado.
-- [ ] O limite do login continua igual.
+- [x] Do mesmo IP, o 61º acesso a um link em 1 minuto redireciona, mas não soma nem grava.
+- [x] Outro IP, ou outro link, não é afetado.
+- [x] O limite do login continua igual.
 
 Depende de: 2. Arquivos: `backend/src/links/redirect.controller.ts`, `links.module.ts`, `backend/test/links.e2e-spec.ts`.
 

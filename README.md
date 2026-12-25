@@ -65,7 +65,7 @@ Um `POST` ou `DELETE` que o navegador faz a partir de outro site responde 403.
 
 - **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso responde 409.
 - **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista, e o código só fica livre quando o link é excluído. Sem ela, o link não expira.
-- **Cliques:** de cada um ficam só a data e o domínio do site anterior, sem IP nem navegador. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido".
+- **Cliques:** de cada um ficam só a data e o domínio do site anterior, sem IP nem navegador. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link; os outros abrem o link sem contar.
 
 No `GET /:code`, o 404 e o 410 são uma página simples para quem abre o link no navegador e JSON para os demais.
 
