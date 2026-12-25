@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
 import { Suspense } from "react";
 import { FocusHeading } from "./focus-heading";
 import "./globals.css";
@@ -31,6 +32,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <FocusHeading />
         </Suspense>
         {children}
+        <footer className="mx-auto mt-auto w-full max-w-2xl px-4 py-6 text-sm">
+          <Link
+            href="/privacidade"
+            className="text-zinc-600 underline underline-offset-4 dark:text-zinc-400"
+          >
+            Privacidade
+          </Link>
+        </footer>
       </body>
     </html>
   );

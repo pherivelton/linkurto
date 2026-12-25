@@ -12,7 +12,7 @@ Um PRD (documento de requisitos do produto) por funcionalidade. Ele registra o q
 | [0006 - Estatísticas de cliques](0006-estatisticas-de-cliques.md) | Entregue |
 | [0007 - Proteção do login](0007-protecao-do-login.md) | Entregue |
 | [0008 - Validação no cadastro](0008-validacao-no-cadastro.md) | Entregue |
-| [0009 - Aparelhos que abriram o link](0009-aparelhos-que-abriram-o-link.md) | Aprovado |
+| [0009 - Aparelhos que abriram o link](0009-aparelhos-que-abriram-o-link.md) | Entregue |
 
 Os PRDs 0003 a 0006 formam um ciclo e são feitos nessa ordem: a tela é a base dos outros, e as estatísticas dependem do login para mostrar só os links da própria pessoa. O uso é local; publicar na internet fica fora deste ciclo. O plano desse ciclo está no histórico do git.
 

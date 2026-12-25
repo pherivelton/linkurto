@@ -163,6 +163,24 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("aparelhos, sem nenhum e com um", async ({ page }) => {
+      const { id, code } = await createLink(page, "https://nestjs.com/");
+      await page.goto(`/links/${id}/aparelhos`);
+      await expect(page.getByText(/^Nenhum aparelho/)).toBeVisible();
+      await expectAccessible(page);
+
+      await page.request.get(`${API}/${code}`, { maxRedirects: 0 });
+      await page.reload();
+      await expect(page.getByRole("listitem")).toHaveCount(1);
+      await expectAccessible(page);
+    });
+
+    test("/privacidade", async ({ page }) => {
+      await page.goto("/privacidade");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("link inexistente", async ({ page }) => {
       const response = await page.goto(`${API}/naoexiste`);
       expect(response?.status()).toBe(404);

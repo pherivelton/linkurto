@@ -81,5 +81,9 @@ Correções da auditoria de segurança de 24/12/2026:
 - [ ] Limitar a criação de links. Uma conta criou 300 em 5 segundos, e poderia ocupar todos os códigos bons.
 - [ ] Se o serviço atender em IPv6, limitar também os cliques de um bloco `/48`. Hoje cada `/64` tem o próprio limite, e um `/48` tem 65.536 deles.
 - [x] Limitar os cliques que viram registro e decidir por quanto tempo guardá-los. Cada acesso grava uma linha, sem exigir login. Feito no [PRD 0009](0009-aparelhos-que-abriram-o-link.md).
+- [ ] Trocar o e-mail de `PRIVACY_EMAIL` pelo definitivo e tirar a dúvida jurídica do [PRD 0009](0009-aparelhos-que-abriram-o-link.md#limites-conhecidos) sobre o consentimento.
+- [ ] Limitar os pedidos por conta a `/links/:id/stats` e `/links/:id/devices`. Com 500 mil aparelhos em um link, a consulta leva 0,1 s, e hoje dá para repeti-la sem parar.
+- [ ] Decidir por quanto tempo o servidor da frente guarda os logs de acesso, que terão o IP e o código do link, para a página `/privacidade` continuar verdadeira.
+- [ ] Ao ligar o NestJS Observe, deixar `capture` e `forwardLogs` desligados, como hoje. Assim, ele recebe o código do link e os erros, com trechos do código em volta deles, mas não o IP nem o navegador. Citá-lo na página `/privacidade`.
 - [ ] Enviar `Cache-Control: private, no-store` nas respostas da API que dependem de login, para um cache no caminho não guardá-las.
 - [ ] Fixar as actions da CI e as imagens Docker pelo código exato (SHA), e não pela versão.

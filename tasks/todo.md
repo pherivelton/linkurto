@@ -41,51 +41,59 @@ Depende de: nada. Arquivos: serviço de limpeza em `backend/src/links/`, `links.
 
 ## PR 2: Aparelhos (PRD 0009)
 
-### [ ] 5. Uma linha por aparelho (M)
+### [x] 4b. O link abre mesmo se o registro falhar (S)
 
-- [ ] O primeiro clique grava o cookie e cria a linha com o IP. Os próximos só a atualizam, e 30 simultâneos com o mesmo cookie somam 30 em uma linha.
-- [ ] O que chega como IP e não é um IP fica vazio, sem dar erro.
-- [ ] Total, clique e aparelho são gravados juntos. `HEAD`, 404, 410 e acessos acima do limite não gravam nada nem enviam o cookie.
-- [ ] Excluir o link apaga os aparelhos, e a limpeza passa a incluir os que estão há mais de 30 dias sem acesso.
+- [x] Uma falha ao gravar o clique redireciona do mesmo jeito, e nem o total nem o clique mudam.
+- [x] A falha fica em `click_failures`, com o código do link, o do erro e a mensagem, sem dados de quem clicou.
+- [x] Se nem isso puder ser gravado, o motivo sai no log. As falhas são apagadas depois de 30 dias.
+
+Depende de: PR 1. Arquivos: entidade e migration, `links.service.ts`, `click-cleanup.service.ts`, `backend/test/links.e2e-spec.ts`.
+
+### [x] 5. Uma linha por aparelho (M)
+
+- [x] O primeiro clique grava o cookie e cria a linha com o IP. Os próximos só a atualizam, e 30 simultâneos com o mesmo cookie somam 30 em uma linha.
+- [x] O que chega como IP e não é um IP fica vazio, sem dar erro.
+- [x] Total, clique e aparelho são gravados juntos. `HEAD`, 404, 410 e acessos acima do limite não gravam nada nem enviam o cookie.
+- [x] Excluir o link apaga os aparelhos, e a limpeza passa a incluir os que estão há mais de 30 dias sem acesso.
 
 Depende de: PR 1. Arquivos: `backend/src/links/link-device.entity.ts`, migration, `links.service.ts`, `redirect.controller.ts`, `backend/test/`.
 
-### [ ] 6. Dispositivo, sistema e navegador (S)
+### [x] 6. Dispositivo, sistema e navegador (S)
 
-- [ ] iPhone, Android, tablet, Windows, Mac e Linux são reconhecidos nos navegadores mais usados.
-- [ ] Valor ausente, estranho ou gigante vira campo vazio, sem atrasar o redirecionamento.
-- [ ] O Dependabot não sobe o `ua-parser-js` para a versão 2.
+- [x] iPhone, Android, tablet, Windows, Mac e Linux são reconhecidos nos navegadores mais usados.
+- [x] Valor ausente, estranho ou gigante vira campo vazio, sem atrasar o redirecionamento.
+- [x] O Dependabot não sobe o `ua-parser-js` para a versão 2.
 
 Depende de: 5. Arquivos: função e teste em `backend/src/links/`, `links.service.ts`, `backend/package.json`, `.github/dependabot.yml`.
 
-### [ ] 7. Cidade, estado e local aproximado (M)
+### [x] 7. Cidade, estado e local aproximado (M)
 
-- [ ] Com `GEOIP_DB`, um IP público grava cidade, estado, latitude e longitude.
-- [ ] Sem o arquivo, com ele corrompido ou com IP de rede local, só o local fica vazio.
-- [ ] O tempo do redirecionamento, medido antes e depois, fica anotado no PR.
+- [x] Com `GEOIP_DB`, um IP público grava cidade, estado, latitude e longitude.
+- [x] Sem o arquivo, com ele corrompido ou com IP de rede local, só o local fica vazio.
+- [x] O tempo do redirecionamento, medido antes e depois, fica anotado no PR.
 
 Depende de: 1 e 5. Arquivos: serviço e teste em `backend/src/links/`, `links.service.ts`, `backend/src/config/env.ts`, `backend/package.json`, `backend/.env.example`.
 
-### [ ] 8. Página de aparelhos (M)
+### [x] 8. Página de aparelhos (M)
 
-- [ ] `GET /links/:id/devices` devolve o total e os 100 últimos, sem o código do cookie: 401 sem login, 400 para `id` inválido e 404 para o link de outra pessoa.
-- [ ] As estatísticas levam a `/links/[id]/aparelhos`, com todos os campos do PRD, o aviso de estimativa e o crédito à DB-IP.
-- [ ] Sem aparelhos há uma mensagem, e a página passa no axe e cabe em 360 px.
+- [x] `GET /links/:id/devices` devolve o total e os 100 últimos, sem o código do cookie: 401 sem login, 400 para `id` inválido e 404 para o link de outra pessoa.
+- [x] As estatísticas levam a `/links/[id]/aparelhos`, com todos os campos do PRD, o aviso de estimativa e o crédito à DB-IP.
+- [x] Sem aparelhos há uma mensagem, e a página passa no axe e cabe em 360 px.
 
 Depende de: 5 a 7. Arquivos: `links.controller.ts`, `links.service.ts`, `frontend/src/app/links/[id]/aparelhos/`, `frontend/src/lib/api.ts`, testes dos dois lados.
 
-### [ ] 9. Página de privacidade (S)
+### [x] 9. Página de privacidade (S)
 
-- [ ] `/privacidade` abre sem login e diz o que é guardado, para quê, por até 31 dias, quem vê e como pedir a exclusão.
-- [ ] O e-mail vem de `PRIVACY_EMAIL`. Sem ela, o build falha com uma mensagem clara.
-- [ ] Todas as páginas têm um link para ela.
+- [x] `/privacidade` abre sem login e diz o que é guardado, para quê, por até 31 dias, quem vê e como pedir a exclusão.
+- [x] O e-mail vem de `PRIVACY_EMAIL`. Sem ela, o build falha com uma mensagem clara.
+- [x] Todas as páginas têm um link para ela.
 
 Depende de: 8. Arquivos: `frontend/src/app/privacidade/page.tsx`, `frontend/src/app/layout.tsx`, `frontend/.env.example`, `frontend/e2e/`, e um e-mail de exemplo na CI e no Playwright.
 
-### [ ] 10. Entrega (S)
+### [x] 10. Entrega (S)
 
-- [ ] `README.md` e os `AGENTS.md` explicam as variáveis novas, o arquivo de cidades e a limpeza de 30 dias.
-- [ ] Os PRDs 0002, 0006 e 0007 apontam para o 0009. PRD 0009 marcado como entregue, e PR aberto.
+- [x] `README.md` e os `AGENTS.md` explicam as variáveis novas, o arquivo de cidades e a limpeza de 30 dias.
+- [x] Os PRDs 0002, 0006 e 0007 apontam para o 0009. PRD 0009 marcado como entregue, e PR aberto.
 
 Depende de: 5 a 9.
 

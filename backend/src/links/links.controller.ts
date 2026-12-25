@@ -9,6 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { DevicesService, type LinkDevices } from './devices.service.js';
 import type { Link } from './link.entity.js';
 import {
   createLinkSchema,
@@ -24,6 +25,7 @@ export class LinksController {
   constructor(
     private readonly links: LinksService,
     private readonly stats: StatsService,
+    private readonly devices: DevicesService,
   ) {}
 
   @Post()
@@ -46,6 +48,14 @@ export class LinksController {
     @CurrentUser('id') userId: number,
   ): Promise<LinkStats> {
     return this.stats.get(id, userId, period);
+  }
+
+  @Get(':id/devices')
+  getDevices(
+    @Param('id', { schema: linkIdSchema }) id: number,
+    @CurrentUser('id') userId: number,
+  ): Promise<LinkDevices> {
+    return this.devices.list(id, userId);
   }
 
   @Delete(':id')

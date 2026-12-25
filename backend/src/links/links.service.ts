@@ -3,11 +3,14 @@ import {
   GoneException,
   type HttpException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
 import { isUniqueViolation } from '../common/is-unique-violation.js';
+import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
+import { DevicesService, type Visitor } from './devices.service.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
 import { linkNotFound } from './link-not-found.js';
@@ -17,8 +20,11 @@ const MAX_ATTEMPTS = 5;
 
 @Injectable()
 export class LinksService {
+  private readonly logger = new Logger(LinksService.name);
+
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
+    private readonly devices: DevicesService,
   ) {}
 
   /** Um código sorteado que já existe é trocado por outro; um escolhido, não. */
@@ -63,26 +69,68 @@ export class LinksService {
   }
 
   /**
-   * Confere a validade, soma 1 clique e devolve a URL, em um único UPDATE. Em
-   * passos separados, perderia cliques simultâneos e contaria fora do prazo.
-   * O registro do clique vai na mesma transação: ou os dois ficam, ou nenhum.
+   * Uma falha ao gravar não impede o link de abrir: ela fica registrada, e só o
+   * clique se perde.
    */
-  async registerClick(code: string, referrer: string | null): Promise<string> {
-    assertCode(code);
-    const url = await this.links.manager.transaction(async (manager) => {
+  async registerClick(
+    code: string,
+    referrer: string | null,
+    visitor: Visitor,
+  ): Promise<void> {
+    let isActive: boolean;
+    try {
+      isActive = await this.saveClick(code, referrer, visitor);
+    } catch (error) {
+      await this.saveFailure(code, error as Error & { code?: string });
+      return;
+    }
+    if (!isActive) throw await this.unavailable(code);
+  }
+
+  /**
+   * Confere a validade e soma 1 clique em um único UPDATE. Em passos separados,
+   * perderia cliques simultâneos e contaria fora do prazo.
+   * O clique e o aparelho vão na mesma transação: ou os três ficam, ou nenhum.
+   */
+  private async saveClick(
+    code: string,
+    referrer: string | null,
+    visitor: Visitor,
+  ): Promise<boolean> {
+    const device = this.devices.describe(visitor);
+    return this.links.manager.transaction(async (manager) => {
+      // Outra operação pode prender o link: melhor perder o clique do que não abrir.
+      await manager.query(`SET LOCAL lock_timeout = '2s'`);
       const { raw } = await manager
         .createQueryBuilder()
         .update(Link)
         .set({ clicks: () => 'clicks + 1' })
         .where(activeLink(code))
-        .returning(['id', 'url'])
+        .returning('id')
         .execute();
-      const [link] = raw as Pick<Link, 'id' | 'url'>[];
-      if (link) await manager.insert(Click, { linkId: link.id, referrer });
-      return link?.url;
+      const [link] = raw as Pick<Link, 'id'>[];
+      if (!link) return false;
+      await manager.insert(Click, { linkId: link.id, referrer });
+      await this.devices.save(manager, link.id, device);
+      return true;
     });
-    if (url === undefined) throw await this.unavailable(code);
-    return url;
+  }
+
+  /** Só o código e a mensagem: outros campos do erro trazem dados do clique. */
+  private async saveFailure(
+    linkCode: string,
+    { code, message }: Error & { code?: string },
+  ): Promise<void> {
+    this.logger.error(`Clique não gravado em ${linkCode}: ${code} ${message}`);
+    try {
+      await this.links.manager.insert(ClickFailure, {
+        linkCode,
+        errorCode: code ?? null,
+        message: message.slice(0, 500),
+      });
+    } catch (error) {
+      this.logger.error(`Falha não gravada: ${(error as Error).message}`);
+    }
   }
 
   /** Por que o código não abre: o link expirou ou não existe. */

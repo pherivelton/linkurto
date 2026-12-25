@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Configuração do Claude Code só deste computador
 .claude/settings.local.json
+
+# Arquivo de cidades (GEOIP_DB): é grande e muda todo mês
+*.mmdb

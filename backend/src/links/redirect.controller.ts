@@ -9,11 +9,18 @@ import {
   Ip,
   Param,
   Redirect,
+  Res,
   UseFilters,
   type HttpRedirectResponse,
 } from '@nestjs/common';
 import { minutes, normalizeIp, ThrottlerStorage } from '@nestjs/throttler';
-import { isIP } from 'node:net';
+import type { Response } from 'express';
+import { clientAddress } from './client-address.js';
+import {
+  DEVICE_COOKIE,
+  deviceCookieOptions,
+  readDeviceId,
+} from './device-cookie.js';
 import { LinkUnavailableFilter } from './link-unavailable.filter.js';
 import { LinksService } from './links.service.js';
 import { referrerHost } from './referrer-host.js';
@@ -48,21 +55,35 @@ export class RedirectController {
   async open(
     @Param('code') code: string,
     @Ip() ip: string,
+    @Res({ passthrough: true }) response: Response,
     @Headers('referer') referer?: string,
+    @Headers('cookie') cookies?: string,
+    @Headers('user-agent') userAgent?: string,
+    @Headers('sec-fetch-dest') destination = 'document',
   ): Promise<HttpRedirectResponse> {
     // Antes da contagem, para um código inventado não ocupar memória.
     const url = await this.links.getUrl(code);
+    // O link em uma imagem ou em outro pedaço de uma página: ninguém clicou, e
+    // registrar daria ao dono do link os dados de quem só viu a página.
+    if (destination !== 'document') return { url, statusCode: 302 };
+    const address = clientAddress(ip);
     // Acima do limite, o link abre do mesmo jeito, mas não conta nem registra.
-    if (!(await this.isOverLimit(ip, code))) {
-      await this.links.registerClick(code, referrerHost(referer));
+    if (!(await this.isOverLimit(address, code))) {
+      const deviceId = readDeviceId(cookies);
+      await this.links.registerClick(code, referrerHost(referer), {
+        deviceId,
+        ip: address,
+        userAgent,
+      });
+      response.cookie(DEVICE_COOKIE, deviceId, deviceCookieOptions);
     }
     return { url, statusCode: 302 };
   }
 
-  private async isOverLimit(ip: string, code: string): Promise<boolean> {
-    // O Express não confere o que vem em X-Forwarded-For. O que não é um IP
-    // conta junto, para um texto diferente a cada vez não escapar do limite.
-    const address = isIP(ip) ? normalizeIp(ip) : 'desconhecido';
+  private async isOverLimit(ip: string | null, code: string): Promise<boolean> {
+    // O que não é um IP conta junto, para um texto diferente a cada vez não
+    // escapar do limite.
+    const address = ip ? normalizeIp(ip) : 'desconhecido';
     return (
       (await this.isBlocked(`click:${address}:${code}`, CLICKS_PER_LINK)) ||
       (await this.isBlocked(`click:${address}`, CLICKS_PER_ADDRESS))

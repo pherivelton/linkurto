@@ -24,7 +24,7 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
    npm run start:dev
    ```
 
-3. Em outro terminal, inicie o frontend em http://localhost:3000:
+3. Em outro terminal, inicie o frontend em http://localhost:3000. Em `frontend/.env.local`, preencha `PRIVACY_EMAIL` com um e-mail:
 
    ```bash
    cd frontend
@@ -43,7 +43,21 @@ Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê 
 - **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
 - **Links criados antes do login:** continuam abrindo, mas não aparecem na lista de ninguém.
 
-A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço.
+A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço. A `PRIVACY_EMAIL`, no mesmo arquivo, é o contato que aparece em `/privacidade`. Sem ela, o build da tela falha; ao trocá-la, compile de novo.
+
+### Cidade de quem abre o link (opcional)
+
+A página de aparelhos estima a cidade pelo IP, com um arquivo gratuito da [DB-IP](https://db-ip.com/db/download/ip-to-city-lite). Sem ele, tudo funciona, e o local aparece como "Desconhecido".
+
+1. Baixe o arquivo do mês na pasta `backend`. São 60 MB, que viram 125 MB. No Windows, use o Git Bash:
+
+   ```bash
+   curl https://download.db-ip.com/free/dbip-city-lite-2026-12.mmdb.gz | gunzip > dbip-city-lite.mmdb
+   ```
+
+2. Em `backend/.env`, escreva `GEOIP_DB=dbip-city-lite.mmdb` e reinicie o backend. Ele usa cerca de 125 MB a mais de memória.
+
+A DB-IP publica um arquivo novo por mês; para atualizar, repita os passos. O git ignora esse arquivo. No próprio computador, o local continua "Desconhecido", porque o IP é interno, e não o da internet.
 
 ## API
 
@@ -56,7 +70,8 @@ A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o l
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409 |
 | `GET /links` | lista os próprios links com o total de cliques e a validade, do mais novo para o mais antigo | 200, 401 |
 | `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7 ou 30 | 200, 400, 401, 404 |
-| `DELETE /links/:id` | exclui um dos próprios links, com os cliques dele | 204, 400, 401, 404 |
+| `GET /links/:id/devices` | quantos aparelhos abriram um dos próprios links e os dados dos 100 vistos por último | 200, 400, 401, 404 |
+| `DELETE /links/:id` | exclui um dos próprios links, com os cliques e os aparelhos dele | 204, 400, 401, 404 |
 | `GET /:code` | redireciona para a URL original e conta um clique; não exige login | 302, 404, 410 |
 
 O login fica em um cookie de sessão que dura 7 dias. Para testar com o `curl`, use `-c cookies.txt` ao entrar e `-b cookies.txt` nas outras chamadas.
@@ -65,7 +80,8 @@ Um `POST` ou `DELETE` que o navegador faz a partir de outro site responde 403.
 
 - **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso responde 409.
 - **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista, e o código só fica livre quando o link é excluído. Sem ela, o link não expira.
-- **Cliques:** de cada um ficam só a data e o domínio do site anterior, sem IP nem navegador. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link e 300 no total; os outros abrem o link sem contar. Depois de 30 dias, a data e a origem são apagadas, e só o total do link fica.
+- **Cliques:** de cada um ficam só a data e o domínio do site anterior. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link e 300 no total; os outros abrem o link sem contar. Depois de 30 dias, a data e a origem são apagadas, e só o total do link fica. Um link usado como imagem em outra página também abre sem contar.
+- **Aparelhos:** cada um tem uma linha por link, atualizada a cada clique, com IP, sistema, navegador e local aproximado do último acesso. Um cookie com um código aleatório o reconhece, então outro navegador ou uma aba anônima contam como outro aparelho. Depois de 30 dias sem acesso, a linha é apagada.
 
 No `GET /:code`, o 404 e o 410 são uma página simples para quem abre o link no navegador e JSON para os demais.
 
@@ -108,6 +124,24 @@ Para desfazer a última, com o backend parado:
 
 1. Rode `npm run migration:revert`. Os dados que ela criou são perdidos: desfazer a coluna `clicks`, por exemplo, apaga a contagem.
 2. Só depois, tire a classe da lista em `src/database/migrations/index.ts` e desfaça a mudança na entidade. Se ela continuar na lista, o backend a aplica de novo ao iniciar.
+
+## Cliques que não foram gravados
+
+Se o banco falhar ao gravar um clique, o link abre do mesmo jeito, e o motivo fica na tabela `click_failures` por 30 dias. Para ver as últimas falhas, na raiz do projeto:
+
+```bash
+docker compose exec db psql -U encurtador -c "SELECT * FROM click_failures ORDER BY id DESC LIMIT 20"
+```
+
+| `errorCode` | O que aconteceu | O que fazer |
+| --- | --- | --- |
+| `53100` | o disco do banco encheu | liberar espaço |
+| `53300` | o banco chegou ao limite de conexões | ver o que está usando tantas, ou aumentar `max_connections` |
+| `42P01`, `42703` | falta uma tabela ou coluna | conferir se as migrations rodaram |
+| `55P03`, `40P01` | outra operação prendeu a gravação por mais de 2 segundos, ou as duas se travaram | ver o que rodava no banco naquela hora |
+| outro ou vazio | veja a coluna `message` | procurar o código na [lista do PostgreSQL](https://www.postgresql.org/docs/18/errcodes-appendix.html) |
+
+Com o disco cheio ou o banco fora do ar, nem a falha pode ser gravada: o motivo sai só no log do backend.
 
 ## Banco de dados
 
