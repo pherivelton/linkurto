@@ -44,7 +44,7 @@ test("da lista, abre os cliques por dia e as origens do link", async ({
   );
   await expect(period(page, "30 dias")).toHaveAttribute("aria-current", "true");
   await expect(page.getByTitle(`${today()}: 3 cliques`)).toBeVisible();
-  await expect(main).not.toContainText("antes do histórico");
+  await expect(main).not.toContainText("só no total");
 
   // Com 3 cliques o eixo vai até 4, e a barra ocupa três quartos da altura.
   const column = page.getByTitle(`${today()}: 3 cliques`);
@@ -226,7 +226,7 @@ test("avisa dos cliques sem histórico, e mostra a origem só como texto", { tag
     const main = page.getByRole("main");
     await expect(main).toContainText("1.234 cliques no total");
     await expect(main).toContainText(
-      "1.200 cliques são de antes do histórico, e não aparecem abaixo.",
+      "1.200 cliques contam só no total: a data e a origem ficam guardadas por 30 dias.",
     );
     await expect(page.getByRole("rowheader", { name: attack })).toBeVisible();
     await expect(main.locator("img")).toHaveCount(0);

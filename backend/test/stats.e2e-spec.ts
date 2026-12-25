@@ -184,7 +184,9 @@ describe('Estatísticas (e2e)', () => {
     const savedReferrers = async () => {
       const clicks = await app
         .get(DataSource)
-        .query<{ referrer: string }[]>('SELECT referrer FROM clicks');
+        .query<{ referrer: string }[]>(
+          'SELECT referrer FROM clicks ORDER BY id',
+        );
       return clicks.map(({ referrer }) => referrer);
     };
 
@@ -193,12 +195,11 @@ describe('Estatísticas (e2e)', () => {
       await clickAt(ago(30 * 24 - 1), 'recente.com');
       await clickAt(`${day(29)}T00:00:00-03:00`, 'primeiro-dia.com');
 
-      await (await startApp()).close();
-
-      expect(await savedReferrers()).toEqual([
-        'recente.com',
-        'primeiro-dia.com',
-      ]);
+      const other = await startApp();
+      await expect
+        .poll(savedReferrers)
+        .toEqual(['recente.com', 'primeiro-dia.com']);
+      await other.close();
       const stats = await getStats();
       expect(stats).toMatchObject({ total: 3, withoutHistory: 1 });
       expect(stats.days[0].clicks).toBeGreaterThanOrEqual(1);
@@ -220,6 +221,23 @@ describe('Estatísticas (e2e)', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('não segura o início da API', async () => {
+      await clickAt(ago(30 * 24 + 1), 'antigo.com');
+      const lock = app.get(DataSource).createQueryRunner();
+      await lock.startTransaction();
+      await lock.query('LOCK TABLE clicks IN SHARE MODE');
+      let other: NestExpressApplication;
+      try {
+        other = await startApp();
+        await request(other.getHttpServer()).get('/links').expect(401);
+      } finally {
+        await lock.rollbackTransaction();
+        await lock.release();
+      }
+      await expect.poll(savedReferrers).toEqual([]);
+      await other.close();
     });
 
     it('se a limpeza falhar, a API inicia mesmo assim', async () => {

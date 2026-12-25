@@ -41,6 +41,12 @@ describe('envSchema', () => {
     '0.0.0.0/0',
     '::/0',
     '0.0.0.0/1',
+    '2800::/8',
+    // Todo o IPv4, escrito como IPv6.
+    '::ffff:0:0/96',
+    '0:0:0:0:0:ffff:0:0/96',
+    '::/32',
+    '0:0:1::/32',
     'loopback,',
   ])(
     'rejeita TRUST_PROXY que confia em todos ou é inválido: "%s"',

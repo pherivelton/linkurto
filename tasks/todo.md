@@ -44,6 +44,7 @@ Depende de: nada. Arquivos: serviço de limpeza em `backend/src/links/`, `links.
 ### [ ] 5. Uma linha por aparelho (M)
 
 - [ ] O primeiro clique grava o cookie e cria a linha com o IP. Os próximos só a atualizam, e 30 simultâneos com o mesmo cookie somam 30 em uma linha.
+- [ ] O que chega como IP e não é um IP fica vazio, sem dar erro.
 - [ ] Total, clique e aparelho são gravados juntos. `HEAD`, 404, 410 e acessos acima do limite não gravam nada nem enviam o cookie.
 - [ ] Excluir o link apaga os aparelhos, e a limpeza passa a incluir os que estão há mais de 30 dias sem acesso.
 
@@ -75,7 +76,7 @@ Depende de: 5 a 7. Arquivos: `links.controller.ts`, `links.service.ts`, `fronten
 
 ### [ ] 9. Página de privacidade (S)
 
-- [ ] `/privacidade` abre sem login e diz o que é guardado, para quê, por 30 dias, quem vê e como pedir a exclusão.
+- [ ] `/privacidade` abre sem login e diz o que é guardado, para quê, por até 31 dias, quem vê e como pedir a exclusão.
 - [ ] O e-mail vem de `PRIVACY_EMAIL`. Sem ela, o build falha com uma mensagem clara.
 - [ ] Todas as páginas têm um link para ela.
 

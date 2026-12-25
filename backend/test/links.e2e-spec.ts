@@ -341,6 +341,41 @@ describe('Links (e2e)', () => {
       expect((body as Link[]).map(({ clicks }) => clicks)).toEqual([1, 61]);
     });
 
+    it('do mesmo endereço, conta 300 acessos por minuto somando os links', async () => {
+      const links = await Promise.all(
+        Array.from({ length: 6 }, (_, i) => createLink(`https://a.com/${i}`)),
+      );
+      const openAll = async (ip: string, times: number) => {
+        for (const { code } of links) {
+          await Promise.all(
+            Array.from({ length: times }, () =>
+              open(code).set('X-Forwarded-For', ip).expect(302),
+            ),
+          );
+        }
+      };
+
+      await openAll('203.0.113.1', 51);
+      expect(await savedClicks()).toHaveLength(300);
+
+      await openAll('203.0.113.2', 1);
+      expect(await savedClicks()).toHaveLength(306);
+    }, 20_000); // São 312 acessos de verdade.
+
+    it('um endereço em formato estranho não escapa do limite', async () => {
+      const { code } = await createLink('https://nestjs.com');
+
+      await Promise.all(
+        Array.from({ length: 61 }, (_, i) =>
+          open(code)
+            .set('X-Forwarded-For', `203.0.113.1:${50_000 + i}`)
+            .expect(302),
+        ),
+      );
+
+      expect(await savedClicks()).toHaveLength(60);
+    });
+
     it('um bloco IPv6, que é de uma pessoa só, conta como um endereço', async () => {
       const { code } = await createLink('https://nestjs.com');
       const openFrom = (ip: string) =>

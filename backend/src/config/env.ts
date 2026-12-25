@@ -6,11 +6,16 @@ const proxySchema = z.union(
     z.enum(['loopback', 'linklocal', 'uniquelocal']),
     z.ipv4(),
     z.ipv6(),
-    // Uma rede maior do que /8 confiaria em boa parte da internet.
-    z.cidrv4().refine(isSmallNetwork),
-    z.cidrv6().refine(isSmallNetwork),
+    // Uma rede maior do que estas confiaria em boa parte da internet.
+    z.cidrv4().refine((network) => prefixOf(network) >= 8),
+    // As que começam com zero podem incluir todo o IPv4, como ::ffff:0:0/96.
+    z
+      .cidrv6()
+      .refine(
+        (network) => prefixOf(network) >= 32 && parseInt(network, 16) > 0,
+      ),
   ],
-  'deve ter só endereços ou redes, de /8 para menores, separados por vírgula',
+  'deve ter só endereços ou redes pequenas, separados por vírgula',
 );
 
 // Validado ao iniciar: se algo estiver faltando ou inválido, o app não sobe.
@@ -30,6 +35,6 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
-function isSmallNetwork(network: string): boolean {
-  return Number(network.split('/')[1]) >= 8;
+function prefixOf(network: string): number {
+  return Number(network.split('/')[1]);
 }

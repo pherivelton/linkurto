@@ -25,8 +25,9 @@ export class ClickCleanupService
     @InjectRepository(Click) private readonly clicks: Repository<Click>,
   ) {}
 
-  async onApplicationBootstrap(): Promise<void> {
-    await this.deleteOld();
+  // Sem esperar: com muitos cliques, os links ficariam fora do ar até acabar.
+  onApplicationBootstrap(): void {
+    void this.deleteOld();
     this.timer = setInterval(() => void this.deleteOld(), ONE_DAY);
   }
 

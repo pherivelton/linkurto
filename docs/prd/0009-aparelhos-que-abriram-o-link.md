@@ -52,7 +52,7 @@ Tela:
 Preparo para a internet:
 
 - [x] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
-- [x] Do mesmo IP, só os 60 primeiros acessos por minuto a um link são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
+- [x] Do mesmo IP, só os 60 primeiros acessos por minuto a um link, e os 300 primeiros somando todos os links, são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
 - [ ] Aparelhos sem acesso há mais de 30 dias, e cliques com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
 - [x] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
 - [ ] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
@@ -120,7 +120,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | --- | --- |
 | Ver os aparelhos do link de outra pessoa | a consulta filtra pela pessoa dona, e o 404 é igual ao de um link que não existe |
 | Falsificar o IP com um `X-Forwarded-For` inventado | a API só lê esse cabeçalho dos servidores em `TRUST_PROXY` |
-| Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP e link, e limpeza de 30 dias |
+| Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP, em cada link e no total, e limpeza de 30 dias |
 | Descobrir o código de outro aparelho e somar cliques nele | o código é aleatório, não aparece em nenhuma resposta e só serve para contar |
 | Texto malicioso no nome do navegador | é cortado antes da leitura, vai separado do comando SQL, e a tela o mostra só como texto |
 | Texto gigante feito para travar a leitura do navegador | só os primeiros 500 caracteres são lidos |
@@ -133,6 +133,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados.
+- A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias.
 - O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
 

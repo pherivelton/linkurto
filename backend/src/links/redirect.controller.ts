@@ -13,13 +13,15 @@ import {
   type HttpRedirectResponse,
 } from '@nestjs/common';
 import { minutes, normalizeIp, ThrottlerStorage } from '@nestjs/throttler';
+import { isIP } from 'node:net';
 import { LinkUnavailableFilter } from './link-unavailable.filter.js';
 import { LinksService } from './links.service.js';
 import { referrerHost } from './referrer-host.js';
 
-// Por endereço e link. Sem ele, um programa abrindo o link sem parar encheria o
-// banco, porque o clique não exige login.
-const CLICKS_PER_MINUTE = 60;
+// Limites de cada endereço por minuto. Sem eles, um programa abrindo links sem
+// parar encheria o banco, porque o clique não exige login.
+const CLICKS_PER_LINK = 60;
+const CLICKS_PER_ADDRESS = 300;
 
 // Fica na raiz para o link ser curto: /aB3xK9. Por aceitar qualquer caminho de
 // um nível, precisa ser registrado depois das rotas fixas, como /links.
@@ -58,10 +60,20 @@ export class RedirectController {
   }
 
   private async isOverLimit(ip: string, code: string): Promise<boolean> {
+    // O Express não confere o que vem em X-Forwarded-For. O que não é um IP
+    // conta junto, para um texto diferente a cada vez não escapar do limite.
+    const address = isIP(ip) ? normalizeIp(ip) : 'desconhecido';
+    return (
+      (await this.isBlocked(`click:${address}:${code}`, CLICKS_PER_LINK)) ||
+      (await this.isBlocked(`click:${address}`, CLICKS_PER_ADDRESS))
+    );
+  }
+
+  private async isBlocked(key: string, limit: number): Promise<boolean> {
     const { isBlocked } = await this.attempts.increment(
-      `click:${normalizeIp(ip)}:${code}`,
+      key,
       minutes(1),
-      CLICKS_PER_MINUTE,
+      limit,
       0,
       'click',
     );
