@@ -32,7 +32,7 @@ Conta bloqueada:
 - [ ] Todos os links da conta respondem 410, como os desativados.
 - [ ] Recuperar a senha não desbloqueia a conta. A resposta é a mesma de sempre, e nenhum e-mail é enviado.
 - [ ] Confirmar o e-mail e um link de senha pedido antes do bloqueio também não dão acesso. A limpeza das contas não confirmadas não apaga uma conta bloqueada, para o e-mail não ficar livre.
-- [ ] Em uma conta bloqueada e não confirmada, a entrada responde o 401 de sempre, e repetir o cadastro não muda a senha nem envia nada.
+- [ ] Em uma conta bloqueada e não confirmada, vale o bloqueio: entrar com a senha certa mostra o contato. Repetir o cadastro não muda a senha nem envia link.
 - [ ] Uma exclusão de conta em andamento no instante do bloqueio não apaga nada.
 - [ ] Desbloquear devolve os links, menos os que foram desativados um a um, e a pessoa precisa entrar de novo.
 

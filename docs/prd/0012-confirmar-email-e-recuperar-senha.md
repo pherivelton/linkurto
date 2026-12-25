@@ -1,6 +1,6 @@
 # 0012 - Confirmar o e-mail e recuperar a senha
 
-**Status:** Aprovado em 25/12/2026, com uma [questão em aberto](#questões-em-aberto)
+**Status:** Aprovado em 25/12/2026
 
 ## Problema
 
@@ -8,7 +8,7 @@ Quem esquece a senha perde a conta e os links. Além disso, dá para criar conta
 
 ## Objetivo
 
-Uma conta só funciona depois que a pessoa prova que o e-mail é dela, e quem esquece a senha cria outra por um link enviado ao e-mail. Nenhuma tela revela quem tem conta.
+Uma conta só funciona depois que a pessoa prova que o e-mail é dela, e quem esquece a senha cria outra por um link enviado ao e-mail. As telas de cadastro, de entrada e de recuperação não revelam quem tem conta.
 
 ## Como o e-mail é enviado
 
@@ -33,11 +33,11 @@ Confirmação:
 
 - [ ] O link abre `/confirmar-email`, que pede o e-mail e a senha. `POST /auth/confirm-email` confirma a conta e já entra.
 - [ ] O link é conferido antes da senha. Inválido, usado, vencido ou de outra conta, a resposta é sempre 400, com a senha certa ou não.
-- [ ] Com o link certo, senha errada responde 401, e o link continua valendo. O mesmo acontece se a senha mudar enquanto é conferida.
+- [ ] Com o link certo, senha errada responde 401, com "E-mail ou senha incorretos", e o link continua valendo. O mesmo acontece se a senha mudar enquanto é conferida.
 - [ ] Confirmar tem limite de tentativas por e-mail e por IP, com os números da entrada. Gravar a senha nova tem o limite por IP.
 - [ ] Só abrir o link não confirma nada.
-- [ ] Entrar em uma conta não confirmada responde o mesmo 401 de uma senha errada, no mesmo tempo, e não envia nada. O texto é um só para todos: "E-mail ou senha incorretos. Se você acabou de criar a conta, confirme pelo link que enviamos ao seu e-mail".
-- [ ] Quem perdeu o link recebe outro ao repetir o cadastro, ou usa "Esqueci a senha", que também confirma.
+- [ ] Entrar com a senha errada, em uma conta que não existe ou em uma não confirmada, mesmo com a senha certa, responde o mesmo 401, com a mesma mensagem e no mesmo tempo.
+- [ ] Tentar entrar não envia e-mail. Quem perdeu o link repete o cadastro, que envia outro, ou recupera a senha, o que também confirma o e-mail.
 - [ ] Contas criadas há mais de 7 dias, sem confirmação e sem um link ainda válido, são apagadas pela limpeza diária.
 - [ ] As contas que já existem no banco passam a valer como confirmadas e continuam entrando.
 
@@ -62,10 +62,20 @@ Envio:
 
 Tela:
 
-- [ ] Depois do cadastro e do pedido de recuperação, a tela diz para olhar o e-mail e o spam, sem revelar se a conta existe.
+- [ ] Depois do cadastro e do pedido de recuperação, a tela mostra os textos abaixo, iguais com ou sem conta. A mensagem "Já existe uma conta com este e-mail" deixa de aparecer na tela e passa a chegar só por e-mail.
 - [ ] As três páginas novas funcionam em 360 px de largura, só com o teclado e com leitor de tela.
 - [ ] `/privacidade` passa a citar o envio de e-mails e o prazo das contas não confirmadas.
 - [ ] Os nomes das páginas novas não podem ser códigos de link.
+
+Textos, com o e-mail que a pessoa digitou:
+
+| Onde | Texto |
+| --- | --- |
+| Tela, depois do cadastro | Enviamos uma mensagem para ana@exemplo.com. Abra-a para continuar. Se ela não chegar em alguns minutos, olhe o spam e confira se o endereço está certo. |
+| E-mail, conta nova | Confirme seu e-mail para começar a usar o linkurto. O link vale por 24 horas. |
+| E-mail, conta que já existe | Você já tem uma conta no linkurto. Entre com a sua senha ou crie outra, se a esqueceu. Se não foi você que tentou se cadastrar, ignore esta mensagem. |
+| Tela, ao não conseguir entrar, por qualquer um dos três motivos | Não foi possível entrar. Confira o e-mail e a senha. Se você acabou de criar a conta, abra antes o link que enviamos para o seu e-mail. |
+| Tela, depois do pedido de recuperação | Se ana@exemplo.com tiver uma conta, você vai receber um e-mail com o link para criar outra senha. Ele vale por 1 hora. Se não chegar, olhe o spam. |
 
 ## Fora do escopo
 
@@ -87,7 +97,8 @@ Tela:
 | --- | --- |
 | Usar `EmailVerificationService` e `PasswordResetService`, do `@nestjs/authentication` | já estão instalados e resolvem uso único, validade e hash. Fica por nossa conta conferir de quem é o link antes de gastá-lo, não esperar o envio no cadastro e trocar o `?token=` do pacote por `#` |
 | Pedir a senha ao confirmar | sem isso, alguém cadastraria o e-mail da vítima com a própria senha, esperaria ela clicar no link e entraria na conta |
-| Conta não confirmada responde como senha errada | uma resposta própria revelaria quem tem conta: bastaria cadastrar o e-mail da pessoa e tentar entrar com a mesma senha |
+| Uma mensagem só para senha errada, conta que não existe e conta não confirmada | um aviso próprio revelaria quem tem conta: bastaria cadastrar o e-mail da pessoa e tentar entrar com a mesma senha. A mensagem única ainda diz o que fazer a quem acabou de se cadastrar |
+| Não enviar outro link ao tentar entrar | a tela não poderia avisar do envio sem revelar a conta, e o envio poderia mudar o tempo de resposta |
 | Contar a recuperação separada do cadastro | com uma contagem só, três cadastros por hora com o e-mail de alguém impediriam essa pessoa de recuperar a senha |
 | O cadastro deixa de entrar na conta na hora | é o que permite responder igual para todo mundo. Muda o [PRD 0004](0004-login.md) |
 | O código vai depois de `#` no link | essa parte do endereço não é enviada ao servidor, então não fica em logs nem vai para outro site |
@@ -112,7 +123,8 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 
 | Ameaça | Resposta |
 | --- | --- |
-| Descobrir quem tem conta pelo cadastro, pela entrada, pela confirmação ou pela recuperação | mesma resposta e mesmo tempo, e o limite conta antes de procurar a conta |
+| Descobrir quem tem conta pelo cadastro, pela confirmação ou pela recuperação | mesma resposta e mesmo tempo, e o limite conta antes de procurar a conta |
+| Descobrir quem tem conta cadastrando o e-mail da pessoa e tentando entrar | a entrada responde igual para senha errada, conta que não existe e conta não confirmada |
 | Cadastrar o e-mail de outra pessoa e esperar que ela confirme | a confirmação exige também a senha do cadastro, e recuperar a senha a substitui |
 | Usar a confirmação para adivinhar a senha de alguém | sem um link válido daquela conta, a senha nem é conferida |
 | Repetir o cadastro no instante da confirmação ou da recuperação, para deixar valendo outra senha | a confirmação só vale se a senha conferida ainda for a do banco, a recuperação grava senha e confirmação juntas, e o cadastro só troca a senha de uma conta não confirmada |
@@ -127,6 +139,7 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 
 ## Limites conhecidos
 
+- Quem não consegue entrar não sabe qual dos três motivos foi. É o preço de não revelar quem tem conta.
 - Alguém pode gastar as 3 mensagens de recuperação por hora de um e-mail. A pessoa recebe esses e-mails e pode usar o último link.
 - Quem já sabe a senha pode trocá-la e gastar essa cota, o que invalida os links e atrasa a recuperação. A saída é bloquear a conta, com o [PRD 0013](0013-controle-de-abuso.md).
 - Os limites ficam na memória, como os do login, e zeram quando a API reinicia.
@@ -145,7 +158,3 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 | Variáveis de e-mail e `WEB_URL` | `backend/src/config/env.spec.ts` |
 | Cadastro, confirmação, recuperação, limites, limpeza, uso único, mudanças de senha simultâneas e respostas iguais | `backend/test/`, com banco de verdade e os e-mails na memória |
 | Os fluxos inteiros, lendo o link no arquivo do e-mail, e acessibilidade | `frontend/e2e/` |
-
-## Questões em aberto
-
-- **Quem ainda não confirmou o e-mail pode receber, ao entrar, a mesma resposta de uma senha errada?** A versão aprovada dava um aviso próprio e reenviava o link, mas a revisão de segurança mostrou que isso revela quem tem conta. Recomendo que sim, e o PRD já está escrito assim: o texto do erro lembra de confirmar o e-mail. A alternativa é manter o aviso próprio e aceitar que dá para descobrir quem tem conta.
