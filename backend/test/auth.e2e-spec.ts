@@ -1,4 +1,5 @@
 import { PasswordHasher } from '@nestjs/authentication';
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
@@ -12,18 +13,19 @@ describe('Login (e2e)', () => {
   const ana = { email: 'ana@exemplo.com', password: 'Girafa-azul-toca-7' };
   let app: NestExpressApplication;
 
-  const startApp = async () => {
+  const startApp = async (trustProxy?: string[]) => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       // O hash de verdade é lento de propósito.
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
+    if (trustProxy) app.get(ConfigService).set('TRUST_PROXY', trustProxy);
     configureApp(app);
     await app.init();
   };
 
-  beforeAll(startApp);
+  beforeAll(() => startApp());
 
   beforeEach(async () => {
     await app.get(DataSource).query('TRUNCATE users, sessions, links, clicks');
@@ -230,6 +232,21 @@ describe('Login (e2e)', () => {
       ...ana,
       email: 'ze@exemplo.com',
     }).expect(401);
+  });
+
+  it('ignora o endereço informado por quem está fora de TRUST_PROXY', async () => {
+    await app.close();
+    await startApp(['203.0.113.7']);
+    try {
+      const from = (ip: string) =>
+        post('/auth/sign-up', { email: 'invalido' }).set('X-Forwarded-For', ip);
+      for (let i = 1; i <= 100; i++) await from(`198.51.100.${i}`).expect(400);
+
+      await from('198.51.100.101').expect(429);
+    } finally {
+      await app.close();
+      await startApp();
+    }
   });
 
   it.each(['/auth/sign-up', '/auth/sign-in'])(

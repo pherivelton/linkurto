@@ -10,7 +10,7 @@ import { PeriodNav } from "./period-nav";
 
 export const metadata: Metadata = { title: "Estatísticas" };
 
-const PERIODS = [7, 30, 90];
+const PERIODS = [7, 30];
 
 export default function StatsPage(props: PageProps<"/links/[id]">) {
   return (
@@ -53,9 +53,8 @@ async function Stats({ params, searchParams }: PageProps<"/links/[id]">) {
         {stats.withoutHistory > 0 && (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {clicksLabel(stats.withoutHistory)}{" "}
-            {stats.withoutHistory === 1
-              ? "é de antes do histórico, e não aparece abaixo."
-              : "são de antes do histórico, e não aparecem abaixo."}
+            {stats.withoutHistory === 1 ? "conta" : "contam"} só no total: a data
+            e a origem ficam guardadas por 30 dias.
           </p>
         )}
       </div>

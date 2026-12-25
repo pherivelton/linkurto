@@ -9,7 +9,7 @@ export type LinkStats = {
   url: string;
   /** Todos os cliques, e não só os do período. */
   total: number;
-  /** Cliques de antes de existir o registro: sem data nem origem. */
+  /** Cliques sem data nem origem: de antes do registro ou já apagados. */
   withoutHistory: number;
   /** Um item por dia do período, até hoje, inclusive os dias sem clique. */
   days: { date: string; clicks: number }[];

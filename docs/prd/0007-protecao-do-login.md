@@ -69,16 +69,17 @@ Correções da auditoria de segurança de 24/12/2026:
 ## Antes de publicar na internet
 
 - [ ] **O cadastro revela quem tem conta:** ele responde "Já existe uma conta com este e-mail". Para esconder isso, é preciso confirmar o cadastro por e-mail.
-- [ ] Colocar um servidor na frente do Next.js que informe o endereço verdadeiro em `X-Forwarded-For`.
+- [ ] Colocar um servidor na frente do Next.js e da API que informe o endereço verdadeiro em `X-Forwarded-For`, só o IP, sem a porta. Com a porta, o limite por endereço do login e do cadastro deixa de funcionar, e todos os cliques dividem o mesmo limite.
 - [ ] Usar HTTPS e enviar o cabeçalho `Strict-Transport-Security`.
 - [ ] Com mais de um backend, guardar a contagem em um lugar comum, como o Redis.
-- [ ] Separar o endereço interno da API do endereço público do link curto, que hoje são o mesmo `API_URL`, e tornar configurável em quem a API confia para ler `X-Forwarded-For`. Sem isso, o limite por endereço pode contar todo mundo como uma pessoa só. O servidor da frente também precisa cuidar desse cabeçalho na API.
+- [ ] Separar o endereço interno da API do endereço público do link curto, que hoje são o mesmo `API_URL`, e configurar em `TRUST_PROXY`, criada no [PRD 0009](0009-aparelhos-que-abriram-o-link.md), em quem a API confia para ler `X-Forwarded-For`. Sem isso, o limite por endereço pode contar todo mundo como uma pessoa só, e o serviço inteiro registraria no máximo 300 cliques por minuto. O servidor da frente também precisa cuidar desse cabeçalho na API.
 - [ ] Tornar configurável o endereço em que a tela e a API atendem, hoje fixo em `127.0.0.1`.
 - [ ] Permitir trocar a senha, encerrando as sessões abertas em todos os aparelhos. Hoje, quem teve a senha descoberta não consegue expulsar o invasor.
 - [ ] Permitir que a pessoa exclua a própria conta e os dados dela, o que a LGPD provavelmente exige.
 - [ ] Ter como desativar um link malicioso criado por outra pessoa e um contato para denúncias.
 - [ ] Rever a senha do banco, que hoje é a do exemplo, e trocar o usuário, que hoje tem poder total sobre o servidor de banco, por um comum.
 - [ ] Limitar a criação de links. Uma conta criou 300 em 5 segundos, e poderia ocupar todos os códigos bons.
-- [ ] Limitar os cliques que viram registro e decidir por quanto tempo guardá-los. Cada acesso grava uma linha, sem exigir login.
+- [ ] Se o serviço atender em IPv6, limitar também os cliques de um bloco `/48`. Hoje cada `/64` tem o próprio limite, e um `/48` tem 65.536 deles.
+- [x] Limitar os cliques que viram registro e decidir por quanto tempo guardá-los. Cada acesso grava uma linha, sem exigir login. Feito no [PRD 0009](0009-aparelhos-que-abriram-o-link.md).
 - [ ] Enviar `Cache-Control: private, no-store` nas respostas da API que dependem de login, para um cache no caminho não guardá-las.
 - [ ] Fixar as actions da CI e as imagens Docker pelo código exato (SHA), e não pela versão.

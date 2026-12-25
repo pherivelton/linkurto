@@ -21,7 +21,7 @@ export type LinkStats = {
   code: string;
   url: string;
   total: number;
-  /** Cliques de antes de existir o registro: sem data nem origem. */
+  /** Cliques sem data nem origem: de antes do registro ou já apagados. */
   withoutHistory: number;
   days: { date: string; clicks: number }[];
   /** null: direto ou desconhecida. */

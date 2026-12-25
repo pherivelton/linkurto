@@ -55,7 +55,7 @@ A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o l
 | `GET /auth/me` | diz quem está logado | 200, 401 |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409 |
 | `GET /links` | lista os próprios links com o total de cliques e a validade, do mais novo para o mais antigo | 200, 401 |
-| `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7, 30 ou 90 | 200, 400, 401, 404 |
+| `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7 ou 30 | 200, 400, 401, 404 |
 | `DELETE /links/:id` | exclui um dos próprios links, com os cliques dele | 204, 400, 401, 404 |
 | `GET /:code` | redireciona para a URL original e conta um clique; não exige login | 302, 404, 410 |
 
@@ -65,7 +65,7 @@ Um `POST` ou `DELETE` que o navegador faz a partir de outro site responde 403.
 
 - **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso responde 409.
 - **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista, e o código só fica livre quando o link é excluído. Sem ela, o link não expira.
-- **Cliques:** de cada um ficam só a data e o domínio do site anterior, sem IP nem navegador. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido".
+- **Cliques:** de cada um ficam só a data e o domínio do site anterior, sem IP nem navegador. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link e 300 no total; os outros abrem o link sem contar. Depois de 30 dias, a data e a origem são apagadas, e só o total do link fica.
 
 No `GET /:code`, o 404 e o 410 são uma página simples para quem abre o link no navegador e JSON para os demais.
 

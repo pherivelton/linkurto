@@ -44,7 +44,7 @@ test("da lista, abre os cliques por dia e as origens do link", async ({
   );
   await expect(period(page, "30 dias")).toHaveAttribute("aria-current", "true");
   await expect(page.getByTitle(`${today()}: 3 cliques`)).toBeVisible();
-  await expect(main).not.toContainText("antes do histórico");
+  await expect(main).not.toContainText("só no total");
 
   // Com 3 cliques o eixo vai até 4, e a barra ocupa três quartos da altura.
   const column = page.getByTitle(`${today()}: 3 cliques`);
@@ -88,15 +88,15 @@ test("troca o período sem perder o foco", async ({ page }) => {
   await visit(page, code);
   await page.goto(`/links/${id}`);
 
-  await period(page, "90 dias").press("Enter");
+  await period(page, "7 dias").press("Enter");
 
-  await expect(page).toHaveURL(`/links/${id}?days=90`);
+  await expect(page).toHaveURL(`/links/${id}?days=7`);
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "1 clique nos últimos 90 dias",
+    "1 clique nos últimos 7 dias",
   );
-  await expect(period(page, "90 dias")).toHaveAttribute("aria-current", "true");
+  await expect(period(page, "7 dias")).toHaveAttribute("aria-current", "true");
   await expect(period(page, "30 dias")).not.toHaveAttribute("aria-current");
-  await expect(period(page, "90 dias")).toBeFocused();
+  await expect(period(page, "7 dias")).toBeFocused();
 });
 
 test("um período inventado no endereço vira o de 30 dias", async ({ page }) => {
@@ -119,7 +119,7 @@ test("sem cliques no período, mostra uma mensagem e não um gráfico", async ({
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("90 dias e uma origem longa cabem em 320 px", async ({ page }) => {
+test("30 dias e uma origem longa cabem em 320 px", async ({ page }) => {
   const { id, code } = await createLink(
     page,
     `https://exemplo.com/${"a".repeat(500)}`,
@@ -127,7 +127,7 @@ test("90 dias e uma origem longa cabem em 320 px", async ({ page }) => {
   await visit(page, code, `https://${"sub.".repeat(55)}exemplo.com/`);
   await page.setViewportSize({ width: 320, height: 740 });
 
-  await page.goto(`/links/${id}?days=90`);
+  await page.goto(`/links/${id}?days=30`);
 
   await expect(page.getByRole("figure")).toBeVisible();
   await page.getByText("Ver os números em uma tabela").click();
@@ -226,7 +226,7 @@ test("avisa dos cliques sem histórico, e mostra a origem só como texto", { tag
     const main = page.getByRole("main");
     await expect(main).toContainText("1.234 cliques no total");
     await expect(main).toContainText(
-      "1.200 cliques são de antes do histórico, e não aparecem abaixo.",
+      "1.200 cliques contam só no total: a data e a origem ficam guardadas por 30 dias.",
     );
     await expect(page.getByRole("rowheader", { name: attack })).toBeVisible();
     await expect(main.locator("img")).toHaveCount(0);
