@@ -1,0 +1,2 @@
+# No Windows, o git trocaria o fim de linha, e o sh não roda um script com CRLF.
+.githooks/* text eol=lf

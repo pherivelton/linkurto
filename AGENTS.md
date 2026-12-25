@@ -68,6 +68,7 @@ Só use a pedido da pessoa responsável pelo projeto:
 - Prefira o banco e a API de verdade. Simule só o que é difícil de provocar, como o sorteio de um código repetido.
 - Confira o resultado, e não quais funções foram chamadas, a não ser que o número de chamadas seja a regra, como um limite de tentativas. Não teste o que o framework já garante.
 - No navegador, espere pelo que deve aparecer, nunca por um tempo fixo.
+- No fim da tarefa, use a skill `verificar`, de `.claude/skills/`: ela roda as verificações da régua na ordem certa.
 - Rode os testes do backend e os da tela um de cada vez: os dois usam o banco `encurtador_test`, e os do backend esvaziam as tabelas.
 
 ## Arquivos novos
@@ -81,6 +82,7 @@ Só use a pedido da pessoa responsável pelo projeto:
 
 - A `main` só recebe código por PR, com a CI verde. Crie a branch a partir da `main` atualizada: `feat/`, `fix/`, `chore/` ou `docs/`.
 - Quem faz o merge é a pessoa responsável pelo projeto, nunca um agente.
+- O hook `.githooks/pre-push` procura segredos antes do push. Se ele barrar, tire o segredo do commit; um agente nunca usa `--no-verify`. A versão do gitleaks dele e a de `.github/workflows/ci.yml` mudam juntas.
 - Um agente só faz commit, push ou abre PR depois do OK dessa pessoa. O OK para abrir um PR vale também para o commit e o push das correções dos passos 8 e 9 nesse mesmo PR.
 - Textos, comentários, commits e PRs em português; nomes no código em inglês.
 - PR de outra pessoa, ou do Dependabot, precisa da aprovação de quem está em `.github/CODEOWNERS`.
