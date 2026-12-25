@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getLinkStats, shortUrl, type LinkStats } from "@/lib/api";
@@ -57,6 +58,12 @@ async function Stats({ params, searchParams }: PageProps<"/links/[id]">) {
             e a origem ficam guardadas por 30 dias.
           </p>
         )}
+        <Link
+          href={`/links/${id}/aparelhos`}
+          className="mt-2 self-start rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+        >
+          Ver aparelhos
+        </Link>
       </div>
       <div className="flex flex-col gap-3">
         <PeriodNav id={id} periods={PERIODS} current={period} />

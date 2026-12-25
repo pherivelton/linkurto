@@ -28,6 +28,33 @@ export type LinkStats = {
   referrers: { referrer: string | null; clicks: number }[];
 };
 
+export type Device = {
+  id: number;
+  // Fica null o que não deu para descobrir.
+  ip: string | null;
+  deviceType: string | null;
+  deviceModel: string | null;
+  os: string | null;
+  browser: string | null;
+  city: string | null;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  clicks: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+};
+
+export type LinkDevices = {
+  code: string;
+  url: string;
+  /** Todos os cliques do link, mesmo os de aparelhos que já foram apagados. */
+  total: number;
+  deviceCount: number;
+  /** Os 100 vistos por último, do mais recente para o mais antigo. */
+  devices: Device[];
+};
+
 export type NewLink = { url: string; code?: string; expiresAt?: string };
 
 /** O erro é devolvido, e não lançado, quando é mostrado junto do formulário. */
@@ -80,15 +107,27 @@ export function listLinks(): Promise<Link[]> {
   return get("/links");
 }
 
-/** Devolve null se o link não existe ou é de outra pessoa. */
-export async function getLinkStats(
+export function getLinkStats(
   id: string,
   days: number,
 ): Promise<LinkStats | null> {
+  return getFromLink(id, "stats", `?days=${days}`);
+}
+
+export function getLinkDevices(id: string): Promise<LinkDevices | null> {
+  return getFromLink(id, "devices");
+}
+
+/** Devolve null se o link não existe ou é de outra pessoa. */
+async function getFromLink<T>(
+  id: string,
+  resource: "stats" | "devices",
+  query = "",
+): Promise<T | null> {
   // O id vem do endereço da página e não pode mudar o caminho da URL.
   if (!/^\d+$/.test(id)) return null;
-  const path = `/links/${id}/stats`;
-  const response = await request(`${path}?days=${days}`);
+  const path = `/links/${id}/${resource}`;
+  const response = await request(`${path}${query}`);
   redirectIfSignedOut(response);
   // 400: o número é maior do que um id pode ser.
   if (response.status === 404 || response.status === 400) return null;

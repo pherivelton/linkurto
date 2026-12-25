@@ -74,11 +74,11 @@ Depende de: 5. Arquivos: função e teste em `backend/src/links/`, `links.servic
 
 Depende de: 1 e 5. Arquivos: serviço e teste em `backend/src/links/`, `links.service.ts`, `backend/src/config/env.ts`, `backend/package.json`, `backend/.env.example`.
 
-### [ ] 8. Página de aparelhos (M)
+### [x] 8. Página de aparelhos (M)
 
-- [ ] `GET /links/:id/devices` devolve o total e os 100 últimos, sem o código do cookie: 401 sem login, 400 para `id` inválido e 404 para o link de outra pessoa.
-- [ ] As estatísticas levam a `/links/[id]/aparelhos`, com todos os campos do PRD, o aviso de estimativa e o crédito à DB-IP.
-- [ ] Sem aparelhos há uma mensagem, e a página passa no axe e cabe em 360 px.
+- [x] `GET /links/:id/devices` devolve o total e os 100 últimos, sem o código do cookie: 401 sem login, 400 para `id` inválido e 404 para o link de outra pessoa.
+- [x] As estatísticas levam a `/links/[id]/aparelhos`, com todos os campos do PRD, o aviso de estimativa e o crédito à DB-IP.
+- [x] Sem aparelhos há uma mensagem, e a página passa no axe e cabe em 360 px.
 
 Depende de: 5 a 7. Arquivos: `links.controller.ts`, `links.service.ts`, `frontend/src/app/links/[id]/aparelhos/`, `frontend/src/lib/api.ts`, testes dos dois lados.
 
