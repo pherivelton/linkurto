@@ -16,8 +16,11 @@ export function describeUserAgent(
   const isHidden = model === 'K';
 
   return {
-    // Só os computadores não dizem o tipo.
-    deviceType: join(20, type ?? (os.name && 'desktop')),
+    // Um computador não diz o tipo; alguns apps do Android também não.
+    deviceType: join(
+      20,
+      type ?? (os.name && os.name !== 'Android' ? 'desktop' : undefined),
+    ),
     deviceModel: isHidden ? null : join(100, vendor, model),
     os: join(50, ...describeOs(os.name, isHidden ? undefined : os.version)),
     browser: join(50, browser.name?.replace(/^Mobile /, ''), browser.major),

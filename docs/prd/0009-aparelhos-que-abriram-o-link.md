@@ -31,10 +31,12 @@ Registro:
 - [x] Trinta acessos simultâneos com o mesmo cookie geram uma linha só, com 30 cliques.
 - [x] O total do link, o clique e o aparelho são gravados juntos: ou os três, ou nenhum.
 - [x] Se gravar falhar, o link abre mesmo assim, e aquele clique não conta. O motivo fica na tabela `click_failures`: quando foi, o código do link, o código do erro e a mensagem.
+- [x] Uma gravação presa por outra operação desiste depois de 2 segundos e conta como falha.
 - [x] Se nem a falha puder ser gravada, por exemplo com o disco cheio, o motivo sai no log da API, e o link abre do mesmo jeito.
 - [x] Um cookie ausente ou com valor inválido vira um código novo, sem erro.
 - [x] O que não der para descobrir fica vazio e aparece como "Desconhecido". Isso nunca impede o redirecionamento.
 - [x] Sem o arquivo de cidades, com ele corrompido ou com um IP de rede local, só o local fica vazio.
+- [x] Um link embutido em outra página, como em uma imagem, abre sem registrar nada, porque ninguém clicou nele.
 - [x] `HEAD`, link inexistente e link expirado não registram nada nem gravam o cookie.
 - [x] Excluir o link apaga os aparelhos dele.
 
@@ -143,12 +145,14 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | Usar o cookie para entrar na conta de alguém | ele não tem relação com o login, e a API o ignora nas outras rotas |
 | Provocar falhas para encher `click_failures` | só um acesso dentro do limite por IP chega a gravar, e as falhas também são apagadas depois de 30 dias |
 | Dados de quem clicou irem parar na tabela de falhas | dela fazem parte só o código e a mensagem do erro. O PostgreSQL põe os valores da linha em outro campo, que não é guardado |
+| Pôr o link como imagem em um site ou e-mail e ver os dados de quem só abriu a página | o navegador avisa, em `Sec-Fetch-Dest`, que não é um clique, e nada é registrado |
 | Vazar os dados do banco | só fica o necessário para a tela, por até 30 dias. IPs não vão para os logs |
 | Criar um link só para descobrir o IP e a cidade de alguém | **risco que permanece**, porque é o que a funcionalidade faz. A página `/privacidade` avisa, mas quem clica não a vê antes |
 
 ## Limites conhecidos
 
 - Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
+- Navegadores e leitores de e-mail que não enviam `Sec-Fetch-Dest` contam também o link usado como imagem. Sem HTTPS, nenhum envia, a não ser em `localhost`.
 - Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.
@@ -163,6 +167,6 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | O quê | Onde |
 | --- | --- |
 | Leitura do navegador e do local, com valores ausentes, estranhos e gigantes | `backend/src/links/*.spec.ts` |
-| `TRUST_PROXY` e `GEOIP_DB` | `backend/src/config/env.spec.ts` |
+| `TRUST_PROXY` | `backend/src/config/env.spec.ts` |
 | Registro, cliques simultâneos, limite, limpeza e permissões | `backend/test/`, com banco de verdade |
 | Página de aparelhos, `/privacidade` e acessibilidade | `frontend/e2e/` |

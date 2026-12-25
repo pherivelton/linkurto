@@ -91,7 +91,7 @@ jobs:
         working-directory: frontend
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      PRIVACY_EMAIL: privacidade@exemplo.com # sem ela, o build falha
+      PRIVACY_EMAIL: privacidade@example.com # sem ela, o build falha
     steps:
       - uses: actions/checkout@v7
         with:
@@ -144,7 +144,7 @@ jobs:
         working-directory: frontend
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      PRIVACY_EMAIL: privacidade@exemplo.com # sem ela, o build falha
+      PRIVACY_EMAIL: privacidade@example.com # sem ela, o build falha
     steps:
       - uses: actions/checkout@v7
         with:

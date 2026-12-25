@@ -61,7 +61,7 @@ test("das estatísticas, abre os aparelhos, e o mesmo navegador é um só", asyn
   await expect(main).toContainText(`${API}/${code}`);
   await expect(main).toContainText("1 aparelho nos últimos 30 dias");
   await expect(
-    main.getByRole("heading", { level: 2, name: "Computador" }),
+    main.getByRole("heading", { level: 2, name: /^Computador · Chrome \d+$/ }),
   ).toBeVisible();
   await expect(detail(page, "Cliques")).toHaveText("2");
   await expect(detail(page, "IP")).toHaveText(/^(127\.0\.0\.1|::1)$/);
@@ -145,7 +145,7 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
     ).toHaveAttribute("href", "https://db-ip.com");
     await expect(main.getByRole("heading", { level: 2 })).toHaveText([
       "Celular · Samsung SM-S918B",
-      "Dispositivo desconhecido",
+      "W".repeat(50),
     ]);
     const [first, second] = await page.getByRole("listitem").all();
     for (const text of [
@@ -154,7 +154,7 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
       "Chrome 138",
       "Recife",
       "Pernambuco",
-      "-8.05, -34.90",
+      "8,05° S, 34,90° O",
       "1.234",
     ]) {
       await expect(first.getByText(text, { exact: true })).toBeVisible();

@@ -59,9 +59,13 @@ export class RedirectController {
     @Headers('referer') referer?: string,
     @Headers('cookie') cookies?: string,
     @Headers('user-agent') userAgent?: string,
+    @Headers('sec-fetch-dest') destination = 'document',
   ): Promise<HttpRedirectResponse> {
     // Antes da contagem, para um código inventado não ocupar memória.
     const url = await this.links.getUrl(code);
+    // O link em uma imagem ou em outro pedaço de uma página: ninguém clicou, e
+    // registrar daria ao dono do link os dados de quem só viu a página.
+    if (destination !== 'document') return { url, statusCode: 302 };
     const address = clientAddress(ip);
     // Acima do limite, o link abre do mesmo jeito, mas não conta nem registra.
     if (!(await this.isOverLimit(address, code))) {

@@ -32,8 +32,8 @@ export default function PrivacyPage() {
         </ul>
         <p>
           Um cookie com um código aleatório, chamado <code>__Host-device</code>,
-          permite reconhecer o mesmo aparelho na próxima vez. Ele não contém
-          nenhum dado seu.
+          fica guardado junto desses dados. Ele permite reconhecer o mesmo
+          aparelho quando ele abre de novo este ou outro link do linkurto.
         </p>
       </section>
       <section>

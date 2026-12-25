@@ -1,13 +1,16 @@
 import { PasswordHasher } from '@nestjs/authentication';
+import { GoneException, Logger, NotFoundException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource, type Repository } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { Link } from '../src/links/link.entity.js';
+import { LinksService } from '../src/links/links.service.js';
 
 describe('Links (e2e)', () => {
   let app: NestExpressApplication;
@@ -437,6 +440,7 @@ describe('Links (e2e)', () => {
       it('o link abre mesmo se nem o motivo puder ser guardado', async () => {
         const { code } = await createLink('https://nestjs.com');
         const db = app.get(DataSource);
+        const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
 
         await whileFailing(async () => {
           await db.query('ALTER TABLE click_failures RENAME TO fora');
@@ -448,10 +452,46 @@ describe('Links (e2e)', () => {
         });
 
         expect(await savedClicks()).toEqual([]);
+        const messages = log.mock.calls.map(([message]) => String(message));
+        log.mockRestore();
+        expect(messages).toContainEqual(expect.stringContaining('23514'));
       });
 
-      it('link excluído ou expirado não conta como falha', async () => {
-        await open('naoexiste').expect(404);
+      it('o link abre mesmo se outra operação prender a gravação', async () => {
+        const { id, code } = await createLink('https://nestjs.com');
+        const other = app.get(DataSource).createQueryRunner();
+        await other.startTransaction();
+        await other.query('SELECT id FROM links WHERE id = $1 FOR UPDATE', [
+          id,
+        ]);
+        try {
+          await open(code).expect(302);
+        } finally {
+          await other.rollbackTransaction();
+          await other.release();
+        }
+
+        expect(await savedClicks()).toEqual([]);
+        expect(await savedFailures()).toEqual([
+          expect.objectContaining({ linkCode: code, errorCode: '55P03' }),
+        ]);
+      });
+
+      it('um link que expira ou some na hora do clique não é uma falha', async () => {
+        const { id, code } = await createLink('https://nestjs.com');
+        await app
+          .get<Repository<Link>>(getRepositoryToken(Link))
+          .update(id, { expiresAt: new Date(Date.now() - 1000) });
+        // Direto no serviço: a rota já recusaria antes de registrar.
+        const click = (linkCode: string) =>
+          app.get(LinksService).registerClick(linkCode, null, {
+            deviceId: randomUUID(),
+            ip: null,
+            userAgent: undefined,
+          });
+
+        await expect(click(code)).rejects.toThrow(GoneException);
+        await expect(click('naoexiste')).rejects.toThrow(NotFoundException);
 
         expect(await savedFailures()).toEqual([]);
       });

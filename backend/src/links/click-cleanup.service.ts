@@ -14,7 +14,8 @@ const ONE_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Apaga os cliques e as falhas com mais de 30 dias, o maior período das
- * estatísticas, e os aparelhos sem acesso nesse tempo. O total de cada link fica em links.clicks e não muda.
+ * estatísticas, e os aparelhos sem acesso nesse tempo. O total de cada link
+ * fica em links.clicks e não muda.
  */
 @Injectable()
 export class ClickCleanupService

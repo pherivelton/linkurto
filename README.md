@@ -24,7 +24,7 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
    npm run start:dev
    ```
 
-3. Em outro terminal, inicie o frontend em http://localhost:3000:
+3. Em outro terminal, inicie o frontend em http://localhost:3000. Em `frontend/.env.local`, preencha `PRIVACY_EMAIL` com um e-mail:
 
    ```bash
    cd frontend
@@ -80,7 +80,7 @@ Um `POST` ou `DELETE` que o navegador faz a partir de outro site responde 403.
 
 - **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso responde 409.
 - **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista, e o código só fica livre quando o link é excluído. Sem ela, o link não expira.
-- **Cliques:** de cada um ficam só a data e o domínio do site anterior. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link e 300 no total; os outros abrem o link sem contar. Depois de 30 dias, a data e a origem são apagadas, e só o total do link fica.
+- **Cliques:** de cada um ficam só a data e o domínio do site anterior. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link e 300 no total; os outros abrem o link sem contar. Depois de 30 dias, a data e a origem são apagadas, e só o total do link fica. Um link usado como imagem em outra página também abre sem contar.
 - **Aparelhos:** cada um tem uma linha por link, atualizada a cada clique, com IP, sistema, navegador e local aproximado do último acesso. Um cookie com um código aleatório o reconhece, então outro navegador ou uma aba anônima contam como outro aparelho. Depois de 30 dias sem acesso, a linha é apagada.
 
 No `GET /:code`, o 404 e o 410 são uma página simples para quem abre o link no navegador e JSON para os demais.
@@ -138,7 +138,7 @@ docker compose exec db psql -U encurtador -c "SELECT * FROM click_failures ORDER
 | `53100` | o disco do banco encheu | liberar espaço |
 | `53300` | o banco chegou ao limite de conexões | ver o que está usando tantas, ou aumentar `max_connections` |
 | `42P01`, `42703` | falta uma tabela ou coluna | conferir se as migrations rodaram |
-| `40P01`, `57014` | uma operação travou outra ou demorou demais | ver o que rodava no banco naquela hora |
+| `55P03`, `40P01` | outra operação prendeu a gravação por mais de 2 segundos, ou as duas se travaram | ver o que rodava no banco naquela hora |
 | outro ou vazio | veja a coluna `message` | procurar o código na [lista do PostgreSQL](https://www.postgresql.org/docs/18/errcodes-appendix.html) |
 
 Com o disco cheio ou o banco fora do ar, nem a falha pode ser gravada: o motivo sai só no log do backend.

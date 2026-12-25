@@ -50,10 +50,11 @@ function Detail({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function deviceName({ deviceType, deviceModel }: Device): string {
+/** Sem o modelo, o navegador ajuda a distinguir um aparelho do outro. */
+function deviceName({ deviceType, deviceModel, browser }: Device): string {
   const type = TYPES[deviceType ?? ""];
   return (
-    [type, deviceModel].filter(Boolean).join(" · ") ||
+    [type, deviceModel ?? browser].filter(Boolean).join(" · ") ||
     "Dispositivo desconhecido"
   );
 }
@@ -61,5 +62,12 @@ function deviceName({ deviceType, deviceModel }: Device): string {
 /** Duas casas são cerca de 1 km, mais do que a estimativa consegue acertar. */
 function position({ latitude, longitude }: Device): string | null {
   if (latitude === null || longitude === null) return null;
-  return `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+  return [
+    `${degrees(latitude)} ${latitude < 0 ? "S" : "N"}`,
+    `${degrees(longitude)} ${longitude < 0 ? "O" : "L"}`,
+  ].join(", ");
+}
+
+function degrees(value: number): string {
+  return `${Math.abs(value).toFixed(2).replace(".", ",")}°`;
 }

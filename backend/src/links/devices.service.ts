@@ -69,7 +69,7 @@ export class DevicesService {
        ON CONFLICT ("linkId", "deviceId") DO UPDATE SET
          ${COLUMNS.map((column) => `${column} = EXCLUDED.${column}`).join()},
          clicks = link_devices.clicks + 1,
-         "lastSeenAt" = now()`,
+         "lastSeenAt" = GREATEST(link_devices."lastSeenAt", now())`,
       [linkId, device.deviceId, ...DETAILS.map((name) => device[name])],
     );
   }

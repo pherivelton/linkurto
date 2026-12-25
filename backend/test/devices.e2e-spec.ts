@@ -214,6 +214,41 @@ describe('Aparelhos (e2e)', () => {
       expect(await savedDevices()).toEqual([]);
     });
 
+    it.each(['image', 'iframe', 'empty'])(
+      'um link embutido em outra página abre sem registrar: %s',
+      async (destination) => {
+        const response = await open()
+          .set('Sec-Fetch-Dest', destination)
+          .expect(302);
+
+        expect(response.get('Set-Cookie')).toBeUndefined();
+        expect(await savedDevices()).toEqual([]);
+        expect(await query('SELECT clicks FROM links')).toEqual([
+          { clicks: 0 },
+        ]);
+      },
+    );
+
+    it('aberto em um navegador, registra', async () => {
+      await open().set('Sec-Fetch-Dest', 'document').expect(302);
+
+      expect(await savedDevices()).toHaveLength(1);
+    });
+
+    it('o último acesso nunca volta no tempo', async () => {
+      await open(link.code, DEVICE).expect(302);
+      await query(
+        `UPDATE link_devices SET "lastSeenAt" = now() + interval '1 hour'`,
+      );
+      const [before] = await savedDevices();
+
+      await open(link.code, DEVICE).expect(302);
+
+      expect(await savedDevices()).toEqual([
+        expect.objectContaining({ clicks: 2, lastSeenAt: before.lastSeenAt }),
+      ]);
+    });
+
     it('acima do limite por minuto, não registra nem grava o cookie', async () => {
       await Promise.all(
         Array.from({ length: 60 }, () => open(link.code, DEVICE).expect(302)),

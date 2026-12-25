@@ -78,6 +78,7 @@ async function Devices({ params }: Pick<DevicesPageProps, "params">) {
               estar errados, principalmente no celular ou com VPN. Fonte:{" "}
               <a
                 href="https://db-ip.com"
+                lang="en"
                 target="_blank"
                 rel="noreferrer"
                 className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"

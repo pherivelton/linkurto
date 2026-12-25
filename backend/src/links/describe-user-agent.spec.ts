@@ -46,6 +46,11 @@ describe('describeUserAgent', () => {
       'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
       ['desktop', null, 'Linux', 'Firefox 140'],
     ],
+    // Um app que busca o link sem abrir um navegador não diz o tipo.
+    [
+      'Dalvik/2.1.0 (Linux; U; Android 14; Foo Build/X)',
+      [null, 'Generic Foo', 'Android 14', null],
+    ],
   ])('%s', (userAgent, expected) => {
     expect(Object.values(describeUserAgent(userAgent))).toEqual(expected);
   });

@@ -99,6 +99,8 @@ export class LinksService {
   ): Promise<boolean> {
     const device = this.devices.describe(visitor);
     return this.links.manager.transaction(async (manager) => {
+      // Outra operação pode prender o link: melhor perder o clique do que não abrir.
+      await manager.query(`SET LOCAL lock_timeout = '2s'`);
       const { raw } = await manager
         .createQueryBuilder()
         .update(Link)
