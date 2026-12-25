@@ -9,6 +9,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import type { LinkDevices } from '../src/links/devices.service.js';
 import type { LinkDevice } from '../src/links/link-device.entity.js';
 import type { Link } from '../src/links/link.entity.js';
 import { cityFile } from './city-file.js';
@@ -268,6 +269,101 @@ describe('Aparelhos (e2e)', () => {
       await other.close();
 
       expect(DEVICE).toContain((await savedDevices())[0].deviceId);
+    });
+  });
+
+  describe('GET /links/:id/devices', () => {
+    it('sem aparelhos, devolve a lista vazia e os dados do link', async () => {
+      const { body } = await ana.get(`/links/${link.id}/devices`).expect(200);
+
+      expect(body).toEqual({
+        code: link.code,
+        url: 'https://nestjs.com',
+        total: 0,
+        deviceCount: 0,
+        devices: [],
+      });
+    });
+
+    it('devolve os dados de cada aparelho, sem o código do cookie', async () => {
+      await open(link.code, DEVICE, '198.51.100.7').expect(302);
+      await open(link.code, DEVICE, '198.51.100.7').expect(302);
+
+      const { body } = await ana.get(`/links/${link.id}/devices`).expect(200);
+
+      expect(body).toEqual({
+        code: link.code,
+        url: 'https://nestjs.com',
+        total: 2,
+        deviceCount: 1,
+        devices: [
+          {
+            id: expect.any(Number),
+            ip: '198.51.100.7',
+            deviceType: 'desktop',
+            deviceModel: null,
+            os: 'Linux',
+            browser: 'Firefox 140',
+            city: 'Recife',
+            state: 'Pernambuco',
+            latitude: -8.05,
+            longitude: -34.9,
+            clicks: 2,
+            firstSeenAt: expect.any(String),
+            lastSeenAt: expect.any(String),
+          },
+        ],
+      });
+    });
+
+    it('conta todos, mas devolve só os 100 vistos por último', async () => {
+      await query(
+        `INSERT INTO link_devices ("linkId", "deviceId", clicks, "lastSeenAt")
+         SELECT $1, gen_random_uuid(), n, now() - n * interval '1 minute'
+         FROM generate_series(1, 101) AS n ORDER BY random()`,
+        [link.id],
+      );
+
+      const { body } = await ana.get(`/links/${link.id}/devices`).expect(200);
+
+      const { deviceCount, devices } = body as LinkDevices;
+      expect(deviceCount).toBe(101);
+      expect(devices.map(({ clicks }) => clicks)).toEqual(
+        Array.from({ length: 100 }, (_, index) => index + 1),
+      );
+    });
+
+    it('não mistura os aparelhos de outro link', async () => {
+      const other = await createLink('https://nextjs.org');
+      await open(other.code, DEVICE).expect(302);
+
+      const { body } = await ana.get(`/links/${link.id}/devices`).expect(200);
+
+      expect(body).toMatchObject({ deviceCount: 0, devices: [] });
+    });
+
+    it.each(['abc', '0', '1.5', '2147483648'])(
+      'recusa com 400 o id %s',
+      async (id) => {
+        await ana.get(`/links/${id}/devices`).expect(400);
+      },
+    );
+
+    it('o link de outra pessoa dá o mesmo 404 de um que não existe', async () => {
+      await open(link.code, DEVICE).expect(302);
+      const ze = await signUp('ze@exemplo.com');
+
+      const other = await ze.get(`/links/${link.id}/devices`).expect(404);
+      const missing = await ze.get('/links/2147483647/devices').expect(404);
+
+      expect(other.body).toEqual(missing.body);
+    });
+
+    it('sem login responde 401', async () => {
+      await request(app.getHttpServer())
+        .get(`/links/${link.id}/devices`)
+        .set('Cookie', DEVICE)
+        .expect(401);
     });
   });
 });
