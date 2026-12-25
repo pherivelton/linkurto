@@ -23,7 +23,7 @@ describe('LinksService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         LinksService,
-        DevicesService,
+        { provide: DevicesService, useValue: {} },
         { provide: getRepositoryToken(Link), useValue: repository },
       ],
     }).compile();

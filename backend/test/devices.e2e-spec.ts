@@ -2,12 +2,16 @@ import { PasswordHasher } from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import type { LinkDevice } from '../src/links/link-device.entity.js';
 import type { Link } from '../src/links/link.entity.js';
+import { cityFile } from './city-file.js';
 
 describe('Aparelhos (e2e)', () => {
   const DEVICE = '__Host-device=0b8f5d0e-6a3c-4f0b-9a51-3f1f6f0c9d11';
@@ -15,6 +19,7 @@ describe('Aparelhos (e2e)', () => {
   let ana: ReturnType<typeof request.agent>;
   let link: Link;
   let userAgent: string;
+  let folder: string;
 
   const startApp = async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -30,6 +35,17 @@ describe('Aparelhos (e2e)', () => {
   };
 
   beforeAll(async () => {
+    folder = await mkdtemp(join(tmpdir(), 'cidades-'));
+    const path = join(folder, 'cidades.mmdb');
+    await writeFile(
+      path,
+      cityFile('198.51.100.0/24', {
+        city: { names: { en: 'Recife' } },
+        subdivisions: [{ names: { en: 'Pernambuco' } }],
+        location: { latitude: -8.05, longitude: -34.9 },
+      }),
+    );
+    vi.stubEnv('GEOIP_DB', path);
     app = await startApp();
   });
 
@@ -45,6 +61,8 @@ describe('Aparelhos (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    vi.unstubAllEnvs();
+    await rm(folder, { recursive: true });
   });
 
   const query = <T = unknown>(sql: string, values?: unknown[]): Promise<T[]> =>
@@ -91,6 +109,10 @@ describe('Aparelhos (e2e)', () => {
           deviceModel: null,
           os: 'Linux',
           browser: 'Firefox 140',
+          city: null,
+          state: null,
+          latitude: null,
+          longitude: null,
           clicks: 1,
         }),
       ]);
@@ -115,6 +137,10 @@ describe('Aparelhos (e2e)', () => {
         deviceModel: 'Samsung SM-S918B',
         os: 'Android 14',
         browser: 'Firefox 141',
+        city: 'Recife',
+        state: 'Pernambuco',
+        latitude: -8.05,
+        longitude: -34.9,
         clicks: 2,
         firstSeenAt: first.firstSeenAt,
       });

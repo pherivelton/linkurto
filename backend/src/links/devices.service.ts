@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { describeUserAgent } from './describe-user-agent.js';
 import type { LinkDevice } from './link-device.entity.js';
+import { LocationService } from './location.service.js';
 
 /** O que chega com o clique. */
 export type Visitor = Pick<LinkDevice, 'deviceId' | 'ip'> & {
@@ -15,6 +16,10 @@ const DETAILS = [
   'deviceModel',
   'os',
   'browser',
+  'city',
+  'state',
+  'latitude',
+  'longitude',
 ] as const satisfies (keyof LinkDevice)[];
 const COLUMNS = DETAILS.map((name) => `"${name}"`);
 
@@ -22,9 +27,15 @@ type Device = Pick<LinkDevice, 'deviceId' | (typeof DETAILS)[number]>;
 
 @Injectable()
 export class DevicesService {
+  constructor(private readonly locations: LocationService) {}
+
   /** O que dá para saber do aparelho a partir do clique. */
   describe({ userAgent, ...visitor }: Visitor): Device {
-    return { ...visitor, ...describeUserAgent(userAgent) };
+    return {
+      ...visitor,
+      ...describeUserAgent(userAgent),
+      ...this.locations.find(visitor.ip),
+    };
   }
 
   /**

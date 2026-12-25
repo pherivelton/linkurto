@@ -66,11 +66,11 @@ Depende de: PR 1. Arquivos: `backend/src/links/link-device.entity.ts`, migration
 
 Depende de: 5. Arquivos: função e teste em `backend/src/links/`, `links.service.ts`, `backend/package.json`, `.github/dependabot.yml`.
 
-### [ ] 7. Cidade, estado e local aproximado (M)
+### [x] 7. Cidade, estado e local aproximado (M)
 
-- [ ] Com `GEOIP_DB`, um IP público grava cidade, estado, latitude e longitude.
-- [ ] Sem o arquivo, com ele corrompido ou com IP de rede local, só o local fica vazio.
-- [ ] O tempo do redirecionamento, medido antes e depois, fica anotado no PR.
+- [x] Com `GEOIP_DB`, um IP público grava cidade, estado, latitude e longitude.
+- [x] Sem o arquivo, com ele corrompido ou com IP de rede local, só o local fica vazio.
+- [x] O tempo do redirecionamento, medido antes e depois, fica anotado no PR.
 
 Depende de: 1 e 5. Arquivos: serviço e teste em `backend/src/links/`, `links.service.ts`, `backend/src/config/env.ts`, `backend/package.json`, `backend/.env.example`.
 

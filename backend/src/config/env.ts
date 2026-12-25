@@ -31,6 +31,8 @@ export const envSchema = z.object({
     .default('loopback')
     .transform((list) => list.split(',').map((proxy) => proxy.trim()))
     .pipe(z.array(proxySchema)),
+  // O arquivo de cidades. Sem ele, o local dos aparelhos fica vazio.
+  GEOIP_DB: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
