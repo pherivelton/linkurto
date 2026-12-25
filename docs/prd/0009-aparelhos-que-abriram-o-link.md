@@ -1,0 +1,146 @@
+# 0009 - Aparelhos que abriram o link
+
+**Status:** Aprovado
+
+## Problema
+
+As estatísticas mostram quando o link foi aberto e de que site a pessoa veio, mas não de que aparelho nem de que lugar. Também não dá para saber se 50 cliques são de 50 aparelhos ou de um só.
+
+## Objetivo
+
+A pessoa dona do link vê, em uma página própria, os aparelhos que o abriram, com IP, sistema, navegador e local aproximado. Cada aparelho ocupa uma linha só, atualizada a cada clique. A funcionalidade já nasce pronta para a internet.
+
+## O que dá para saber de quem clica
+
+| Pedido | Dá? | Como |
+| --- | --- | --- |
+| IP | Sim | vem na conexão |
+| MAC | **Não** | ele não sai da rede local da pessoa, e o navegador não o informa a nenhum site. No lugar, um cookie com um código aleatório reconhece o aparelho |
+| Dispositivo | Em parte | o tipo (celular, tablet ou computador) e, às vezes, o modelo. O Chrome no Android não informa mais o modelo |
+| Sistema operacional | Sim | sem distinguir o Windows 10 do 11, que se apresentam iguais |
+| Navegador | Sim | nome e versão principal |
+| Cidade e estado | Aproximados | estimados pelo IP. No celular e em VPN, erram com frequência |
+| Geolocalização | Aproximada | latitude e longitude estimadas pelo IP, e não a posição da pessoa |
+
+## Requisitos
+
+Registro:
+
+- [ ] O primeiro `GET /:code` de um aparelho cria uma linha para ele naquele link e grava o cookie. Os próximos só atualizam essa linha: somam 1 aos cliques e trocam a data do último acesso, o IP, o sistema, o navegador e o local.
+- [ ] O mesmo aparelho em dois links tem uma linha em cada um.
+- [ ] Trinta acessos simultâneos com o mesmo cookie geram uma linha só, com 30 cliques.
+- [ ] O total do link, o clique e o aparelho são gravados juntos: ou os três, ou nenhum.
+- [ ] Um cookie ausente ou com valor inválido vira um código novo, sem erro.
+- [ ] O que não der para descobrir fica vazio e aparece como "Desconhecido". Isso nunca impede o redirecionamento.
+- [ ] Sem o arquivo de cidades, com ele corrompido ou com um IP de rede local, só o local fica vazio.
+- [ ] `HEAD`, link inexistente e link expirado não registram nada nem gravam o cookie.
+- [ ] Excluir o link apaga os aparelhos dele.
+
+Consulta:
+
+- [ ] `GET /links/:id/devices` devolve quantos aparelhos o link tem e os 100 vistos por último, do mais recente para o mais antigo.
+- [ ] O código do cookie nunca aparece na resposta.
+- [ ] Sem login responde 401, `id` inválido responde 400, e o link de outra pessoa responde 404.
+
+Tela:
+
+- [ ] A página de estatísticas leva a `/links/[id]/aparelhos`, que mostra de cada aparelho: IP, dispositivo, sistema, navegador, cidade, estado, localização aproximada, cliques e primeiro e último acesso.
+- [ ] A página diz que o local é estimado pelo IP e dá o crédito à DB-IP, com link, como a licença pede.
+- [ ] Sem aparelhos, ela mostra uma mensagem. Se o link já tinha cliques, explica que eles são de antes deste registro.
+- [ ] Ela funciona em 360 px de largura, só com o teclado e com leitor de tela.
+
+Preparo para a internet:
+
+- [ ] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
+- [ ] Do mesmo IP, só os 60 primeiros acessos por minuto a um link são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
+- [ ] Aparelhos sem acesso há mais de 30 dias, e cliques com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
+- [ ] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
+- [ ] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
+
+## Fora do escopo
+
+- Posição exata pelo GPS.
+- Mapa do Google com o local de cada aparelho: fica para a V3. O Maps Embed é gratuito, mas exige uma chave do Google Cloud e envia a localização aproximada ao Google.
+- País, provedor de internet, filtros e exportação.
+- Identificar robôs. Quem mostra a prévia do link, como o WhatsApp, conta como um aparelho.
+- Pedir ao navegador o modelo do Android e a versão do Windows. O Chrome só os envia depois da primeira resposta, então faltariam justamente no primeiro clique.
+- As outras pendências do [PRD 0007](0007-protecao-do-login.md#antes-de-publicar-na-internet), como HTTPS, excluir a conta, trocar a senha, senha do banco e links maliciosos. **Este PRD não basta para publicar:** elas precisam de um PRD próprio antes.
+
+## Banco de dados
+
+Uma migration cria a tabela `link_devices`. Ela não mexe em `links` nem em `clicks`.
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | `integer` | chave |
+| `linkId` | `integer` | link; ao excluí-lo, a linha some junto |
+| `deviceId` | `uuid` | o código do cookie; único junto com `linkId` |
+| `ip` | `inet` | o do último acesso |
+| `deviceType`, `deviceModel`, `os`, `browser` | `varchar`, podem ficar vazios | cortados no tamanho da coluna |
+| `city`, `state` | `varchar`, podem ficar vazios | |
+| `latitude`, `longitude` | `real`, podem ficar vazios | |
+| `clicks` | `integer` | começa em 1 |
+| `firstSeenAt`, `lastSeenAt` | `timestamptz` | |
+
+A gravação é um `INSERT ... ON CONFLICT ("linkId", "deviceId") DO UPDATE`: é o banco, e não o código, que garante uma linha por aparelho.
+
+## Decisões
+
+| Decisão | Motivo |
+| --- | --- |
+| Reconhecer o aparelho por um cookie, no lugar do MAC | é o que um site consegue fazer. IP e navegador juntos misturariam pessoas da mesma rede |
+| Cookie `__Host-device`, com código aleatório, `HttpOnly`, `Secure`, `SameSite=Lax` e 30 dias, renovados a cada clique | não contém dado nenhum, nenhum script o lê, e ele dura o mesmo que a linha do aparelho |
+| Tabela nova, e `clicks` continua com uma linha por clique | o gráfico por dia e as origens precisam de cada clique; com update em `clicks`, esse histórico se perderia |
+| Guardar os dados do aparelho uma vez só, e não em cada clique | é a economia pedida: `clicks` continua com linhas pequenas |
+| Guardar aparelhos e cliques por 30 dias | é o suficiente para o uso, e menos dados pessoais guardados é menos risco. É também o que impede o banco de crescer para sempre, já que o update sozinho não reduz `clicks` |
+| Tirar o período de 90 dias das estatísticas | com os cliques apagados depois de 30 dias, ele mostraria 60 dias zerados, como se ninguém tivesse clicado |
+| Posição aproximada pelo IP, e não a exata | a exata exigiria uma página pedindo permissão antes de abrir o link, e muita gente desistiria |
+| O e-mail de contato fica em uma variável, e não no código | o repositório é público, e o e-mail vai mudar antes da publicação |
+| Descobrir a cidade em um arquivo local, o DB-IP City Lite | o IP não vai para outra empresa, e o redirecionamento não espera outro site. É gratuito, sem cadastro, com atualização mensal e licença CC BY 4.0. O GeoLite2, da MaxMind, exige conta e chave |
+| O arquivo fica fora do git, no caminho da variável `GEOIP_DB` | é grande e muda todo mês. O README explica como baixar |
+| Passar do limite não responde 429 | o link precisa abrir sempre, e uma empresa inteira pode usar o mesmo IP |
+| Limpeza com um temporizador do próprio Node | é um único comando por dia e não justifica o `@nestjs/schedule` |
+
+Este PRD muda três decisões do [PRD 0006](0006-estatisticas-de-cliques.md): não guardar IP nem navegador, não apagar cliques antigos e oferecer o período de 90 dias. Muda também a do [PRD 0002](0002-redirecionamento-e-cliques.md) de não identificar cliques repetidos.
+
+### Dependências novas
+
+Aprovar este PRD aprova as duas, no backend:
+
+| Pacote | Para quê | Por que não fazer à mão |
+| --- | --- | --- |
+| `ua-parser-js`, **só a versão 1** (MIT) | descobrir dispositivo, sistema e navegador | são centenas de formatos, que mudam sempre. A versão 2 tem licença AGPL, que pode obrigar a abrir o código do sistema; o Dependabot será configurado para não subir para ela |
+| `maxmind` (MIT) | ler o arquivo de cidades | o formato é binário |
+
+## Ameaças
+
+Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:code`, aberto a qualquer pessoa. O que há de valor são os dados pessoais de quem clica.
+
+| Ameaça | Resposta |
+| --- | --- |
+| Ver os aparelhos do link de outra pessoa | a consulta filtra pela pessoa dona, e o 404 é igual ao de um link que não existe |
+| Falsificar o IP com um `X-Forwarded-For` inventado | a API só lê esse cabeçalho dos servidores em `TRUST_PROXY` |
+| Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP e link, e limpeza de 30 dias |
+| Descobrir o código de outro aparelho e somar cliques nele | o código é aleatório, não aparece em nenhuma resposta e só serve para contar |
+| Texto malicioso no nome do navegador | é cortado antes da leitura, vai separado do comando SQL, e a tela o mostra só como texto |
+| Texto gigante feito para travar a leitura do navegador | só os primeiros 500 caracteres são lidos |
+| Usar o cookie para entrar na conta de alguém | ele não tem relação com o login, e a API o ignora nas outras rotas |
+| Vazar os dados do banco | só fica o necessário para a tela, por até 30 dias. IPs não vão para os logs |
+| Criar um link só para descobrir o IP e a cidade de alguém | **risco que permanece**, porque é o que a funcionalidade faz. A página `/privacidade` avisa, mas quem clica não a vê antes |
+
+## Limites conhecidos
+
+- Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
+- Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
+- Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados.
+- O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só.
+- IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
+
+## Testes
+
+| O quê | Onde |
+| --- | --- |
+| Leitura do navegador e do local, com valores ausentes, estranhos e gigantes | `backend/src/links/*.spec.ts` |
+| `TRUST_PROXY` e `GEOIP_DB` | `backend/src/config/env.spec.ts` |
+| Registro, cliques simultâneos, limite, limpeza e permissões | `backend/test/`, com banco de verdade |
+| Página de aparelhos, `/privacidade` e acessibilidade | `frontend/e2e/` |

@@ -1,85 +1,63 @@
-# Plano: ciclo 2 do linkurto
+# Plano: ciclo 3 do linkurto
 
 **Status:** aprovado
 
-PRDs de origem: [0003 - Tela](../docs/prd/0003-tela-de-links.md), [0004 - Login](../docs/prd/0004-login.md), [0005 - Código próprio e validade](../docs/prd/0005-codigo-proprio-e-validade.md) e [0006 - Estatísticas](../docs/prd/0006-estatisticas-de-cliques.md). As tarefas estão em [todo.md](todo.md).
+PRD de origem: [0009 - Aparelhos que abriram o link](../docs/prd/0009-aparelhos-que-abriram-o-link.md). As tarefas estão em [todo.md](todo.md).
 
 ## Visão geral
 
-São 21 tarefas em 4 PRs, um por PRD. Cada PR é entregue e revisado antes de o próximo começar. Cada tarefa vira um commit e deixa o sistema funcionando.
+São 10 tarefas em 2 PRs, feitas em ordem. Cada tarefa vira um commit e deixa o sistema funcionando.
 
-| PR | Branch | Tarefas | Depende de |
+| PR | Branch | Tarefas | O que entrega |
 | --- | --- | --- | --- |
-| Tela | `feat/tela-de-links` | 1 a 7 | nada |
-| Login | `feat/login` | 8 a 13 | Tela |
-| Código próprio e validade | `feat/codigo-e-validade` | 14 a 17 | Tela e Login |
-| Estatísticas | `feat/estatisticas` | 18 a 21 | Tela, Login e link expirado |
+| Preparo | `feat/preparo-aparelhos` | 1 a 4 | IP confiável, limite de registros e limpeza de 30 dias |
+| Aparelhos | `feat/aparelhos-por-link` | 5 a 10 | o registro, a página de aparelhos e a de privacidade |
 
-As tarefas são feitas em ordem. Quase todas mexem no mesmo serviço (`links.service.ts`) ou na mesma lista, então dividir em paralelo traria mais conflito do que ganho.
+O registro do IP e a página `/privacidade` ficam no mesmo PR, para a `main` nunca guardar esses dados sem o aviso.
 
 ## Decisões técnicas
 
-**Tela**
-- As páginas buscam os dados em componentes do servidor. Criar e excluir usam Server Actions (funções do servidor chamadas pelo formulário).
-- O projeto usa `cacheComponents`. Toda leitura da API fica dentro de `<Suspense>`, senão o build falha.
-- Todas as chamadas à API ficam em `frontend/src/lib/api.ts`. É ali que o login vai repassar o cookie.
-- O Playwright sobe backend e frontend em portas próprias (3101 e 3100) e usa o banco `encurtador_test`. Ele recusa um banco que não termine em `_test`, como os testes e2e do backend já fazem.
-
-**Login**
-- `@nestjs/authentication` com sessão em cookie, guardada em uma tabela do PostgreSQL. O pacote traz testes prontos para esse armazenamento (`authenticationStoreContract`), e vamos usá-los.
-- O padrão do pacote encerra a sessão após 1 dia sem uso. O PRD pede 7 dias, então a configuração usa `idleTtl: 0`.
-- O navegador só fala com o Next.js. O servidor do Next.js envia o cookie de sessão à API e devolve ao navegador o cookie que ela criar. Nenhum outro cookie é repassado.
-- `/links` só exige login na tarefa 12, quando a tela já sabe entrar. Antes disso, a tela pararia de funcionar no meio do PR.
-
-**Código próprio e validade**
-- A coluna `code` cresce de 16 para 30 caracteres. O padrão que filtra códigos no redirecionamento passa a aceitar hífen.
-- A validade entra na condição do mesmo `UPDATE` que soma o clique. Só quando nada é atualizado o serviço consulta o motivo: 404 ou 410.
-
-**Estatísticas**
-- O total e o registro do clique são gravados na mesma transação: ou os dois acontecem, ou nenhum.
-- O agrupamento por dia é feito pelo PostgreSQL, já no fuso de São Paulo.
+- **Limite:** usa a contagem do `@nestjs/throttler`, já instalado, com a chave IP + código. Acima dele, o `GET` faz o que o `HEAD` já faz: busca a URL e redireciona, sem gravar.
+- **Gravação:** o aparelho entra na transação de `registerClick`, que já soma o total e grava o clique.
+- **Leitura do navegador e do local:** acontece antes da transação e só na memória, para não segurar o banco. Uma falha vira campo vazio.
+- **Cookie:** lido do cabeçalho com uma expressão que só aceita um UUID, sem pacote novo.
+- **IP:** `::ffff:1.2.3.4` é guardado como `1.2.3.4`, para o mesmo endereço não aparecer de duas formas.
+- **Limpeza:** um serviço em `backend/src/links/`, com um temporizador do Node que não impede a API de encerrar.
+- **Testes da tela:** o Playwright simula celular e computador. Como lá todo clique vem do próprio computador, a cidade é testada no backend, e a tela testa o local "Desconhecido".
 
 ## Riscos
 
 | Risco | Impacto | O que fazer |
 | --- | --- | --- |
-| O pacote de login mudou desde a versão testada pela skill (0.1.6 para 1.1.0) | Alto | A tarefa 8 prova o fluxo completo em um teste descartável, antes de qualquer código definitivo |
-| O cookie se perde entre navegador, Next.js e API, ou a API recusa a origem | Alto | Também na tarefa 8. Se falhar, paramos e decidimos outra forma de repasse |
-| O cookie seguro pode não funcionar em `http://localhost` no Safari | Baixo | Usar Chrome, Edge ou Firefox no uso local. O README avisa |
-| Testes no navegador falham de vez em quando na CI | Médio | Esperar pelo que aparece na tela, nunca por tempo fixo. Um teste instável é corrigido, e não repetido |
-| Migration errada perde dados | Alto | Só adicionar tabelas e colunas ou aumentar tamanho. Testar em um banco com links já criados |
-| Uma rota nova fica escondida por `/:code` | Médio | Importar os módulos novos antes de `LinksModule`, como diz o `backend/AGENTS.md` |
+| O arquivo da DB-IP não trazer latitude e longitude, ou ocupar memória demais | Alto | A tarefa 1 confere antes de qualquer código. Se falhar, paramos e decidimos |
+| `TRUST_PROXY` errado gravar o IP do servidor da frente, ou aceitar um IP inventado | Alto | O padrão continua sendo só este computador, valores que confiam em todos são recusados, e os testes cobrem os dois casos |
+| A limpeza apagar o que não devia | Alto | Testes na borda dos 30 dias. O registro de cliques começou em 24/12/2026, então nada tem 30 dias ainda |
+| Ficar mais lento abrir um link | Médio | Medir antes e depois na tarefa 7 |
+| O Dependabot subir o `ua-parser-js` para a versão 2, com licença AGPL | Médio | Regra no `.github/dependabot.yml`, na tarefa 6 |
 
-## Resultado da prova do login (tarefa 8)
+## Resultado da prova do arquivo de cidades (tarefa 1)
 
-Feita em 24/12/2026 com `@nestjs/authentication` 1.1.0, em uma cópia descartável, com Chromium, Next.js e API de verdade. Funcionou, e o plano continua como está.
+Feita em 25/12/2026 com o DB-IP City Lite de dezembro e o `maxmind` 5, em uma pasta temporária. O arquivo serve, e o plano continua como está.
 
-| O que foi provado | Resultado |
+| O que foi conferido | Resultado |
 | --- | --- |
-| Entrar pelo Next.js | a sessão nasce na API, e o cookie chega ao navegador valendo 7 dias |
-| Página do Next.js lendo um dado protegido | funciona, também depois de recarregar |
-| Sair pelo Next.js | o cookie some do navegador, e a API responde 401 ao cookie antigo |
-| E-mail inexistente e senha errada | mesma resposta, em cerca de 0,5 s nos dois casos |
-| Cookie enviado por outro site | a API ignora |
-| JavaScript da página | não enxerga o cookie |
-
-O que as próximas tarefas precisam respeitar:
-
-- **Apagar o cookie:** `cookies().delete()` do Next.js não apaga o `__Host-sid`, porque não envia `Secure`. É preciso repassar o cookie vazio que a API devolve, com `maxAge: 0` e `secure: true`.
-- **Repasse:** ler o cookie da API com `getSetCookie()` e copiar só o `__Host-sid`.
-- **Rotas fechadas:** ao instalar o módulo, todas as rotas passam a exigir login. As de `/links` e `/:code` precisam de `@Public()` na tarefa 10.
-- **Produção:** com `NODE_ENV=production`, a API nem inicia se as sessões estiverem só na memória. A tarefa 9 resolve isso.
-- **Testes:** conferir a senha é lento de propósito. Os testes da API usam um `PasswordHasher` mais leve.
+| Campos | cidade, estado, latitude e longitude, em IPv4 e IPv6 |
+| Nomes | só em inglês; os do Brasil vêm com acento, como `São Paulo` |
+| Endereço deste computador ou de rede local | não devolve nada, sem erro |
+| Tamanho e memória | 60 MB para baixar, 125 MB no disco e cerca de 125 MB a mais de memória |
+| Tempo | 0,1 s para abrir, uma vez só, e 0,006 ms por busca |
+| Precisão | um IP do UOL, de São Paulo, saiu como Rio de Janeiro |
 
 ## Pontos de checagem
 
 Em cada um, o trabalho para até você revisar:
 
-1. **Depois da tarefa 3:** criar e listar links funciona no navegador, e o Playwright passa na CI.
-2. **Fim de cada PR** (tarefas 7, 13, 17 e 21): CI verde e PRD marcado como entregue. O merge é seu.
-3. **Depois da tarefa 8:** resultado da prova do login, antes de seguir.
+1. **Depois da tarefa 1**, só se o arquivo de cidades não servir.
+2. **Fim do PR 1** (tarefa 4): CI verde. O merge é seu.
+3. **Fim do PR 2** (tarefa 10): CI verde e PRD marcado como entregue. O merge é seu.
 
 ## O que depende de você
 
-- Incluir o job novo do Playwright na regra da `main`, no fim da tarefa 7.
-- Fazer o merge de cada PR.
+- Aprovar este plano.
+- Baixar o arquivo de cidades no seu computador quando quiser ver a cidade na tela. O README vai explicar.
+- Trocar o e-mail de `PRIVACY_EMAIL` antes de publicar, e resolver as outras pendências do [PRD 0007](../docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
