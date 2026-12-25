@@ -88,10 +88,10 @@ npx playwright install chromium  # só na primeira vez
 npm run test:e2e
 ```
 
-Antes de cada push, o git pode procurar senhas e chaves nos commits novos. Ligue uma vez, na raiz do projeto, e deixe o Docker aberto ao enviar:
+Antes de cada push, o git pode procurar senhas e chaves nos commits novos. Instale o hook na raiz do projeto, e de novo quando ele mudar, e deixe o Docker aberto ao enviar:
 
 ```bash
-git config core.hooksPath .githooks
+cp .githooks/pre-push .git/hooks/pre-push
 ```
 
 O que uma mudança precisa cumprir para entrar na `main` está no [CONSTRAINTS.md](CONSTRAINTS.md).

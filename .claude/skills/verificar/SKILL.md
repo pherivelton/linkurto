@@ -5,7 +5,7 @@ description: Roda as verificações do fim da tarefa (piso, formatação, lint, 
 
 # Verificar
 
-Rode na raiz do projeto, com o Bash e `timeout` de 600000. Se só uma pasta mudou, tire as linhas da outra. Se só documentos mudaram, basta o piso.
+Rode na raiz do projeto, com o Bash e `timeout` de 600000. Se só o frontend mudou, tire as linhas do backend. Se só o backend mudou, tire apenas o `lint-frontend`: o `test:e2e` também testa a API. Se só documentos mudaram, basta o piso.
 
 O banco precisa estar no ar: `docker compose up -d --wait`.
 
@@ -13,13 +13,14 @@ O banco precisa estar no ar: `docker compose up -d --wait`.
 
 ```bash
 logs=$(mktemp -d)
-check() { name=$1; shift; "$@" > "$logs/$name" 2>&1 && echo "ok     $name" || { echo "FALHOU $name"; cat "$logs/$name"; }; }
+check() { name=$1; shift; "$@" > "$logs/$name" 2>&1 && echo "ok     $name" || { echo "FALHOU $name"; cat "$logs/$name"; touch "$logs/falhou"; }; }
 check piso node scripts/floor-guard.mjs &
 check formatacao npm --prefix backend run format:check &
 check lint-backend npm --prefix backend run lint &
 check tipos npm --prefix backend run typecheck &
 check lint-frontend npm --prefix frontend run lint &
 wait
+[ ! -e "$logs/falhou" ] # sem isto, o bloco terminaria bem mesmo com uma falha
 ```
 
 ## 2. Com banco, um de cada vez

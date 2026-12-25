@@ -82,7 +82,7 @@ Só use a pedido da pessoa responsável pelo projeto:
 
 - A `main` só recebe código por PR, com a CI verde. Crie a branch a partir da `main` atualizada: `feat/`, `fix/`, `chore/` ou `docs/`.
 - Quem faz o merge é a pessoa responsável pelo projeto, nunca um agente.
-- O hook `.githooks/pre-push` procura segredos antes do push. Se ele barrar, tire o segredo do commit; um agente nunca usa `--no-verify`. A versão do gitleaks dele e a de `.github/workflows/ci.yml` mudam juntas.
+- O hook `.githooks/pre-push` procura segredos antes do push. Se ele barrar, tire o segredo do commit; um agente nunca usa `--no-verify`. A versão do gitleaks dele e a de `.github/workflows/ci.yml` mudam juntas. Cada clone usa uma cópia, em `.git/hooks/`: não ligue o `core.hooksPath`, que rodaria os hooks do PR de outra pessoa.
 - Um agente só faz commit, push ou abre PR depois do OK dessa pessoa. O OK para abrir um PR vale também para o commit e o push das correções dos passos 8 e 9 nesse mesmo PR.
 - Textos, comentários, commits e PRs em português; nomes no código em inglês.
 - PR de outra pessoa, ou do Dependabot, precisa da aprovação de quem está em `.github/CODEOWNERS`.
