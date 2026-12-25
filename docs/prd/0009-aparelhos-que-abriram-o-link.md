@@ -1,6 +1,6 @@
 # 0009 - Aparelhos que abriram o link
 
-**Status:** Aprovado
+**Status:** Entregue ([PR #27](https://github.com/pherivelton/linkurto/pull/27) e [PR #28](https://github.com/pherivelton/linkurto/pull/28))
 
 ## Problema
 
@@ -26,38 +26,38 @@ A pessoa dona do link vê, em uma página própria, os aparelhos que o abriram, 
 
 Registro:
 
-- [ ] O primeiro `GET /:code` de um aparelho cria uma linha para ele naquele link e grava o cookie. Os próximos só atualizam essa linha: somam 1 aos cliques e trocam a data do último acesso, o IP, o sistema, o navegador e o local.
-- [ ] O mesmo aparelho em dois links tem uma linha em cada um.
-- [ ] Trinta acessos simultâneos com o mesmo cookie geram uma linha só, com 30 cliques.
-- [ ] O total do link, o clique e o aparelho são gravados juntos: ou os três, ou nenhum.
-- [ ] Se gravar falhar, o link abre mesmo assim, e aquele clique não conta. O motivo fica na tabela `click_failures`: quando foi, o código do link, o código do erro e a mensagem.
-- [ ] Se nem a falha puder ser gravada, por exemplo com o disco cheio, o motivo sai no log da API, e o link abre do mesmo jeito.
-- [ ] Um cookie ausente ou com valor inválido vira um código novo, sem erro.
-- [ ] O que não der para descobrir fica vazio e aparece como "Desconhecido". Isso nunca impede o redirecionamento.
-- [ ] Sem o arquivo de cidades, com ele corrompido ou com um IP de rede local, só o local fica vazio.
-- [ ] `HEAD`, link inexistente e link expirado não registram nada nem gravam o cookie.
-- [ ] Excluir o link apaga os aparelhos dele.
+- [x] O primeiro `GET /:code` de um aparelho cria uma linha para ele naquele link e grava o cookie. Os próximos só atualizam essa linha: somam 1 aos cliques e trocam a data do último acesso, o IP, o sistema, o navegador e o local.
+- [x] O mesmo aparelho em dois links tem uma linha em cada um.
+- [x] Trinta acessos simultâneos com o mesmo cookie geram uma linha só, com 30 cliques.
+- [x] O total do link, o clique e o aparelho são gravados juntos: ou os três, ou nenhum.
+- [x] Se gravar falhar, o link abre mesmo assim, e aquele clique não conta. O motivo fica na tabela `click_failures`: quando foi, o código do link, o código do erro e a mensagem.
+- [x] Se nem a falha puder ser gravada, por exemplo com o disco cheio, o motivo sai no log da API, e o link abre do mesmo jeito.
+- [x] Um cookie ausente ou com valor inválido vira um código novo, sem erro.
+- [x] O que não der para descobrir fica vazio e aparece como "Desconhecido". Isso nunca impede o redirecionamento.
+- [x] Sem o arquivo de cidades, com ele corrompido ou com um IP de rede local, só o local fica vazio.
+- [x] `HEAD`, link inexistente e link expirado não registram nada nem gravam o cookie.
+- [x] Excluir o link apaga os aparelhos dele.
 
 Consulta:
 
-- [ ] `GET /links/:id/devices` devolve quantos aparelhos o link tem e os 100 vistos por último, do mais recente para o mais antigo.
-- [ ] O código do cookie nunca aparece na resposta.
-- [ ] Sem login responde 401, `id` inválido responde 400, e o link de outra pessoa responde 404.
+- [x] `GET /links/:id/devices` devolve quantos aparelhos o link tem e os 100 vistos por último, do mais recente para o mais antigo.
+- [x] O código do cookie nunca aparece na resposta.
+- [x] Sem login responde 401, `id` inválido responde 400, e o link de outra pessoa responde 404.
 
 Tela:
 
-- [ ] A página de estatísticas leva a `/links/[id]/aparelhos`, que mostra de cada aparelho: IP, dispositivo, sistema, navegador, cidade, estado, localização aproximada, cliques e primeiro e último acesso.
-- [ ] A página diz que o local é estimado pelo IP e dá o crédito à DB-IP, com link, como a licença pede.
-- [ ] Sem aparelhos, ela mostra uma mensagem. Se o link já tinha cliques, explica que eles são de antes deste registro.
-- [ ] Ela funciona em 360 px de largura, só com o teclado e com leitor de tela.
+- [x] A página de estatísticas leva a `/links/[id]/aparelhos`, que mostra de cada aparelho: IP, dispositivo, sistema, navegador, cidade, estado, localização aproximada, cliques e primeiro e último acesso.
+- [x] A página diz que o local é estimado pelo IP e dá o crédito à DB-IP, com link, como a licença pede.
+- [x] Sem aparelhos, ela mostra uma mensagem. Se o link já tinha cliques, explica que eles são de antes deste registro.
+- [x] Ela funciona em 360 px de largura, só com o teclado e com leitor de tela.
 
 Preparo para a internet:
 
 - [x] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
 - [x] Do mesmo IP, só os 60 primeiros acessos por minuto a um link, e os 300 primeiros somando todos os links, são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
-- [ ] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
+- [x] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
 - [x] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
-- [ ] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
+- [x] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
 
 ## Fora do escopo
 
@@ -151,7 +151,8 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
 - Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
-- Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados.
+- Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.
+- Os nomes de cidades e estados vêm em inglês. Os do Brasil não mudam.
 - A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias.
 - O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só. Quem tem um bloco maior passa do limite.
 - Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.

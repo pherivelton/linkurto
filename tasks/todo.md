@@ -90,10 +90,10 @@ Depende de: 5 a 7. Arquivos: `links.controller.ts`, `links.service.ts`, `fronten
 
 Depende de: 8. Arquivos: `frontend/src/app/privacidade/page.tsx`, `frontend/src/app/layout.tsx`, `frontend/.env.example`, `frontend/e2e/`, e um e-mail de exemplo na CI e no Playwright.
 
-### [ ] 10. Entrega (S)
+### [x] 10. Entrega (S)
 
-- [ ] `README.md` e os `AGENTS.md` explicam as variáveis novas, o arquivo de cidades e a limpeza de 30 dias.
-- [ ] Os PRDs 0002, 0006 e 0007 apontam para o 0009. PRD 0009 marcado como entregue, e PR aberto.
+- [x] `README.md` e os `AGENTS.md` explicam as variáveis novas, o arquivo de cidades e a limpeza de 30 dias.
+- [x] Os PRDs 0002, 0006 e 0007 apontam para o 0009. PRD 0009 marcado como entregue, e PR aberto.
 
 Depende de: 5 a 9.
 

@@ -22,7 +22,7 @@ Abrir um link curto leva à URL original, e cada acesso é contado.
 
 ## Fora do escopo
 
-- Data, origem, país ou navegador de cada clique. A data e a origem vieram no [PRD 0006](0006-estatisticas-de-cliques.md).
+- Data, origem, país ou navegador de cada clique. A data e a origem vieram no [PRD 0006](0006-estatisticas-de-cliques.md), e o navegador, no [PRD 0009](0009-aparelhos-que-abriram-o-link.md).
 - Identificar robôs, que são contados como qualquer acesso.
 - Link com validade ou senha.
 
@@ -34,6 +34,6 @@ Abrir um link curto leva à URL original, e cada acesso é contado.
 | Resposta com `Cache-Control: no-store` | reforça que nenhum intermediário guarde o redirecionamento |
 | Somar direto no banco (`clicks = clicks + 1`) | ler, somar e salvar no código perde cliques simultâneos |
 | Só o total, em uma coluna de `links` | basta para a tela planejada; uma tabela de cliques pode vir depois, mas sem o histórico anterior. Ela veio no [PRD 0006](0006-estatisticas-de-cliques.md) |
-| Cliques repetidos da mesma pessoa contam todos | contar visitantes únicos exige identificar a pessoa |
+| Cliques repetidos da mesma pessoa contam todos | contar visitantes únicos exige identificar a pessoa. O total continua assim; o [PRD 0009](0009-aparelhos-que-abriram-o-link.md) passou a contar também os aparelhos |
 | Link inexistente responde 404 em JSON | ainda não há tela; uma página amigável pode vir com ela |
 | O redirecionamento fica na raiz do backend (`/aB3xK9`) | é o que mantém o link curto; em troca, ele é registrado depois das rotas fixas |

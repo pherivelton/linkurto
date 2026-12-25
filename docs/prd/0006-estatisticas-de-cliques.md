@@ -35,7 +35,7 @@ Tela:
 
 ## Fora do escopo
 
-- País, cidade, navegador e aparelho.
+- País, cidade, navegador e aparelho. Menos o país, vieram no [PRD 0009](0009-aparelhos-que-abriram-o-link.md).
 - Visitantes únicos e identificação de robôs, como no [PRD 0002](0002-redirecionamento-e-cliques.md).
 - Exportar os dados, e comparar links.
 - Apagar ou resumir cliques antigos. No uso local, a tabela cresce pouco. Isso mudou no [PRD 0009](0009-aparelhos-que-abriram-o-link.md), que os apaga depois de 30 dias.
@@ -46,7 +46,7 @@ Tela:
 | --- | --- |
 | Uma linha por clique, em uma tabela nova | permite agrupar por dia e por origem; é o caminho que o PRD 0002 já previa |
 | Manter o total em `links.clicks` | a lista continua rápida, e o total inclui os cliques sem histórico |
-| Guardar só o domínio de origem, sem IP, navegador ou endereço completo | o endereço completo pode ter dados pessoais, e nada na tela precisa deles |
+| Guardar só o domínio de origem, sem IP, navegador ou endereço completo | o endereço completo pode ter dados pessoais, e nada na tela precisa deles. O IP e o navegador passaram a ser guardados por aparelho no [PRD 0009](0009-aparelhos-que-abriram-o-link.md) |
 | O dia segue sempre o fuso `America/Sao_Paulo` | em UTC, um clique às 22h em São Paulo cairia no dia seguinte; um fuso por pessoa não faz falta no uso local |
 | Gráfico de barras sem biblioteca | é um único gráfico simples; HTML e CSS bastam |
 
