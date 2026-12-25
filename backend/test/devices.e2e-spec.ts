@@ -14,6 +14,7 @@ describe('Aparelhos (e2e)', () => {
   let app: NestExpressApplication;
   let ana: ReturnType<typeof request.agent>;
   let link: Link;
+  let userAgent: string;
 
   const startApp = async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -39,6 +40,7 @@ describe('Aparelhos (e2e)', () => {
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');
     link = await createLink('https://nestjs.com');
+    userAgent = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0';
   });
 
   afterAll(async () => {
@@ -65,6 +67,7 @@ describe('Aparelhos (e2e)', () => {
   const open = (code = link.code, cookie = '', ip = '203.0.113.1') =>
     request(app.getHttpServer())
       .get(`/${code}`)
+      .set('User-Agent', userAgent)
       .set('Cookie', cookie)
       .set('X-Forwarded-For', ip);
 
@@ -84,6 +87,10 @@ describe('Aparelhos (e2e)', () => {
           linkId: link.id,
           deviceId: /=([^;]+)/.exec(cookie)?.[1],
           ip: '203.0.113.1',
+          deviceType: 'desktop',
+          deviceModel: null,
+          os: 'Linux',
+          browser: 'Firefox 140',
           clicks: 1,
         }),
       ]);
@@ -92,6 +99,7 @@ describe('Aparelhos (e2e)', () => {
     it('os próximos cliques só atualizam a linha, e renovam o cookie', async () => {
       await open(link.code, DEVICE).expect(302);
       const [first] = await savedDevices();
+      userAgent = 'Mozilla/5.0 (Linux; Android 14; SM-S918B) Firefox/141.0';
 
       const response = await open(link.code, DEVICE, '198.51.100.7').expect(
         302,
@@ -103,6 +111,10 @@ describe('Aparelhos (e2e)', () => {
       expect(device).toMatchObject({
         id: first.id,
         ip: '198.51.100.7',
+        deviceType: 'mobile',
+        deviceModel: 'Samsung SM-S918B',
+        os: 'Android 14',
+        browser: 'Firefox 141',
         clicks: 2,
         firstSeenAt: first.firstSeenAt,
       });

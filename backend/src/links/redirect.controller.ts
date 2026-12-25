@@ -58,6 +58,7 @@ export class RedirectController {
     @Res({ passthrough: true }) response: Response,
     @Headers('referer') referer?: string,
     @Headers('cookie') cookies?: string,
+    @Headers('user-agent') userAgent?: string,
   ): Promise<HttpRedirectResponse> {
     // Antes da contagem, para um código inventado não ocupar memória.
     const url = await this.links.getUrl(code);
@@ -68,6 +69,7 @@ export class RedirectController {
       await this.links.registerClick(code, referrerHost(referer), {
         deviceId,
         ip: address,
+        userAgent,
       });
       response.cookie(DEVICE_COOKIE, deviceId, deviceCookieOptions);
     }

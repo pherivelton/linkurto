@@ -58,11 +58,11 @@ Depende de: PR 1. Arquivos: entidade e migration, `links.service.ts`, `click-cle
 
 Depende de: PR 1. Arquivos: `backend/src/links/link-device.entity.ts`, migration, `links.service.ts`, `redirect.controller.ts`, `backend/test/`.
 
-### [ ] 6. Dispositivo, sistema e navegador (S)
+### [x] 6. Dispositivo, sistema e navegador (S)
 
-- [ ] iPhone, Android, tablet, Windows, Mac e Linux são reconhecidos nos navegadores mais usados.
-- [ ] Valor ausente, estranho ou gigante vira campo vazio, sem atrasar o redirecionamento.
-- [ ] O Dependabot não sobe o `ua-parser-js` para a versão 2.
+- [x] iPhone, Android, tablet, Windows, Mac e Linux são reconhecidos nos navegadores mais usados.
+- [x] Valor ausente, estranho ou gigante vira campo vazio, sem atrasar o redirecionamento.
+- [x] O Dependabot não sobe o `ua-parser-js` para a versão 2.
 
 Depende de: 5. Arquivos: função e teste em `backend/src/links/`, `links.service.ts`, `backend/package.json`, `.github/dependabot.yml`.
 

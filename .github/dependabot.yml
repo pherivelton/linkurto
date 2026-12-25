@@ -10,9 +10,12 @@ updates:
     cooldown:
       default-days: 7
     # Nest CLI e typescript-eslint ainda não suportam o TypeScript 7.
+    # O ua-parser-js 2 mudou para a licença AGPL (veja o PRD 0009).
     ignore:
       - dependency-name: typescript
         versions: [">=7"]
+      - dependency-name: ua-parser-js
+        versions: [">=2"]
     groups:
       backend:
         patterns: ["*"]

@@ -1,12 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
+import { describeUserAgent } from './describe-user-agent.js';
 import type { LinkDevice } from './link-device.entity.js';
 
-/** O que se sabe de quem clicou. */
-export type Visitor = Pick<LinkDevice, 'deviceId' | 'ip'>;
+/** O que chega com o clique. */
+export type Visitor = Pick<LinkDevice, 'deviceId' | 'ip'> & {
+  userAgent: string | undefined;
+};
+
+// Trocados a cada clique pelos do último acesso.
+const DETAILS = [
+  'ip',
+  'deviceType',
+  'deviceModel',
+  'os',
+  'browser',
+] as const satisfies (keyof LinkDevice)[];
+const COLUMNS = DETAILS.map((name) => `"${name}"`);
+
+type Device = Pick<LinkDevice, 'deviceId' | (typeof DETAILS)[number]>;
 
 @Injectable()
 export class DevicesService {
+  /** O que dá para saber do aparelho a partir do clique. */
+  describe({ userAgent, ...visitor }: Visitor): Device {
+    return { ...visitor, ...describeUserAgent(userAgent) };
+  }
+
   /**
    * Cria a linha do aparelho no primeiro clique e a atualiza nos próximos. É o
    * banco que garante uma só, mesmo com cliques simultâneos.
@@ -14,15 +34,16 @@ export class DevicesService {
   async save(
     manager: EntityManager,
     linkId: number,
-    { deviceId, ip }: Visitor,
+    device: Device,
   ): Promise<void> {
     await manager.query(
-      `INSERT INTO link_devices ("linkId", "deviceId", ip) VALUES ($1, $2, $3)
+      `INSERT INTO link_devices ("linkId", "deviceId", ${COLUMNS.join()})
+       VALUES ($1, $2, ${COLUMNS.map((_, index) => `$${index + 3}`).join()})
        ON CONFLICT ("linkId", "deviceId") DO UPDATE SET
-         ip = EXCLUDED.ip,
+         ${COLUMNS.map((column) => `${column} = EXCLUDED.${column}`).join()},
          clicks = link_devices.clicks + 1,
          "lastSeenAt" = now()`,
-      [linkId, deviceId, ip],
+      [linkId, device.deviceId, ...DETAILS.map((name) => device[name])],
     );
   }
 }

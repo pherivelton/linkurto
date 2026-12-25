@@ -92,11 +92,12 @@ export class LinksService {
    * perderia cliques simultâneos e contaria fora do prazo.
    * O clique e o aparelho vão na mesma transação: ou os três ficam, ou nenhum.
    */
-  private saveClick(
+  private async saveClick(
     code: string,
     referrer: string | null,
     visitor: Visitor,
   ): Promise<boolean> {
+    const device = this.devices.describe(visitor);
     return this.links.manager.transaction(async (manager) => {
       const { raw } = await manager
         .createQueryBuilder()
@@ -108,7 +109,7 @@ export class LinksService {
       const [link] = raw as Pick<Link, 'id'>[];
       if (!link) return false;
       await manager.insert(Click, { linkId: link.id, referrer });
-      await this.devices.save(manager, link.id, visitor);
+      await this.devices.save(manager, link.id, device);
       return true;
     });
   }
