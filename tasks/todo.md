@@ -49,12 +49,12 @@ Depende de: nada. Arquivos: serviço de limpeza em `backend/src/links/`, `links.
 
 Depende de: PR 1. Arquivos: entidade e migration, `links.service.ts`, `click-cleanup.service.ts`, `backend/test/links.e2e-spec.ts`.
 
-### [ ] 5. Uma linha por aparelho (M)
+### [x] 5. Uma linha por aparelho (M)
 
-- [ ] O primeiro clique grava o cookie e cria a linha com o IP. Os próximos só a atualizam, e 30 simultâneos com o mesmo cookie somam 30 em uma linha.
-- [ ] O que chega como IP e não é um IP fica vazio, sem dar erro.
-- [ ] Total, clique e aparelho são gravados juntos. `HEAD`, 404, 410 e acessos acima do limite não gravam nada nem enviam o cookie.
-- [ ] Excluir o link apaga os aparelhos, e a limpeza passa a incluir os que estão há mais de 30 dias sem acesso.
+- [x] O primeiro clique grava o cookie e cria a linha com o IP. Os próximos só a atualizam, e 30 simultâneos com o mesmo cookie somam 30 em uma linha.
+- [x] O que chega como IP e não é um IP fica vazio, sem dar erro.
+- [x] Total, clique e aparelho são gravados juntos. `HEAD`, 404, 410 e acessos acima do limite não gravam nada nem enviam o cookie.
+- [x] Excluir o link apaga os aparelhos, e a limpeza passa a incluir os que estão há mais de 30 dias sem acesso.
 
 Depende de: PR 1. Arquivos: `backend/src/links/link-device.entity.ts`, migration, `links.service.ts`, `redirect.controller.ts`, `backend/test/`.
 

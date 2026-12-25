@@ -10,6 +10,7 @@ import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
 import { isUniqueViolation } from '../common/is-unique-violation.js';
 import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
+import { DevicesService, type Visitor } from './devices.service.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
 import { linkNotFound } from './link-not-found.js';
@@ -23,6 +24,7 @@ export class LinksService {
 
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
+    private readonly devices: DevicesService,
   ) {}
 
   /** Um código sorteado que já existe é trocado por outro; um escolhido, não. */
@@ -70,10 +72,14 @@ export class LinksService {
    * Uma falha ao gravar não impede o link de abrir: ela fica registrada, e só o
    * clique se perde.
    */
-  async registerClick(code: string, referrer: string | null): Promise<void> {
+  async registerClick(
+    code: string,
+    referrer: string | null,
+    visitor: Visitor,
+  ): Promise<void> {
     let isActive: boolean;
     try {
-      isActive = await this.saveClick(code, referrer);
+      isActive = await this.saveClick(code, referrer, visitor);
     } catch (error) {
       await this.saveFailure(code, error as Error & { code?: string });
       return;
@@ -84,9 +90,13 @@ export class LinksService {
   /**
    * Confere a validade e soma 1 clique em um único UPDATE. Em passos separados,
    * perderia cliques simultâneos e contaria fora do prazo.
-   * O registro do clique vai na mesma transação: ou os dois ficam, ou nenhum.
+   * O clique e o aparelho vão na mesma transação: ou os três ficam, ou nenhum.
    */
-  private saveClick(code: string, referrer: string | null): Promise<boolean> {
+  private saveClick(
+    code: string,
+    referrer: string | null,
+    visitor: Visitor,
+  ): Promise<boolean> {
     return this.links.manager.transaction(async (manager) => {
       const { raw } = await manager
         .createQueryBuilder()
@@ -96,8 +106,10 @@ export class LinksService {
         .returning('id')
         .execute();
       const [link] = raw as Pick<Link, 'id'>[];
-      if (link) await manager.insert(Click, { linkId: link.id, referrer });
-      return Boolean(link);
+      if (!link) return false;
+      await manager.insert(Click, { linkId: link.id, referrer });
+      await this.devices.save(manager, link.id, visitor);
+      return true;
     });
   }
 

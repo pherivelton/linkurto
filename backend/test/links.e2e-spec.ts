@@ -32,7 +32,9 @@ describe('Links (e2e)', () => {
   beforeEach(async () => {
     await app
       .get(DataSource)
-      .query('TRUNCATE users, sessions, links, clicks, click_failures');
+      .query(
+        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices',
+      );
     // Zera a contagem do limite de tentativas.
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');

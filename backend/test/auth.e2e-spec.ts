@@ -28,7 +28,9 @@ describe('Login (e2e)', () => {
   beforeAll(() => startApp());
 
   beforeEach(async () => {
-    await app.get(DataSource).query('TRUNCATE users, sessions, links, clicks');
+    await app
+      .get(DataSource)
+      .query('TRUNCATE users, sessions, links, clicks, link_devices');
     // Zera a contagem do limite de tentativas.
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
   });

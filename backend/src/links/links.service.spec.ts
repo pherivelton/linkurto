@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { QueryFailedError } from 'typeorm';
+import { DevicesService } from './devices.service.js';
 import { Link } from './link.entity.js';
 import { LinksService } from './links.service.js';
 
@@ -22,6 +23,7 @@ describe('LinksService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         LinksService,
+        DevicesService,
         { provide: getRepositoryToken(Link), useValue: repository },
       ],
     }).compile();
