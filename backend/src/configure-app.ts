@@ -1,11 +1,14 @@
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
+import type { Env } from './config/env.js';
 
 /** O que vale para o app inteiro, no main.ts e nos testes. */
 export function configureApp(app: NestExpressApplication): void {
-  // O Next.js roda na mesma máquina e repassa o endereço de quem acessa. Sem
-  // isto, o limite de tentativas trataria todo mundo como uma pessoa só.
-  app.set('trust proxy', 'loopback');
+  // O Next.js repassa o endereço de quem acessa. Sem isto, o limite de
+  // tentativas trataria todo mundo como uma pessoa só.
+  const config = app.get<ConfigService<Env, true>>(ConfigService);
+  app.set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
   app.disable('x-powered-by');
   // Recusa pedidos que o navegador faz a partir de outro site. O Next.js chama
   // a API pelo servidor, sem os cabeçalhos do navegador, e continua passando.

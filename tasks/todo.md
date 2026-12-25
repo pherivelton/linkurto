@@ -13,11 +13,11 @@ Toda tarefa começa pelos testes e só termina quando a skill `verificar` passa 
 
 Depende de: nada. Não muda o código do projeto.
 
-### [ ] 2. IP verdadeiro atrás de um servidor (S)
+### [x] 2. IP verdadeiro atrás de um servidor (S)
 
-- [ ] `TRUST_PROXY` aceita uma lista de endereços e redes. O padrão é `loopback`.
-- [ ] Um valor que confie em todos, como `true` ou `0.0.0.0/0`, impede a API de iniciar.
-- [ ] Um `X-Forwarded-For` vindo de quem não está na lista é ignorado.
+- [x] `TRUST_PROXY` aceita uma lista de endereços e redes. O padrão é `loopback`.
+- [x] Um valor que confie em todos, como `true` ou `0.0.0.0/0`, impede a API de iniciar.
+- [x] Um `X-Forwarded-For` vindo de quem não está na lista é ignorado.
 
 Depende de: nada. Arquivos: `backend/src/config/env.ts` e `env.spec.ts`, `backend/src/configure-app.ts`, `backend/.env.example`, `backend/test/`.
 

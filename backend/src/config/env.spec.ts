@@ -7,6 +7,7 @@ describe('envSchema', () => {
     expect(envSchema.parse({ DATABASE_URL })).toEqual({
       PORT: 3001,
       DATABASE_URL,
+      TRUST_PROXY: ['loopback'],
     });
   });
 
@@ -18,6 +19,35 @@ describe('envSchema', () => {
     'rejeita DATABASE_URL inválida: %s',
     (value) => {
       expect(envSchema.safeParse({ DATABASE_URL: value }).success).toBe(false);
+    },
+  );
+
+  it('aceita uma lista de servidores em TRUST_PROXY', () => {
+    const TRUST_PROXY = 'loopback, 203.0.113.7,10.0.0.0/8,2001:db8::/32';
+    expect(envSchema.parse({ DATABASE_URL, TRUST_PROXY }).TRUST_PROXY).toEqual([
+      'loopback',
+      '203.0.113.7',
+      '10.0.0.0/8',
+      '2001:db8::/32',
+    ]);
+  });
+
+  // Confiar em todos deixaria qualquer pessoa inventar o próprio IP.
+  it.each([
+    'true',
+    '1',
+    '*',
+    '',
+    '0.0.0.0/0',
+    '::/0',
+    '0.0.0.0/1',
+    'loopback,',
+  ])(
+    'rejeita TRUST_PROXY que confia em todos ou é inválido: "%s"',
+    (TRUST_PROXY) => {
+      expect(envSchema.safeParse({ DATABASE_URL, TRUST_PROXY }).success).toBe(
+        false,
+      );
     },
   );
 });
