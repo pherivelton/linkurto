@@ -50,6 +50,23 @@ export const createLinkSchema = z.object({
 
 export type CreateLink = z.infer<typeof createLinkSchema>;
 
+// Recusa outros campos: ignorar o código faria parecer que ele mudou.
+export const updateLinkSchema = z
+  .strictObject(
+    {
+      url: createLinkSchema.shape.url.optional(),
+      // null tira a validade; sem o campo, ela não muda.
+      expiresAt: createLinkSchema.shape.expiresAt.nullable(),
+    },
+    'só url e expiresAt podem ser mudados',
+  )
+  .refine(
+    (changes) => Object.keys(changes).length > 0,
+    'envie url, expiresAt ou os dois',
+  );
+
+export type UpdateLink = z.infer<typeof updateLinkSchema>;
+
 // No máximo 30: a API apaga os cliques mais antigos (click-cleanup.service.ts).
 export const statsPeriodSchema = z
   .enum(['7', '30'], 'deve ser 7 ou 30')

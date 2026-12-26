@@ -15,6 +15,8 @@ export type Link = {
   createdAt: string;
   /** Sem ela, o link não expira. */
   expiresAt: string | null;
+  /** null: a URL ainda é a da criação. */
+  urlChangedAt: string | null;
 };
 
 export type LinkStats = {
@@ -56,6 +58,9 @@ export type LinkDevices = {
 };
 
 export type NewLink = { url: string; code?: string; expiresAt?: string };
+
+/** O que não for enviado não muda; null tira a validade. */
+export type LinkChanges = { url?: string; expiresAt?: string | null };
 
 /** O erro é devolvido, e não lançado, quando é mostrado junto do formulário. */
 export type Result<T> =
@@ -171,6 +176,21 @@ export async function createLink(link: NewLink): Promise<Result<Link>> {
   const response = await tryRequest("/links", postJson(link));
   redirectIfSignedOut(response);
   return toResult(response, "Não foi possível criar o link.");
+}
+
+/** Devolve null se o link não existe mais. */
+export async function updateLink(
+  id: number,
+  changes: LinkChanges,
+): Promise<Result<Link> | null> {
+  // Number: o id chega do navegador e não pode mudar o caminho da URL.
+  const response = await tryRequest(`/links/${Number(id)}`, {
+    ...postJson(changes),
+    method: "PATCH",
+  });
+  redirectIfSignedOut(response);
+  if (response?.status === 404) return null;
+  return toResult(response, "Não foi possível salvar o link.");
 }
 
 /** Diz se o link não existe mais, mesmo que outra aba já o tenha excluído. */

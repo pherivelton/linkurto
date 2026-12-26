@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -15,7 +16,9 @@ import {
   createLinkSchema,
   linkIdSchema,
   statsPeriodSchema,
+  updateLinkSchema,
   type CreateLink,
+  type UpdateLink,
 } from './links.schemas.js';
 import { LinksService } from './links.service.js';
 import { StatsService, type LinkStats } from './stats.service.js';
@@ -56,6 +59,15 @@ export class LinksController {
     @CurrentUser('id') userId: number,
   ): Promise<LinkDevices> {
     return this.devices.list(id, userId);
+  }
+
+  @Patch(':id')
+  update(
+    @Param('id', { schema: linkIdSchema }) id: number,
+    @Body({ schema: updateLinkSchema }) body: UpdateLink,
+    @CurrentUser('id') userId: number,
+  ): Promise<Link> {
+    return this.links.update(id, userId, body);
   }
 
   @Delete(':id')

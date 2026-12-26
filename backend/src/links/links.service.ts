@@ -18,7 +18,7 @@ import { DevicesService, type Visitor } from './devices.service.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
 import { Link } from './link.entity.js';
 import { linkNotFound } from './link-not-found.js';
-import type { CreateLink } from './links.schemas.js';
+import type { CreateLink, UpdateLink } from './links.schemas.js';
 
 const MAX_ATTEMPTS = 5;
 
@@ -59,6 +59,31 @@ export class LinksService {
 
   findAll(userId: number): Promise<Link[]> {
     return this.links.find({ where: { userId }, order: { id: 'DESC' } });
+  }
+
+  /**
+   * Muda só os campos enviados. O próprio UPDATE compara a URL com a atual, para
+   * a data da troca ficar certa mesmo com duas edições simultâneas.
+   */
+  async update(id: number, userId: number, changes: UpdateLink): Promise<Link> {
+    const { raw } = await this.links
+      .createQueryBuilder()
+      .update()
+      .set({
+        ...changes,
+        ...(changes.url && {
+          urlChangedAt: () =>
+            'CASE WHEN url = :newUrl THEN "urlChangedAt" ELSE now() END',
+        }),
+      })
+      .where({ id, userId })
+      .setParameter('newUrl', changes.url)
+      .returning('*')
+      .execute();
+    const [row] = raw as Link[];
+    if (!row) throw linkNotFound();
+    const { userId: _, ...link } = row;
+    return link;
   }
 
   /** O link de outra pessoa dá o mesmo 404 de um que não existe. */
