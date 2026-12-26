@@ -222,7 +222,7 @@ test("depois de listar 60 vezes em um minuto, a lista diz para esperar e o resto
 
   const list = page.getByRole("region", { name: "Seus links" });
   await expect(list.getByRole("alert")).toHaveText(
-    "Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo.",
+    "Não foi possível mostrar seus links. Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo.",
   );
   await expect(page.getByRole("main")).toContainText(email);
   await page.getByLabel("URL para encurtar").fill("https://nestjs.com/");
@@ -260,7 +260,28 @@ test("depois de 60 mudanças em um minuto, editar e excluir dizem para esperar",
     );
     await dialog.getByRole("button", { name: "Cancelar" }).click();
   }
+  // Recarrega: a lista aberta ainda é a de antes das tentativas.
+  await page.reload();
   await expect(page.getByRole("listitem")).toContainText("https://nestjs.com/");
+});
+
+test("se a lista der lugar ao aviso ao salvar uma edição, o foco vai para o título dela", async ({
+  page,
+}) => {
+  await signIn(page);
+  await createLink(page, "https://nestjs.com/");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Editar http" }).click();
+  await Promise.all(Array.from({ length: 60 }, () => api(page, "/links")));
+
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("URL de destino").fill("https://nextjs.org/");
+  await dialog.getByRole("button", { name: "Salvar" }).click();
+
+  const list = page.getByRole("region", { name: "Seus links" });
+  await expect(list.getByRole("alert")).toBeVisible();
+  await expect(page.getByText(/^Link atualizado: /)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seus links" })).toBeFocused();
 });
 
 test("depois de 60 consultas em um minuto, as duas páginas dizem para esperar", async ({

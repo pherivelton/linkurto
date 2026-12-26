@@ -26,8 +26,21 @@ const AskToEdit = createContext<(link: LinkToEdit) => void>(() => {});
 
 export function EditButton({ link }: { link: LinkToEdit }) {
   const ask = use(AskToEdit);
+  const button = useRef<HTMLButtonElement>(null);
+
+  // Ao salvar, o foco volta para este botão. Se a lista der lugar a um aviso, ele
+  // some, e o foco se perderia.
+  useLayoutEffect(() => {
+    const element = button.current;
+    return () => {
+      if (element && document.activeElement === element)
+        document.getElementById("seus-links")?.focus();
+    };
+  }, []);
+
   return (
     <button
+      ref={button}
       type="button"
       onClick={() => ask(link)}
       aria-label={`Editar ${link.shortUrl}`}

@@ -12,7 +12,7 @@ export async function LinkList() {
   if ("error" in result) {
     return (
       <p role="alert" className="py-4 text-red-700 dark:text-red-400">
-        {result.error}
+        Não foi possível mostrar seus links. {result.error}
       </p>
     );
   }

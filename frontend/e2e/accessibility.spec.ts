@@ -409,7 +409,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("lista, com o aviso de esperar", async ({ page }) => {
       await Promise.all(Array.from({ length: 60 }, () => api(page, "/links")));
       await page.goto("/");
-      await expect(page.getByText(/^Muitas consultas/)).toBeVisible();
+      await expect(page.getByText(/Muitas consultas/)).toBeVisible();
       await expectAccessible(page);
     });
 
