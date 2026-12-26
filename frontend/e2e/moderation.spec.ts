@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { API } from "../playwright.config";
-import { api, createAccount, createLink, moderate, PASSWORD, signIn } from "./api";
+import { API, WEB_SEM_API } from "../playwright.config";
+import { api, createAccount, createLink, fakeApi, moderate, PASSWORD, signIn } from "./api";
 
 const MAIL = /^\S+@\S+$/;
 
@@ -184,6 +184,83 @@ test("depois de 30 links em uma hora, avisa e mantém o que foi digitado", async
   await expect(code).toHaveValue("meu-curso");
   await expect(expiresAt).toHaveValue("2999-12-31T22:00");
   await expect(page.getByRole("listitem")).toHaveCount(30);
+});
+
+test("com 1.000 links, avisa e mantém o que foi digitado", { tag: "@sem-api" }, async ({
+  page,
+}) => {
+  await signIn(page);
+  // Uma API de mentira: na de verdade, seriam 33 horas criando links.
+  const message =
+    "Você já tem 1.000 links, o máximo de cada conta. Exclua um para criar outro";
+  const fake = await fakeApi(({ url, method }) =>
+    method === "POST"
+      ? { status: 409, body: { message } }
+      : { body: url === "/links" ? [] : { id: 1, email: "ana@exemplo.com" } },
+  );
+  try {
+    await page.goto(WEB_SEM_API);
+    const url = page.getByLabel("URL para encurtar");
+    await url.fill("https://nextjs.org/");
+    await page.getByRole("button", { name: "Encurtar" }).click();
+
+    await expect(page.locator("form").getByRole("alert")).toHaveText(
+      `${message}.`,
+    );
+    await expect(url).toHaveValue("https://nextjs.org/");
+  } finally {
+    fake.close();
+  }
+});
+
+test("depois de listar 60 vezes em um minuto, a lista diz para esperar e o resto funciona", async ({
+  page,
+}) => {
+  const { email } = await signIn(page);
+  await Promise.all(Array.from({ length: 60 }, () => api(page, "/links")));
+  await page.goto("/");
+
+  const list = page.getByRole("region", { name: "Seus links" });
+  await expect(list.getByRole("alert")).toHaveText(
+    "Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo.",
+  );
+  await expect(page.getByRole("main")).toContainText(email);
+  await page.getByLabel("URL para encurtar").fill("https://nestjs.com/");
+  await page.getByRole("button", { name: "Encurtar" }).click();
+  await expect(page.getByText(/^Link criado: /)).toBeVisible();
+  await expect(list.getByRole("alert")).toBeVisible();
+  await expectToFit(page);
+});
+
+test("depois de 60 mudanças em um minuto, editar e excluir dizem para esperar", async ({
+  page,
+}) => {
+  await signIn(page);
+  const { id } = await createLink(page, "https://nestjs.com/");
+  await page.goto("/");
+  const body = JSON.stringify({ url: "https://nestjs.com/" });
+  await Promise.all(
+    Array.from({ length: 60 }, () =>
+      api(page, `/links/${id}`, { method: "PATCH", body }),
+    ),
+  );
+
+  for (const [action, role, confirm] of [
+    ["Editar", "dialog", "Salvar"],
+    ["Excluir", "alertdialog", "Excluir"],
+  ] as const) {
+    await page.getByRole("button", { name: `${action} http` }).click();
+    const dialog = page.getByRole(role);
+    if (action === "Editar") {
+      await dialog.getByLabel("URL de destino").fill("https://nextjs.org/");
+    }
+    await dialog.getByRole("button", { name: confirm }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "Muitas mudanças em pouco tempo. Espere 1 minuto e tente de novo.",
+    );
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+  }
+  await expect(page.getByRole("listitem")).toContainText("https://nestjs.com/");
 });
 
 test("depois de 60 consultas em um minuto, as duas páginas dizem para esperar", async ({

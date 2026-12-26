@@ -406,6 +406,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("lista, com o aviso de esperar", async ({ page }) => {
+      await Promise.all(Array.from({ length: 60 }, () => api(page, "/links")));
+      await page.goto("/");
+      await expect(page.getByText(/^Muitas consultas/)).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("API fora do ar", { tag: "@sem-api" }, async ({ page }) => {
       await page.goto(WEB_SEM_API);
       await expect(
