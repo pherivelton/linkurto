@@ -44,6 +44,8 @@ export function AuthForm({
   const [typedEmail, setTypedEmail] = useState("");
   const [emailWarning, setEmailWarning] = useState(false);
   const newPassword = useNewPassword(passwordRef, repeatRef);
+  // Na volta à página, o aviso antigo pareceria o de um cadastro novo.
+  const [seen, setSeen] = useState<AuthState>();
 
   function readFields() {
     if (!isSignUp || !formRef.current) return;
@@ -63,7 +65,10 @@ export function AuthForm({
   });
   useLayoutEffect(() => readAgain(), [state]);
 
-  useClearOnLeave(formRef, newPassword.clear);
+  useClearOnLeave(formRef, () => {
+    newPassword.clear();
+    setSeen(state);
+  });
 
   const emailValid = isValidEmail(typedEmail);
 
@@ -197,6 +202,15 @@ export function AuthForm({
       >
         {pending ? pendingButton : button}
       </button>
+      {isSignUp && (
+        // Igual com ou sem conta, para não revelar quem tem.
+        <p role="status" className="break-words empty:sr-only">
+          {!pending &&
+            seen !== state &&
+            state.sent &&
+            `Enviamos uma mensagem para ${state.email}. Abra-a para continuar. Se ela não chegar em alguns minutos, olhe o spam e confira se o endereço está certo.`}
+        </p>
+      )}
     </form>
   );
 }
