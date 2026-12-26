@@ -75,6 +75,8 @@ describe('Links (e2e)', () => {
     ['protocolo perigoso', { url: 'javascript:alert(1)' }],
     ['URL longa demais', { url: `https://a.com/${'a'.repeat(2048)}` }],
     ['caractere nulo', { url: 'https://a.com/\0' }],
+    ['caractere de controle', { url: 'https://a.com/\x01b' }],
+    ['caractere de controle C1', { url: 'https://a.com/\x9bb' }],
   ])('rejeita com 400: %s', async (_, body) => {
     await ana.post('/links').send(body).expect(400);
   });
@@ -593,6 +595,7 @@ describe('Links (e2e)', () => {
       ['com um protocolo perigoso', { url: 'javascript:alert(1)' }],
       ['com a URL longa demais', { url: `https://a.com/${'a'.repeat(2048)}` }],
       ['com caractere nulo na URL', { url: 'https://a.com/\0' }],
+      ['com caractere de controle na URL', { url: 'https://a.com/\x01b' }],
       ['com a URL nula', { url: null }],
       ['com a validade no passado', { expiresAt: '2020-01-01T00:00:00Z' }],
       ['com a validade sem fuso', { expiresAt: '2999-12-31T22:00:00' }],

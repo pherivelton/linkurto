@@ -16,6 +16,7 @@ Teto:
 
 - [x] Uma conta tem no máximo 1.000 links, contando os expirados e os desativados. Criar mais um responde 409 e não grava nada.
 - [x] A tela mostra o motivo e mantém o que foi digitado. Excluir um link permite criar outro.
+- [x] Uma URL com caracteres de controle responde 400, ao criar e ao editar. Links que já os têm continuam abrindo e podem ser editados e excluídos.
 - [x] Quem já tem mais de 1.000 não perde nenhum: continua vendo, editando e excluindo todos, e só não cria.
 
 Limites por minuto:
@@ -34,11 +35,12 @@ Limites por minuto:
 
 ## API
 
-Nenhuma rota, campo de entrada ou resposta de sucesso muda. Estes erros são novos:
+Nenhuma rota, campo de entrada ou resposta de sucesso muda. Estes erros são novos, menos o 400, que antes valia só para o caractere nulo:
 
 | Rota | Quando | Resposta |
 | --- | --- | --- |
 | `POST /links` | a conta já tem 1.000 links | 409, `Você já tem 1.000 links, o máximo de cada conta. Exclua um para criar outro` |
+| `POST /links` e `PATCH /links/:id` | a URL tem caracteres de controle | 400, `url: não pode ter caracteres de controle` |
 | `GET /links` | mais de 60 em 1 minuto | 429, `Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo` |
 | `PATCH /links/:id` e `DELETE /links/:id` | mais de 60 em 1 minuto, somados | 429, `Muitas mudanças em pouco tempo. Espere 1 minuto e tente de novo` |
 
@@ -50,6 +52,7 @@ Nenhuma rota, campo de entrada ou resposta de sucesso muda. Estes erros são nov
 | 409 no teto, e não 429 | esperar não resolve: é preciso excluir um link. O 403 também não serve, porque a tela o mostra como conta bloqueada |
 | Links expirados e desativados contam | eles também aparecem na lista, e é o tamanho dela que o teto limita |
 | O pedido recusado pelo teto gasta o limite de 30 por hora | já é assim com um código em uso, e evita consultas repetidas sem parar |
+| Recusar caracteres de controle na URL | cada um ocupa 6 bytes na resposta e dobraria o tamanho máximo da lista. Um endereço de verdade não os tem |
 | 60 por minuto para listar | a tela recarrega a lista a cada link criado, editado ou excluído. É o número das estatísticas |
 | 60 por minuto para editar e excluir | cada um passa por uma janela de confirmação ou formulário, então ninguém chega perto disso à mão |
 | Contagens separadas | senão, excluir vários links impediria de ver a lista ou as estatísticas |
@@ -64,6 +67,7 @@ Levantadas com a skill `security-and-hardening`.
 | Ameaça | Resposta |
 | --- | --- |
 | Acumular links até a lista pesar para todos | teto de 1.000 em cada conta |
+| Encher a lista com URLs de caracteres de controle, que pesam mais | recusados ao criar e ao editar |
 | Pedir a lista cheia sem parar | 60 por minuto em cada conta |
 | Editar ou excluir sem parar para ocupar o banco | 60 por minuto em cada conta, somados |
 | Criar vários links ao mesmo tempo para passar do teto | o limite de 30 por hora segura: ver os limites conhecidos |
