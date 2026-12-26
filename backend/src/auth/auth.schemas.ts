@@ -43,13 +43,17 @@ export const signInSchema = z.object({
   password: z.string('é obrigatória').min(1, 'é obrigatória'),
 });
 
+// Nenhuma conta tem senha maior: conferi-la só gastaria o servidor.
+const currentPassword = z
+  .string('é obrigatória')
+  .min(1, 'é obrigatória')
+  .max(128, 'está incorreta');
+
+export const deleteAccountSchema = z.object({ password: currentPassword });
+
 export const changePasswordSchema = z
   .object({
-    // Nenhuma conta tem senha maior: conferi-la só gastaria o servidor.
-    currentPassword: z
-      .string('é obrigatória')
-      .min(1, 'é obrigatória')
-      .max(128, 'está incorreta'),
+    currentPassword,
     newPassword: z.string('é obrigatória').min(1, 'é obrigatória'),
   })
   .refine((body) => body.newPassword !== body.currentPassword, {
@@ -66,3 +70,4 @@ export function passwordProblems(email: string, password: string): string[] {
 export type SignUp = z.infer<typeof signUpSchema>;
 export type SignIn = z.infer<typeof signInSchema>;
 export type ChangePassword = z.infer<typeof changePasswordSchema>;
+export type DeleteAccount = z.infer<typeof deleteAccountSchema>;

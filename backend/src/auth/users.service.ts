@@ -2,7 +2,9 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { isUniqueViolation } from '../common/is-unique-violation.js';
+import { isUniqueViolation } from '../common/constraint-violation.js';
+import { Link } from '../links/link.entity.js';
+import { Session } from './session.entity.js';
 import { User } from './user.entity.js';
 
 /** O que o resto do sistema vê de uma conta: nunca a senha. */
@@ -55,25 +57,54 @@ export class UsersService {
     currentPassword: string,
     newPassword: string,
   ): Promise<boolean> {
-    const user = await this.users.findOne({
-      where: { id },
-      select: { id: true, passwordHash: true },
-    });
-    const valid = await this.passwordHasher.verify(
-      currentPassword,
-      user?.passwordHash,
-    );
-    if (!user || !valid) return false;
+    const verifiedHash = await this.verifiedHash(id, currentPassword);
+    if (!verifiedHash) return false;
     const passwordHash = await this.passwordHasher.hash(newPassword);
     try {
       const { affected } = await this.users.update(
-        { id, passwordHash: user.passwordHash },
+        { id, passwordHash: verifiedHash },
         { passwordHash },
       );
       return Boolean(affected);
     } catch (error) {
       throw withoutParameters(error);
     }
+  }
+
+  /** Apaga a conta e tudo o que é dela. Devolve false se a senha estiver errada. */
+  async delete(id: number, password: string): Promise<boolean> {
+    const passwordHash = await this.verifiedHash(id, password);
+    if (!passwordHash) return false;
+    return this.users.manager.transaction(async (manager) => {
+      // Trava a conta: um link criado agora espera e depois falha, em vez de
+      // sobrar sem dono. A senha pode ter mudado enquanto era conferida.
+      const user = await manager.findOne(User, {
+        where: { id },
+        select: { id: true, passwordHash: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (user?.passwordHash !== passwordHash) return false;
+      await manager.delete(Session, { userId: String(id) });
+      await manager.delete(Link, { userId: id }); // leva os cliques e aparelhos
+      await manager.delete(User, { id });
+      return true;
+    });
+  }
+
+  /** O hash que está no banco, se a senha for a dele. */
+  private async verifiedHash(
+    id: number,
+    password: string,
+  ): Promise<string | null> {
+    const user = await this.users.findOne({
+      where: { id },
+      select: { id: true, passwordHash: true },
+    });
+    const valid = await this.passwordHasher.verify(
+      password,
+      user?.passwordHash,
+    );
+    return user && valid ? user.passwordHash : null;
   }
 
   findById(id: number): Promise<Account | null> {

@@ -4,10 +4,14 @@ import {
   type HttpException,
   Injectable,
   Logger,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
-import { isUniqueViolation } from '../common/is-unique-violation.js';
+import {
+  isForeignKeyViolation,
+  isUniqueViolation,
+} from '../common/constraint-violation.js';
 import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
 import { DevicesService, type Visitor } from './devices.service.js';
@@ -44,6 +48,8 @@ export class LinksService {
         );
         return link;
       } catch (error) {
+        // A conta foi excluída depois de a sessão ser conferida.
+        if (isForeignKeyViolation(error)) throw new UnauthorizedException();
         if (!isUniqueViolation(error)) throw error;
         if (code) throw new ConflictException('code: já está em uso');
         if (attempt === MAX_ATTEMPTS) throw error;

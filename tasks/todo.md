@@ -15,11 +15,11 @@ Toda tarefa começa pelos testes e só termina quando a skill `verificar` passa 
 
 Depende de: PR dos PRDs na `main`. Arquivos: `auth.controller.ts`, `auth.schemas.ts`, `users.service.ts` e `rate-limit.ts`, em `backend/src/auth/`, e `backend/test/auth.e2e-spec.ts`.
 
-### [ ] 2. Excluir a conta na API (M)
+### [x] 2. Excluir a conta na API (M)
 
-- [ ] `POST /auth/delete-account` apaga a conta, as sessões, os links, os cliques e os aparelhos. Uma falha no meio desfaz tudo.
-- [ ] Um link criado ao mesmo tempo não sobra no banco, e quem o criava recebe 401.
-- [ ] Outras contas e links sem dono não mudam. As tentativas somam com as da troca de senha.
+- [x] `POST /auth/delete-account` apaga a conta, as sessões, os links, os cliques e os aparelhos. Uma falha no meio desfaz tudo.
+- [x] Um link criado ao mesmo tempo não sobra no banco, e quem o criava recebe 401.
+- [x] Outras contas e links sem dono não mudam. As tentativas somam com as da troca de senha.
 
 Depende de: 1. Arquivos: `auth.controller.ts`, `auth.schemas.ts` e `users.service.ts`, `backend/src/links/links.service.ts`, `backend/test/`.
 

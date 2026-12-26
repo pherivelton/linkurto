@@ -24,10 +24,12 @@ import {
 } from '@nestjs/throttler';
 import {
   changePasswordSchema,
+  deleteAccountSchema,
   passwordProblems,
   signInSchema,
   signUpSchema,
   type ChangePassword,
+  type DeleteAccount,
   type SignIn,
   type SignUp,
 } from './auth.schemas.js';
@@ -100,6 +102,19 @@ export class AuthController {
     // O cookie de quem trocou também muda: alguém pode ter copiado o antigo.
     const own = await this.signInService.rotateSession();
     await this.sessions.revokeAll(String(id), { except: own?.session.id });
+  }
+
+  // POST, e não DELETE: a senha vai no corpo, que alguns servidores descartam.
+  @Post('delete-account')
+  @HttpCode(204)
+  async deleteAccount(
+    @Body({ schema: deleteAccountSchema }) { password }: DeleteAccount,
+    @CurrentUser('id') id: number,
+  ): Promise<void> {
+    await this.countPasswordAttempt(id);
+    if (!(await this.users.delete(id, password))) {
+      throw new BadRequestException('password: está incorreta');
+    }
   }
 
   /** Quem pegou uma sessão aberta não pode usá-la para adivinhar a senha. */
