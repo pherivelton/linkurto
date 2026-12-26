@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
 import {
+  api,
   createExpiredLink,
   createLink,
   emptyList,
@@ -86,6 +87,36 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await dialog.getByRole("button", { name: "Excluir" }).click();
       await expect(page.getByText(/^Link excluído/)).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("edição, vazia, com erro e com os avisos", async ({ page }) => {
+      const { id } = await createLink(page, "https://nestjs.com/");
+      await page.goto("/");
+      const open = page.getByRole("button", { name: /^Editar/ });
+      const dialog = page.getByRole("dialog", { name: "Editar link" });
+      const save = dialog.getByRole("button", { name: "Salvar" });
+
+      await open.click();
+      await expect(dialog).toBeVisible();
+      await expectAccessible(page);
+
+      await dialog.getByLabel("URL de destino").fill("nestjs");
+      await save.click();
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+
+      await dialog.getByLabel("URL de destino").fill("https://nextjs.org/");
+      await save.click();
+      await expect(page.getByText(/^Link atualizado/)).toBeVisible();
+      await expect(page.getByText(/^URL trocada/)).toBeVisible();
+      await expectAccessible(page);
+
+      await api(page, `/links/${id}`, { method: "DELETE" });
+      await open.click();
+      await dialog.getByLabel("URL de destino").fill("https://nestjs.com/");
+      await save.click();
+      await expect(page.getByText(/^Este link não existe mais/)).toBeVisible();
       await expectAccessible(page);
     });
 
@@ -253,19 +284,29 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("com o texto em 200%, a confirmação cabe em 360 px", async ({
-  page,
-}) => {
-  await createLink(page, "https://nestjs.com/");
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/");
-  await page.addStyleTag({ content: "html { font-size: 200% }" });
+for (const [action, role] of [
+  ["Excluir", "alertdialog"],
+  ["Editar", "dialog"],
+] as const) {
+  test(`com o texto em 200%, a janela de ${action} cabe em 360 px`, async ({
+    page,
+  }) => {
+    await createLink(page, "https://nestjs.com/");
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
 
-  await page.getByRole("button", { name: /^Excluir/ }).click();
+    await page.getByRole("button", { name: `${action} http` }).click();
 
-  const dialog = await page.getByRole("alertdialog").boundingBox();
-  const cancel = await page
-    .getByRole("button", { name: "Cancelar" })
-    .boundingBox();
-  expect(cancel!.x).toBeGreaterThan(dialog!.x);
-});
+    const dialog = page.getByRole(role);
+    const box = await dialog.boundingBox();
+    const cancel = await page
+      .getByRole("button", { name: "Cancelar" })
+      .boundingBox();
+    expect(cancel!.x).toBeGreaterThan(box!.x);
+    // Nada sai pela lateral da janela.
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0);
+  });
+}

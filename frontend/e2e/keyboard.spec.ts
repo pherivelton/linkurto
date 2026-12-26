@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-test("cria, copia e exclui só com o teclado, em 360 px", async ({
+test("cria, copia, edita e exclui só com o teclado, em 360 px", async ({
   page,
   context,
 }) => {
@@ -44,6 +44,19 @@ test("cria, copia e exclui só com o teclado, em 360 px", async ({
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: /^Estatísticas/ })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const edit = page.getByRole("button", { name: /^Editar/ });
+  await expect(edit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("URL de destino")).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.type("docs");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listitem")).toContainText(
+    "https://nestjs.com/docs",
+  );
+  await expect(edit).toBeFocused();
+
   await page.keyboard.press("Tab");
   await page.keyboard.press("Space");
   const dialog = page.getByRole("alertdialog");

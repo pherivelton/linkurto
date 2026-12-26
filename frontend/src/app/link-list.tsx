@@ -3,6 +3,7 @@ import { listLinks, shortUrl } from "@/lib/api";
 import { clicksLabel } from "@/lib/clicks-label";
 import { CopyButton } from "./copy-button";
 import { DeleteButton } from "./delete-link";
+import { EditButton } from "./edit-link";
 import { LocalTime } from "./local-time";
 
 export async function LinkList() {
@@ -37,6 +38,11 @@ export async function LinkList() {
             {clicksLabel(link.clicks)} · criado em{" "}
             <LocalTime date={link.createdAt} />
           </p>
+          {link.urlChangedAt && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              URL trocada em <LocalTime date={link.urlChangedAt} />
+            </p>
+          )}
           {link.expiresAt && <Expiry date={link.expiresAt} />}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <CopyButton text={shortUrl(link.code)} />
@@ -47,6 +53,14 @@ export async function LinkList() {
             >
               Estatísticas
             </Link>
+            <EditButton
+              link={{
+                id: link.id,
+                shortUrl: shortUrl(link.code),
+                url: link.url,
+                expiresAt: link.expiresAt,
+              }}
+            />
             <DeleteButton
               link={{
                 id: link.id,

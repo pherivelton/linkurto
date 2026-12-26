@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AccountBar } from "./account-bar";
 import { CreateLinkForm } from "./create-link-form";
 import { DeleteLinkDialog } from "./delete-link";
+import { EditLinkDialog } from "./edit-link";
 import { LinkList } from "./link-list";
 
 export default function Home() {
@@ -29,17 +30,19 @@ export default function Home() {
         <h2 id="seus-links" tabIndex={-1} className="text-lg font-semibold">
           Seus links
         </h2>
-        <DeleteLinkDialog>
-          <Suspense
-            fallback={
-              <p className="py-4 text-zinc-600 dark:text-zinc-400">
-                Carregando links…
-              </p>
-            }
-          >
-            <LinkList />
-          </Suspense>
-        </DeleteLinkDialog>
+        <EditLinkDialog>
+          <DeleteLinkDialog>
+            <Suspense
+              fallback={
+                <p className="py-4 text-zinc-600 dark:text-zinc-400">
+                  Carregando links…
+                </p>
+              }
+            >
+              <LinkList />
+            </Suspense>
+          </DeleteLinkDialog>
+        </EditLinkDialog>
       </section>
     </main>
   );

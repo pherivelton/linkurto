@@ -10,6 +10,8 @@ import {
   shortUrl,
   signIn,
   signOut,
+  updateLink,
+  type LinkChanges,
   type NewLink,
 } from "@/lib/api";
 
@@ -84,6 +86,16 @@ export async function createLinkAction(
 
   refresh();
   return { created: shortUrl(result.data.code) };
+}
+
+export async function updateLinkAction(
+  id: number,
+  changes: LinkChanges,
+): Promise<{ exists: boolean } | { error: string; invalidFields?: string[] }> {
+  const result = await updateLink(id, changes);
+  if (result && "error" in result) return result;
+  refresh();
+  return { exists: result !== null };
 }
 
 export async function deleteLinkAction(
