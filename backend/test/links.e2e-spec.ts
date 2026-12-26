@@ -36,7 +36,7 @@ describe('Links (e2e)', () => {
     await app
       .get(DataSource)
       .query(
-        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices',
+        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices, email_tokens',
       );
     // Zera a contagem do limite de tentativas.
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
@@ -156,7 +156,9 @@ describe('Links (e2e)', () => {
       'conta',
       'criar-conta',
       'entrar',
+      'esqueci-a-senha',
       'login',
+      'nova-senha',
       'senha',
       'suporte',
     ])(

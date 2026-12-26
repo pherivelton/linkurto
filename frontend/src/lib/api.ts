@@ -112,6 +112,27 @@ export async function changePassword(
   return toResult(response, "Não foi possível trocar a senha.");
 }
 
+export async function forgotPassword(
+  email: string,
+): Promise<Result<undefined>> {
+  const response = await tryRequest(
+    "/auth/forgot-password",
+    postJson({ email }),
+  );
+  return toResult(response, "Não foi possível pedir o link.");
+}
+
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<Result<undefined>> {
+  const response = await tryRequest(
+    "/auth/reset-password",
+    postJson({ token, password }),
+  );
+  return toResult(response, "Não foi possível trocar a senha.");
+}
+
 export async function deleteAccount(
   password: string,
 ): Promise<Result<undefined>> {
@@ -265,7 +286,10 @@ async function toResult<T>(
 ): Promise<Result<T>> {
   if (response?.ok) {
     return {
-      data: response.status === 204 ? undefined : await response.json(),
+      // 202 e 204 vêm sem corpo.
+      data: [202, 204].includes(response.status)
+        ? undefined
+        : await response.json(),
     } as { data: T };
   }
   if (response && [400, 401, 409, 429].includes(response.status)) {

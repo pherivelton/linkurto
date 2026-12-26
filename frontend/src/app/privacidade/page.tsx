@@ -42,7 +42,8 @@ export default function PrivacyPage() {
         <p>
           O e-mail, os links criados e a senha, de uma forma que não permite
           lê-la. Um cookie, chamado <code>__Host-sid</code>, mantém você na
-          conta.
+          conta. O e-mail também serve para enviar um link quando alguém pede
+          para criar outra senha.
         </p>
       </section>
       <section>

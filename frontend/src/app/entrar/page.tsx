@@ -16,6 +16,12 @@ export default function SignInPage() {
         button="Entrar"
         pendingButton="Entrando…"
       />
+      <Link
+        href="/esqueci-a-senha"
+        className="self-start font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"
+      >
+        Esqueci a senha
+      </Link>
       <p className="text-zinc-600 dark:text-zinc-400">
         Ainda não tem conta?{" "}
         <Link

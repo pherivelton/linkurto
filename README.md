@@ -40,12 +40,25 @@ Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê 
 - **Senha:** de 12 a 128 caracteres, com letra maiúscula, letra minúscula, um número e um caractere especial. A tela de criar conta marca cada regra cumprida, pede a senha duas vezes e só então libera o botão. Pode ter espaços, que não contam como caractere especial. Não pode ter partes do e-mail nem ser muito comum, como `Senha@123456`. Contas antigas continuam entrando com a senha que têm.
 - **Editar um link:** muda a URL de destino e a validade. O link curto, os cliques e os aparelhos continuam os mesmos, e a lista mostra quando a URL foi trocada.
 - **Minha conta:** o e-mail no topo da lista abre a página em que se troca a senha, o que desconecta os outros aparelhos, e se exclui a conta com todos os links dela.
-- **Senha esquecida:** ainda não dá para recuperar.
+- **Senha esquecida:** em "Esqueci a senha", a pessoa pede um link por e-mail e cria outra. Ele vale por 1 hora e funciona uma vez só. Neste computador, o e-mail não é enviado: vira um arquivo em `backend/var/mail`, que abre em um programa de e-mail. Em um editor de texto, o link aparece partido por um `=` no fim da linha: tire o `=` e junte as duas partes.
 - **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Trocar a senha e excluir a conta têm o mesmo limite, somado, em cada conta. Reiniciar o backend zera a contagem.
 - **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
 - **Links criados antes do login:** continuam abrindo, mas não aparecem na lista de ninguém.
 
 A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço. A `PRIVACY_EMAIL`, no mesmo arquivo, é o contato que aparece em `/privacidade`. Sem ela, o build da tela falha; ao trocá-la, compile de novo.
+
+### E-mails
+
+Em `backend/.env`, estas variáveis são obrigatórias. Sem elas, o backend não inicia e diz qual falta:
+
+| Variável | O que é |
+| --- | --- |
+| `MAIL_TRANSPORT` | `file` grava cada e-mail em `backend/var/mail`, e nada é enviado. `smtp` envia de verdade |
+| `WEB_URL` | o endereço da tela, usado nos links dos e-mails, como `http://localhost:3000`. Com `smtp`, precisa ser `https`, a não ser neste computador |
+| `SMTP_URL` | só com `smtp`: o servidor, com usuário e senha, como `smtp://usuario:senha@smtp.exemplo.com:587` |
+| `MAIL_FROM` | só com `smtp`: o remetente, como `linkurto <nao-responda@exemplo.com>` |
+
+Cada e-mail recebe no máximo 3 links por hora, e cada endereço IP faz no máximo 10 pedidos por hora.
 
 ### Cidade de quem abre o link (opcional)
 
@@ -67,6 +80,8 @@ A DB-IP publica um arquivo novo por mês; para atualizar, repita os passos. O gi
 | --- | --- | --- |
 | `POST /auth/sign-up` | cria a conta e já entra; corpo: `{ "email": "...", "password": "..." }` | 201, 400, 409, 429 |
 | `POST /auth/sign-in` | entra; mesmo corpo | 200, 400, 401, 429 |
+| `POST /auth/forgot-password` | envia o link para criar outra senha, se a conta existir; corpo: `{ "email": "..." }`. A resposta é a mesma sem conta | 202, 400, 429 |
+| `POST /auth/reset-password` | cria a senha nova com o código do link e encerra todas as sessões; corpo: `{ "token": "...", "password": "..." }` | 204, 400, 429 |
 | `POST /auth/sign-out` | encerra a sessão | 204, 401 |
 | `GET /auth/me` | diz quem está logado | 200, 401 |
 | `POST /auth/change-password` | troca a senha, encerra todas as sessões e abre uma nova; corpo: `{ "currentPassword": "...", "newPassword": "..." }` | 204, 400, 401, 429 |

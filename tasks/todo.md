@@ -75,34 +75,34 @@ Depende de: 6 e 7.
 
 ## PR 3: Recuperar a senha (PRD 0012, primeira parte)
 
-### [ ] 9. Provar o `@nestjs/mail` (S)
+### [x] 9. Provar o `@nestjs/mail` (S)
 
-- [ ] Um e-mail com acentos, em texto e HTML, é gravado em arquivo e chega a um servidor SMTP de mentira neste computador.
-- [ ] `npm audit` não aponta nada, e o pacote não roda scripts ao instalar.
+- [x] Um e-mail com acentos, em texto e HTML, é gravado em arquivo e chega a um servidor SMTP de mentira neste computador.
+- [x] `npm audit` não aponta nada, e o pacote não roda scripts ao instalar.
 
 Depende de: PR 2. A prova é descartável; só o pacote fica no projeto. **Se não funcionar, o trabalho para aqui.**
 
-### [ ] 10. Envio de e-mails (M)
+### [x] 10. Envio de e-mails (M)
 
-- [ ] `MAIL_TRANSPORT` e `WEB_URL` são obrigatórias, e com `smtp` também `SMTP_URL` e `MAIL_FROM`. Se algo faltar, a API não inicia e diz o quê.
-- [ ] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, à parte, 3 de cadastro. Cada IP provoca no máximo 10, somando tudo.
-- [ ] Uma falha no envio sai no log, sem o e-mail da pessoa nem o link. `backend/var/` fica fora do git.
+- [x] `MAIL_TRANSPORT` e `WEB_URL` são obrigatórias, e com `smtp` também `SMTP_URL` e `MAIL_FROM`. Se algo faltar, a API não inicia e diz o quê.
+- [x] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, à parte, 3 de cadastro. Cada IP provoca no máximo 10, somando tudo.
+- [x] Uma falha no envio sai no log, sem o e-mail da pessoa nem o link. `backend/var/` fica fora do git.
 
 Depende de: 9. Arquivos: `backend/src/mail/`, `backend/src/config/env.ts` e `env.spec.ts`, `backend/.env.example`, `.gitignore`, variáveis na CI e no Playwright.
 
-### [ ] 11. Recuperar a senha na API (M)
+### [x] 11. Recuperar a senha na API (M)
 
-- [ ] `POST /auth/forgot-password` responde 202 igual, com ou sem conta. O link vale 1 hora e uma vez só, mesmo com dois usos simultâneos.
-- [ ] `POST /auth/reset-password` grava a senha, encerra todas as sessões e responde 204. Senha fora das regras não gasta o link.
-- [ ] No banco fica só o hash do código, e no e-mail ele vem depois de `#`. Trocar a senha invalida os links antigos, e excluir a conta os apaga.
+- [x] `POST /auth/forgot-password` responde 202 igual, com ou sem conta. O link vale 1 hora e uma vez só, mesmo com dois usos simultâneos.
+- [x] `POST /auth/reset-password` grava a senha, encerra todas as sessões e responde 204. Senha fora das regras não gasta o link.
+- [x] No banco fica só o hash do código, e no e-mail ele vem depois de `#`. Trocar a senha invalida os links antigos, e excluir a conta os apaga.
 
 Depende de: 10. Arquivos: entidade, armazenamento e regras da recuperação em `backend/src/auth/`, migration, `auth.controller.ts`, `auth.module.ts`, `backend/test/`.
 
-### [ ] 12. Recuperar a senha na tela, e entrega (M)
+### [x] 12. Recuperar a senha na tela, e entrega (M)
 
-- [ ] `/entrar` leva a `/esqueci-a-senha`, e o link do e-mail abre `/nova-senha`, com as regras do cadastro, sendo a das partes do e-mail só um texto. O fluxo inteiro passa lendo o arquivo do e-mail.
-- [ ] Um link que não serve mais oferece pedir outro. O código do link não chega aos logs do Next.js.
-- [ ] Os nomes das páginas são reservados, `/privacidade` cita os e-mails, o README explica as variáveis, e PR aberto.
+- [x] `/entrar` leva a `/esqueci-a-senha`, e o link do e-mail abre `/nova-senha`, com as regras do cadastro, sendo a das partes do e-mail só um texto. O fluxo inteiro passa lendo o arquivo do e-mail.
+- [x] Um link que não serve mais oferece pedir outro. O código do link não chega aos logs do Next.js.
+- [x] Os nomes das páginas são reservados, `/privacidade` cita os e-mails, o README explica as variáveis, e PR aberto.
 
 Depende de: 11. Arquivos: `esqueci-a-senha/` e `nova-senha/`, em `frontend/src/app/`, `actions.ts`, `frontend/src/lib/api.ts`, `backend/src/links/links.schemas.ts`, `frontend/e2e/`.
 

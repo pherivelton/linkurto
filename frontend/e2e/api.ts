@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
+import { join } from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { API, API_FORA_DO_AR } from "../playwright.config";
 
@@ -39,6 +41,43 @@ export async function signIn(page: Page) {
     { name, value, domain: "localhost", path: "/", secure: true, httpOnly: true },
   ]);
   return { email, cookie: `${name}=${value}` };
+}
+
+const MAILS = join(__dirname, "../../backend/var/mail");
+// O nome de cada arquivo começa com a hora do envio, neste formato.
+const startedAt = new Date().toISOString().replace(/[:.]/g, "-");
+const read = new Set<string>();
+
+/** Espera o próximo e-mail para este endereço e devolve o link dele. */
+export async function linkSentTo(email: string): Promise<string> {
+  let link: string | undefined;
+  await expect
+    .poll(async () => {
+      const files = await readdir(MAILS).catch(() => []);
+      for (const file of files.filter((name) => name > startedAt)) {
+        if (link || read.has(file)) continue;
+        const mail = await readFile(join(MAILS, file), "utf8");
+        if (!mail.includes(`To: ${email}\r\n`)) continue;
+        // As linhas longas vêm partidas com "=" no fim.
+        const text = mail.replaceAll("=\r\n", "");
+        link = /http:\/\/\S+#[\w-]{43}/.exec(text)?.[0];
+        if (link) read.add(file);
+      }
+      return link;
+    })
+    .toBeDefined();
+  return link!;
+}
+
+/** Pede o link direto à API, para os testes da página que ele abre. */
+export async function askForLink(email: string): Promise<string> {
+  const response = await fetch(`${API}/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...newAddress() },
+    body: JSON.stringify({ email }),
+  });
+  expect(response.status).toBe(202);
+  return linkSentTo(email);
 }
 
 /** Sobe uma API de mentira no endereço que o WEB_SEM_API usa. */

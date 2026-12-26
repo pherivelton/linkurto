@@ -8,9 +8,15 @@ type NewPassword = ReturnType<typeof useNewPassword>;
 type InputRef = RefObject<HTMLInputElement | null>;
 
 /** O que foi digitado em NewPasswordFields, para o formulário poder conferir. */
-export function useNewPassword(passwordRef: InputRef, repeatRef: InputRef) {
+export function useNewPassword(
+  passwordRef: InputRef,
+  repeatRef: InputRef,
+  /** Na recuperação, a página não sabe o e-mail. */
+  knowsEmail = true,
+) {
+  const emptyRules = () => passwordRules("", knowsEmail ? "" : undefined);
   // Guarda só os resultados, e não a senha: a página pode continuar na memória.
-  const [rules, setRules] = useState(() => passwordRules("", ""));
+  const [rules, setRules] = useState(emptyRules);
   const [repeat, setRepeat] = useState<"empty" | "equal" | "different">("empty");
   const [passwordWarning, setPasswordWarning] = useState(false);
   const [repeatWarning, setRepeatWarning] = useState(false);
@@ -33,7 +39,7 @@ export function useNewPassword(passwordRef: InputRef, repeatRef: InputRef) {
     started: missing.length < rules.length,
     complete: missing.length === 0 && repeat === "equal",
 
-    read(email: string) {
+    read(email?: string) {
       const password = passwordRef.current?.value ?? "";
       const repeated = repeatRef.current?.value;
       const newRules = passwordRules(password, email);
@@ -46,7 +52,7 @@ export function useNewPassword(passwordRef: InputRef, repeatRef: InputRef) {
 
     clear() {
       setShowPassword(false);
-      setRules(passwordRules("", ""));
+      setRules(emptyRules());
       setRepeat("empty");
       setPasswordWarning(false);
       setRepeatWarning(false);

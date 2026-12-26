@@ -159,5 +159,8 @@ vite.config.ts.timestamp-*
 # Configuração do Claude Code só deste computador
 .claude/settings.local.json
 
+# E-mails gravados com MAIL_TRANSPORT=file: têm links que trocam a senha
+/backend/var/
+
 # Arquivo de cidades (GEOIP_DB): é grande e muda todo mês
 *.mmdb

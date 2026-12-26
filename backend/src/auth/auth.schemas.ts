@@ -61,6 +61,14 @@ export const changePasswordSchema = z
     error: 'deve ser diferente da atual',
   });
 
+export const forgotPasswordSchema = z.object({ email });
+
+// As regras que precisam do e-mail são conferidas depois: o pedido não o traz.
+export const resetPasswordSchema = z.object({
+  token: z.string('é obrigatório').min(1, 'é obrigatório'),
+  password: signUpSchema.shape.password,
+});
+
 /** O que falta na senha nova de uma conta que já existe: as regras do cadastro. */
 export function passwordProblems(email: string, password: string): string[] {
   const { error } = signUpSchema.safeParse({ email, password });
@@ -71,3 +79,5 @@ export type SignUp = z.infer<typeof signUpSchema>;
 export type SignIn = z.infer<typeof signInSchema>;
 export type ChangePassword = z.infer<typeof changePasswordSchema>;
 export type DeleteAccount = z.infer<typeof deleteAccountSchema>;
+export type ForgotPassword = z.infer<typeof forgotPasswordSchema>;
+export type ResetPassword = z.infer<typeof resetPasswordSchema>;

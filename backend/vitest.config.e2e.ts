@@ -17,6 +17,10 @@ export default defineConfig({
     include: ['**/*.e2e-spec.ts'],
     // Os arquivos compartilham o mesmo banco, então rodam um de cada vez.
     fileParallelism: false,
-    env: { DATABASE_URL },
+    env: {
+      DATABASE_URL,
+      MAIL_TRANSPORT: 'file',
+      WEB_URL: 'http://localhost:3000',
+    },
   },
 });

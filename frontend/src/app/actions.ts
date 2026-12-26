@@ -7,6 +7,8 @@ import {
   createLink,
   deleteAccount,
   deleteLink,
+  forgotPassword,
+  resetPassword,
   shortUrl,
   signIn,
   signOut,
@@ -48,7 +50,7 @@ async function authenticate(
   redirect("/");
 }
 
-export type ChangePasswordState = {
+export type NewPasswordState = {
   changed?: boolean;
   error?: string;
   /** Os campos que o erro pede para corrigir. */
@@ -56,12 +58,34 @@ export type ChangePasswordState = {
 };
 
 export async function changePasswordAction(
-  _previous: ChangePasswordState,
+  _previous: NewPasswordState,
   formData: FormData,
-): Promise<ChangePasswordState> {
+): Promise<NewPasswordState> {
   const result = await changePassword(
     String(formData.get("currentPassword") ?? ""),
     String(formData.get("newPassword") ?? ""),
+  );
+  return "error" in result ? result : { changed: true };
+}
+
+export type ForgotPasswordState = AuthState & { sent?: boolean };
+
+export async function forgotPasswordAction(
+  _previous: ForgotPasswordState,
+  formData: FormData,
+): Promise<ForgotPasswordState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const result = await forgotPassword(email);
+  return "error" in result ? { email, ...result } : { email, sent: true };
+}
+
+export async function resetPasswordAction(
+  _previous: NewPasswordState,
+  formData: FormData,
+): Promise<NewPasswordState> {
+  const result = await resetPassword(
+    String(formData.get("token") ?? ""),
+    String(formData.get("password") ?? ""),
   );
   return "error" in result ? result : { changed: true };
 }

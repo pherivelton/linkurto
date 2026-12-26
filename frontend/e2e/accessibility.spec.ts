@@ -3,9 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
 import {
   api,
+  askForLink,
+  createAccount,
   createExpiredLink,
   createLink,
   emptyList,
+  newAddress,
   PASSWORD,
   signIn,
 } from "./api";
@@ -129,6 +132,64 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await page.getByRole("button", { name: "Entrar" }).click();
       await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("/esqueci-a-senha, vazia, com erro e com o aviso", async ({
+      page,
+    }) => {
+      await page.setExtraHTTPHeaders(newAddress());
+      await page.goto("/esqueci-a-senha");
+      const email = page.getByRole("textbox", { name: "E-mail" });
+      const button = page.getByRole("button", { name: "Enviar link" });
+      await expect(button).toBeVisible();
+      await expectAccessible(page);
+
+      await button.click();
+      await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+
+      await email.fill("ninguem@exemplo.com");
+      await button.click();
+      await expect(page.getByText(/^Se ninguem@exemplo.com/)).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("/nova-senha, vazia, pela metade, recusada, pronta e com um link que não serve", async ({
+      page,
+      request,
+    }) => {
+      await page.goto(await askForLink(await createAccount(request)));
+      const save = async (password: string, repeated = password) => {
+        await page
+          .getByRole("textbox", { name: "Senha", exact: true })
+          .fill(password);
+        const repeat = page.getByRole("textbox", { name: "Repetir senha" });
+        await repeat.fill(repeated);
+        await repeat.press("Enter");
+      };
+      await expect(
+        page.getByRole("button", { name: "Salvar senha" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+
+      await save("curta", "outra");
+      await expect(page.getByText(/^Digite uma senha/)).toBeVisible();
+      await expectAccessible(page);
+
+      // Recusada com qualquer e-mail sorteado: todos começam com "pessoa".
+      await save("Pessoa-verde-corre-8");
+      await expect(page.locator("form").getByRole("alert")).toContainText(
+        "partes do seu e-mail",
+      );
+      await expectAccessible(page);
+
+      await save("Violino-verde-corre-8");
+      await expect(page.getByText(/^Senha trocada/)).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto("/nova-senha");
+      await expect(page.getByText(/^Este link não serve mais/)).toBeVisible();
       await expectAccessible(page);
     });
 
