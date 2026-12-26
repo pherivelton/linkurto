@@ -156,7 +156,9 @@ describe('Links (e2e)', () => {
       'conta',
       'criar-conta',
       'entrar',
+      'esqueci-a-senha',
       'login',
+      'nova-senha',
       'senha',
       'suporte',
     ])(

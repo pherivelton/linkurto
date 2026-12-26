@@ -43,22 +43,22 @@ Confirmação:
 
 Recuperar a senha:
 
-- [ ] `/entrar` leva a `/esqueci-a-senha`. `POST /auth/forgot-password` responde sempre 202, com ou sem conta, no mesmo tempo.
-- [ ] Se a conta existir, chega um link que vale 1 hora e uma vez só.
-- [ ] O link abre `/nova-senha`, com as regras do cadastro e a repetição da senha. A página não sabe o e-mail, então a regra das partes do e-mail aparece só como texto, e quem a confere é a API. `POST /auth/reset-password` grava a senha nova e responde 204.
-- [ ] A senha nova segue as regras do cadastro. Se for recusada, responde 400, e o link continua valendo.
-- [ ] Link inválido, usado ou vencido responde 400, e a tela oferece pedir outro. Trocar a senha por qualquer caminho invalida os links pedidos antes.
+- [x] `/entrar` leva a `/esqueci-a-senha`. `POST /auth/forgot-password` responde sempre 202, com ou sem conta, no mesmo tempo.
+- [x] Se a conta existir, chega um link que vale 1 hora e uma vez só.
+- [x] O link abre `/nova-senha`, com as regras do cadastro e a repetição da senha. A página não sabe o e-mail, então a regra das partes do e-mail aparece só como texto, e quem a confere é a API. `POST /auth/reset-password` grava a senha nova e responde 204.
+- [x] A senha nova segue as regras do cadastro. Se for recusada, responde 400, e o link continua valendo.
+- [x] Link inválido, usado ou vencido responde 400, e a tela oferece pedir outro. Trocar a senha por qualquer caminho invalida os links pedidos antes.
 - [ ] A troca encerra todas as sessões e também confirma o e-mail, gravado junto com a senha. Depois, a pessoa entra com a senha nova.
 
 Envio:
 
-- [ ] A resposta não espera o envio. Se ele falhar, o motivo sai no log, sem o e-mail da pessoa nem o link.
+- [x] A resposta não espera o envio. Se ele falhar, o motivo sai no log, sem o e-mail da pessoa nem o link.
 - [ ] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, em outra contagem, 3 de cadastro. Cada endereço IP provoca no máximo 10 por hora, somando tudo.
 - [ ] Passar do limite responde 429, igual com ou sem conta. Esgotar os cadastros de um e-mail não impede a recuperação da senha dele.
-- [ ] Os e-mails são em português, têm versão em texto e em HTML e não mostram nada digitado por quem fez o pedido.
-- [ ] `MAIL_TRANSPORT` aceita `file` ou `smtp` e é obrigatória, sem valor padrão. Com `smtp`, `SMTP_URL` e `MAIL_FROM` também são. Se algo faltar, a API não inicia e diz o quê.
-- [ ] `WEB_URL` diz o endereço da tela usado nos links, que nunca vem do pedido. Também é obrigatória, sem valor padrão.
-- [ ] O código do link vem depois de `#`, e não na parte do endereço que chega ao servidor.
+- [x] Os e-mails são em português, têm versão em texto e em HTML e não mostram nada digitado por quem fez o pedido.
+- [x] `MAIL_TRANSPORT` aceita `file` ou `smtp` e é obrigatória, sem valor padrão. Com `smtp`, `SMTP_URL` e `MAIL_FROM` também são. Se algo faltar, a API não inicia e diz o quê.
+- [x] `WEB_URL` diz o endereço da tela usado nos links, que nunca vem do pedido. Também é obrigatória, sem valor padrão.
+- [x] O código do link vem depois de `#`, e não na parte do endereço que chega ao servidor.
 
 Tela:
 
@@ -143,6 +143,7 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 - Alguém pode gastar as 3 mensagens de recuperação por hora de um e-mail. A pessoa recebe esses e-mails e pode usar o último link.
 - Quem já sabe a senha pode trocá-la e gastar essa cota, o que invalida os links e atrasa a recuperação. A saída é bloquear a conta, com o [PRD 0013](0013-controle-de-abuso.md).
 - Os limites ficam na memória, como os do login, e zeram quando a API reinicia.
+- Uma entrada com a senha antiga que esteja em andamento no instante da recuperação pode criar uma sessão, como na troca do [PRD 0010](0010-minha-conta.md#limites-conhecidos). Trocar a senha de novo a encerra.
 - Se a API parar no meio de um envio, o e-mail se perde, e a pessoa precisa pedir outro.
 - Contas criadas antes deste PRD valem como confirmadas sem prova. Por isso, a publicação deve começar com o banco vazio.
 

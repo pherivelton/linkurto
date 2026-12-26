@@ -9,8 +9,9 @@ export function isValidEmail(email: string): boolean {
   return trimmed.length <= 254 && EMAIL.test(trimmed);
 }
 
-export function passwordRules(password: string, email: string) {
-  return [
+/** Sem o e-mail, a regra das partes dele fica de fora: só a API a confere. */
+export function passwordRules(password: string, email?: string) {
+  const rules = [
     {
       label: "Pelo menos 12 caracteres",
       short: "12 caracteres",
@@ -37,15 +38,18 @@ export function passwordRules(password: string, email: string) {
       short: "caractere especial",
       met: /[\p{P}\p{S}]/u.test(password),
     },
-    {
+  ];
+  if (email !== undefined) {
+    rules.push({
       label: "Não ter partes do seu e-mail",
       short: "não ter partes do e-mail",
       met:
         password !== "" &&
         isValidEmail(email) &&
         !containsEmailPart(password, email.trim()),
-    },
-  ];
+    });
+  }
+  return rules;
 }
 
 function containsEmailPart(password: string, email: string): boolean {

@@ -10,7 +10,9 @@ const RESERVED_CODES = [
   'conta',
   'criar-conta',
   'entrar',
+  'esqueci-a-senha',
   'login',
+  'nova-senha',
   'senha',
   'suporte',
 ];

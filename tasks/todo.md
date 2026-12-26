@@ -98,11 +98,11 @@ Depende de: 9. Arquivos: `backend/src/mail/`, `backend/src/config/env.ts` e `env
 
 Depende de: 10. Arquivos: entidade, armazenamento e regras da recuperação em `backend/src/auth/`, migration, `auth.controller.ts`, `auth.module.ts`, `backend/test/`.
 
-### [ ] 12. Recuperar a senha na tela, e entrega (M)
+### [x] 12. Recuperar a senha na tela, e entrega (M)
 
-- [ ] `/entrar` leva a `/esqueci-a-senha`, e o link do e-mail abre `/nova-senha`, com as regras do cadastro, sendo a das partes do e-mail só um texto. O fluxo inteiro passa lendo o arquivo do e-mail.
-- [ ] Um link que não serve mais oferece pedir outro. O código do link não chega aos logs do Next.js.
-- [ ] Os nomes das páginas são reservados, `/privacidade` cita os e-mails, o README explica as variáveis, e PR aberto.
+- [x] `/entrar` leva a `/esqueci-a-senha`, e o link do e-mail abre `/nova-senha`, com as regras do cadastro, sendo a das partes do e-mail só um texto. O fluxo inteiro passa lendo o arquivo do e-mail.
+- [x] Um link que não serve mais oferece pedir outro. O código do link não chega aos logs do Next.js.
+- [x] Os nomes das páginas são reservados, `/privacidade` cita os e-mails, o README explica as variáveis, e PR aberto.
 
 Depende de: 11. Arquivos: `esqueci-a-senha/` e `nova-senha/`, em `frontend/src/app/`, `actions.ts`, `frontend/src/lib/api.ts`, `backend/src/links/links.schemas.ts`, `frontend/e2e/`.
 

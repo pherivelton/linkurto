@@ -149,7 +149,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
         repeatRef={repeatRef}
         name="newPassword"
         label="Senha nova"
-        hint="Pode ter espaços. Guarde bem: ainda não dá para recuperar a senha."
+        hint="Pode ter espaços."
         errorId={newRefused ? errorId : undefined}
         className={inputClassName}
       >
