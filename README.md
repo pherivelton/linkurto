@@ -45,7 +45,7 @@ O arquivo abre em um programa de e-mail. Em um editor de texto, o link aparece p
 - **Confirmar o e-mail:** a conta só funciona depois disso. O link vale por 24 horas, funciona uma vez só e pede a senha do cadastro. Quem o perdeu cria a conta de novo e recebe outro. Uma conta que ninguém confirma é apagada depois de 7 dias.
 - **Senha esquecida:** em "Esqueci a senha", a pessoa pede um link por e-mail e cria outra. Ele vale por 1 hora e funciona uma vez só.
 - **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Confirmar o e-mail tem o mesmo limite, em outra contagem. Trocar a senha e excluir a conta têm o mesmo limite, somado, em cada conta. Reiniciar o backend zera a contagem.
-- **Limites de cada conta:** 30 links novos por hora e 60 consultas por minuto, somando as estatísticas e os aparelhos.
+- **Limites de cada conta:** 1.000 links no total e 30 novos por hora. Por minuto, são 60 consultas às estatísticas e aos aparelhos, somadas, 60 à lista de links e 60 edições e exclusões, somadas.
 - **Link ou conta bloqueada:** quem administra tira do ar um link ou uma conta inteira. Veja [Controle de abuso](#controle-de-abuso).
 - **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
 - **Links criados antes do login:** continuam abrindo, mas não aparecem na lista de ninguém.

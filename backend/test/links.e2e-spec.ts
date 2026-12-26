@@ -129,6 +129,148 @@ describe('Links (e2e)', () => {
     });
   });
 
+  describe('teto de links', () => {
+    const LIMIT_MESSAGE =
+      'Você já tem 1.000 links, o máximo de cada conta. Exclua um para criar outro';
+
+    /** Grava direto no banco: pela API, seriam no máximo 30 por hora. */
+    const fill = async (total: number, extra: Partial<Link> = {}) => {
+      const { body } = await ana.get('/auth/me').expect(200);
+      const { id: userId } = body as { id: number };
+      await app.get(DataSource).manager.insert(
+        Link,
+        Array.from({ length: total }, (_, i) => ({
+          code: `cheio-${i}`,
+          url: 'https://nestjs.com',
+          userId,
+          ...extra,
+        })),
+      );
+    };
+    const total = async () =>
+      ((await ana.get('/links').expect(200)).body as Link[]).length;
+
+    it('com 1.000 links, recusa outro sem gravar, até a pessoa excluir um', async () => {
+      await fill(999);
+      const { id } = await createLink('https://nestjs.com');
+
+      const refused = await ana
+        .post('/links')
+        .send({ url: 'https://nextjs.org' })
+        .expect(409);
+
+      expect(refused.body.message).toBe(LIMIT_MESSAGE);
+      expect(await total()).toBe(1000);
+      await createLink('https://nestjs.com', ze);
+
+      await ana.delete(`/links/${id}`).expect(204);
+      await createLink('https://nextjs.org');
+      expect(await total()).toBe(1000);
+    });
+
+    it.each([
+      ['expirados', { expiresAt: new Date(0) }],
+      ['desativados', { disabledAt: new Date() }],
+    ])('os links %s também contam', async (_, extra) => {
+      await fill(1000, extra);
+
+      const refused = await ana
+        .post('/links')
+        .send({ url: 'https://nextjs.org' })
+        .expect(409);
+
+      expect(refused.body.message).toBe(LIMIT_MESSAGE);
+    });
+
+    it('quem já passou do teto continua vendo, editando e excluindo', async () => {
+      await fill(1002);
+      const { body } = await ana.get('/links').expect(200);
+      expect(body).toHaveLength(1002);
+      const [first, second] = body as Link[];
+
+      await ana
+        .patch(`/links/${first.id}`)
+        .send({ url: 'https://a.com' })
+        .expect(200);
+      await ana.delete(`/links/${second.id}`).expect(204);
+      await ana.post('/links').send({ url: 'https://a.com' }).expect(409);
+      expect(await total()).toBe(1001);
+    });
+  });
+
+  describe('limites por minuto', () => {
+    /** Faz os pedidos ao mesmo tempo e devolve quantos passaram e quais não. */
+    const repeat = async (times: number, send: (i: number) => request.Test) => {
+      const responses = await Promise.all(
+        Array.from({ length: times }, (_, i) => send(i)),
+      );
+      return {
+        accepted: responses.filter(({ status }) => status < 300).length,
+        refused: responses.filter(({ status }) => status === 429),
+      };
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('lista 60 vezes por minuto, sem gastar os outros limites', async () => {
+      const { id } = await createLink('https://nestjs.com');
+
+      const { accepted, refused } = await repeat(65, () => ana.get('/links'));
+
+      expect(accepted).toBe(60);
+      expect(refused).toHaveLength(5);
+      expect(refused[0].body.message).toBe(
+        'Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo',
+      );
+      await ana.get(`/links/${id}/stats`).expect(200);
+      await ana
+        .patch(`/links/${id}`)
+        .send({ url: 'https://a.com' })
+        .expect(200);
+      await createLink('https://nestjs.com');
+      await ze.get('/links').expect(200);
+
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+      await ana.get('/links').expect(200);
+    });
+
+    it('edita e exclui 60 vezes por minuto, somando os dois', async () => {
+      const link = await createLink('https://nestjs.com');
+      const removed = await createLink('https://nestjs.com');
+      const fromZe = await createLink('https://nestjs.com', ze);
+      const edit = (url: string) =>
+        ana.patch(`/links/${link.id}`).send({ url });
+      // Um pedido inválido não gasta o limite.
+      await edit('nestjs').expect(400);
+      await ana.delete('/links/abc').expect(400);
+      await ana.delete(`/links/${removed.id}`).expect(204);
+
+      const { accepted, refused } = await repeat(64, () =>
+        edit('https://a.com'),
+      );
+
+      expect(accepted).toBe(59);
+      expect(refused).toHaveLength(5);
+      expect(refused[0].body.message).toBe(
+        'Muitas mudanças em pouco tempo. Espere 1 minuto e tente de novo',
+      );
+      await edit('https://b.com').expect(429);
+      await ana.delete(`/links/${link.id}`).expect(429);
+      const { body } = await ana.get('/links').expect(200);
+      expect(body).toEqual([
+        expect.objectContaining({ id: link.id, url: 'https://a.com' }),
+      ]);
+      await ana.get(`/links/${link.id}/stats`).expect(200);
+      await request(app.getHttpServer()).get(`/${link.code}`).expect(302);
+      await ze.delete(`/links/${fromZe.id}`).expect(204);
+
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+      await ana.delete(`/links/${link.id}`).expect(204);
+    });
+  });
+
   describe('código próprio', () => {
     const create = (code: unknown, person = ana) =>
       person.post('/links').send({ url: 'https://nestjs.com', code });
