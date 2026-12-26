@@ -42,7 +42,11 @@ export function ChangePasswordForm({ email }: { email: string }) {
 
   // Pega o que foi digitado antes de a página carregar e, depois do envio, os
   // campos que voltaram vazios.
-  const readAgain = useEffectEvent(readFields);
+  const readAgain = useEffectEvent(() => {
+    // Senão, o leitor de tela anunciaria "0 de 6 regras" junto com o resultado.
+    newPassword.setPasswordTyped(false);
+    readFields();
+  });
   useLayoutEffect(() => readAgain(), [state]);
 
   useClearOnLeave(formRef, () => {

@@ -31,11 +31,11 @@ Depende de: 1. Arquivos: `auth.controller.ts`, `auth.schemas.ts` e `users.servic
 
 Depende de: 1. Arquivos: `frontend/src/app/conta/`, `account-bar.tsx`, `actions.ts`, `frontend/src/lib/api.ts`, `frontend/src/proxy.ts`, `frontend/e2e/`.
 
-### [ ] 4. Excluir a conta na tela (S)
+### [x] 4. Excluir a conta na tela (S)
 
-- [ ] A tela diz o que será apagado e que não dá para desfazer, e só então pede a senha.
-- [ ] Depois, a pessoa vai para `/entrar`, e o "voltar" não mostra os dados dela.
-- [ ] `/privacidade` diz que a própria pessoa pode excluir a conta.
+- [x] A tela diz o que será apagado e que não dá para desfazer, e só então pede a senha.
+- [x] Depois, a pessoa vai para `/entrar`, e o "voltar" não mostra os dados dela.
+- [x] `/privacidade` diz que a própria pessoa pode excluir a conta.
 
 Depende de: 2 e 3. Arquivos: `frontend/src/app/conta/`, `actions.ts`, `frontend/src/lib/api.ts`, `privacidade/page.tsx`, `frontend/e2e/`.
 

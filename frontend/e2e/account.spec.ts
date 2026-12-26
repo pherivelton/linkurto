@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
 import {
   api,
+  createLink,
   emptyList,
   fakeApi,
   newAddress,
@@ -72,6 +73,7 @@ test("troca a senha a partir do e-mail no topo, só com o teclado, em 360 px", a
   for (const name of ["Senha atual", "Senha nova", "Repetir senha nova"]) {
     await expect(field(page, name)).toHaveValue("");
   }
+  await expect(page.getByText(/regras da senha cumpridas/)).toHaveCount(0);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(360);
   expect(await statusOf(cookie)).toBe(401);
@@ -220,6 +222,109 @@ test("se a sessão acabar no meio da troca, leva para a página de entrar", { ta
     await page.goto(`${WEB_SEM_API}/conta`);
     await changePassword(page, PASSWORD, NEW_PASSWORD);
     await expect(page).toHaveURL(`${WEB_SEM_API}/entrar`);
+  } finally {
+    fake.close();
+  }
+});
+
+const openDialog = async (page: Page) => {
+  await page.getByRole("button", { name: "Excluir minha conta" }).click();
+  return page.getByRole("alertdialog", { name: "Excluir a conta?" });
+};
+
+test("exclui a conta, e o botão voltar não mostra os dados dela", async ({
+  page,
+}) => {
+  const { email, cookie } = await signIn(page);
+  const { code } = await createLink(page, "https://nestjs.com/");
+  await page.goto("/");
+  await expect(page.getByRole("listitem")).toContainText(`/${code}`);
+  await page.getByRole("link", { name: email }).click();
+
+  const dialog = await openDialog(page);
+  // O que será apagado vem antes do pedido da senha.
+  await expect(dialog).toHaveAccessibleDescription(
+    /links.*param de funcionar.*não dá para desfazer/i,
+  );
+  await field(page, "Senha").fill(PASSWORD);
+  await dialog.getByRole("button", { name: "Excluir conta" }).click();
+
+  await expect(page).toHaveURL("/entrar");
+  expect(await page.content()).not.toContain(email);
+  expect(await page.context().cookies()).toEqual([]);
+  expect(await statusOf(cookie)).toBe(401);
+  expect((await fetch(`${API}/${code}`, { method: "HEAD" })).status).toBe(404);
+  await page.goBack();
+  await expect(page).toHaveURL("/entrar");
+  await expect(page.getByText(email)).toHaveCount(0);
+  await expect(page.getByText(code)).toHaveCount(0);
+});
+
+test("a senha errada não exclui, e cancelar apaga o que foi digitado", async ({
+  page,
+}) => {
+  const { cookie } = await signIn(page);
+  await page.goto("/conta");
+  const dialog = await openDialog(page);
+  const password = dialog.getByRole("textbox", { name: "Senha" });
+  await expect(password).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText("Digite a sua senha.");
+  await expect(password).toBeFocused();
+
+  await password.fill("Senha-errada-1");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText("Senha: está incorreta.");
+  await expect(password).toHaveAccessibleDescription("Senha: está incorreta.");
+  await expect(password).toHaveValue("");
+  await expect(password).toBeFocused();
+  expect(await statusOf(cookie)).toBe(200);
+
+  await password.fill(PASSWORD);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Excluir minha conta" }),
+  ).toBeFocused();
+  await openDialog(page);
+  await expect(password).toHaveValue("");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+});
+
+test("com a sessão encerrada, excluir a conta leva para a página de entrar", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/conta");
+  await api(page, "/auth/sign-out", { method: "POST" });
+
+  const dialog = await openDialog(page);
+  await dialog.getByRole("textbox", { name: "Senha" }).fill(PASSWORD);
+  await dialog.getByRole("button", { name: "Excluir conta" }).click();
+
+  await expect(page).toHaveURL("/entrar");
+});
+
+test("com a API fora do ar, avisa que a conta não foi excluída", { tag: "@sem-api" }, async ({
+  page,
+}) => {
+  const fake = await fakeApi(({ url }) =>
+    url === "/auth/me"
+      ? { body: { id: 1, email: "ana@exemplo.com" } }
+      : { status: 503, body: {} },
+  );
+  try {
+    await page.context().addCookies([
+      { name: "__Host-sid", value: "valida", domain: "localhost", path: "/", secure: true, httpOnly: true },
+    ]);
+    await page.goto(`${WEB_SEM_API}/conta`);
+    const dialog = await openDialog(page);
+    await dialog.getByRole("textbox", { name: "Senha" }).fill(PASSWORD);
+    await dialog.getByRole("button", { name: "Excluir conta" }).click();
+    await expect(dialog.getByRole("alert")).toContainText(
+      "Não foi possível excluir a conta.",
+    );
   } finally {
     fake.close();
   }

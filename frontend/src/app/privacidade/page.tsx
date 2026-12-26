@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Privacidade" };
 
@@ -57,7 +58,7 @@ export default function PrivacyPage() {
           Os dados do aparelho são apagados em até 31 dias depois do seu último
           acesso ao link, e o registro de cada clique, em até 31 dias. Depois
           disso, fica só o total de cliques. O cookie do aparelho dura 30 dias.
-          Os dados da conta ficam até você pedir a exclusão.
+          Os dados da conta ficam até você a excluir.
         </p>
       </section>
       <section>
@@ -68,9 +69,21 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section>
-        <h2>Como pedir a exclusão</h2>
+        <h2>Como excluir os seus dados</h2>
         <p>
-          Escreva para{" "}
+          Se você tem conta, exclua-a em{" "}
+          <Link
+            href="/conta"
+            className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"
+          >
+            Minha conta
+          </Link>
+          : os dados dela, os links e os registros de quem os abriu são apagados
+          na hora.
+        </p>
+        <p>
+          Se você abriu um link de outra pessoa, ou não consegue entrar na sua
+          conta, escreva para{" "}
           <a
             href={`mailto:${EMAIL}`}
             className="font-medium break-all text-blue-700 underline underline-offset-4 dark:text-blue-400"
@@ -78,7 +91,7 @@ export default function PrivacyPage() {
             {EMAIL}
           </a>
           . Diga qual foi o link curto e quando você o abriu, para ser possível
-          achar os seus dados. Se for a sua conta, escreva do e-mail dela.
+          achar os seus dados. Se for sobre a sua conta, escreva do e-mail dela.
         </p>
       </section>
     </main>

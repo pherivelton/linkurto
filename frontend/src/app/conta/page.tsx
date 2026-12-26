@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getAccount } from "@/lib/api";
 import { BackLink } from "../back-link";
 import { ChangePasswordForm } from "./change-password-form";
+import { DeleteAccount } from "./delete-account";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
@@ -34,6 +35,13 @@ async function Account() {
       <section className="flex max-w-sm flex-col gap-4">
         <h2 className="text-lg font-semibold">Trocar a senha</h2>
         <ChangePasswordForm email={email} />
+      </section>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-lg font-semibold">Excluir a conta</h2>
+        <p className="text-zinc-600 dark:text-zinc-400">
+          Apaga a conta e todos os seus links, que param de funcionar.
+        </p>
+        <DeleteAccount />
       </section>
     </>
   );

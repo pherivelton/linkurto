@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import {
   changePassword,
   createLink,
+  deleteAccount,
   deleteLink,
   shortUrl,
   signIn,
@@ -61,6 +62,13 @@ export async function changePasswordAction(
     String(formData.get("newPassword") ?? ""),
   );
   return "error" in result ? result : { changed: true };
+}
+
+export async function deleteAccountAction(
+  password: string,
+): Promise<{ error: string; invalidFields?: string[] } | undefined> {
+  const result = await deleteAccount(password);
+  if ("error" in result) return result;
 }
 
 export async function signOutAction(): Promise<void> {

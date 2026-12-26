@@ -172,6 +172,19 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("/conta, ao excluir, vazia e com erro", async ({ page }) => {
+      await page.goto("/conta");
+      await page.getByRole("button", { name: "Excluir minha conta" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      await expectAccessible(page);
+
+      await dialog.getByRole("textbox", { name: "Senha" }).fill("errada");
+      await page.keyboard.press("Enter");
+      await expect(dialog.getByRole("alert")).toContainText("está incorreta");
+      await expectAccessible(page);
+    });
+
     test("estatísticas com cliques, sem cliques e de um link inexistente", async ({
       page,
     }) => {

@@ -111,6 +111,18 @@ export async function changePassword(
   return toResult(response, "Não foi possível trocar a senha.");
 }
 
+export async function deleteAccount(
+  password: string,
+): Promise<Result<undefined>> {
+  const response = await tryRequest(
+    "/auth/delete-account",
+    postJson({ password }),
+  );
+  redirectIfSignedOut(response);
+  if (response?.ok) await setSessionCookie("", 0);
+  return toResult(response, "Não foi possível excluir a conta.");
+}
+
 export async function signOut(): Promise<void> {
   const response = await request("/auth/sign-out", { method: "POST" });
   // 401: a sessão já tinha acabado, e só falta apagar o cookie.

@@ -13,6 +13,10 @@ test("abre sem login, a partir da página de entrar", async ({ page }) => {
   const main = page.getByRole("main");
   await expect(main).toContainText("endereço IP");
   await expect(main).toContainText("em até 31 dias");
+  await expect(main.getByRole("link", { name: "Minha conta" })).toHaveAttribute(
+    "href",
+    "/conta",
+  );
   // O e-mail vem de PRIVACY_EMAIL e muda de um ambiente para outro.
   const email = main.getByRole("link", { name: /^\S+@\S+$/ });
   await expect(email).toHaveAttribute(
