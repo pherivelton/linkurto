@@ -74,8 +74,8 @@ Correções da auditoria de segurança de 24/12/2026:
 - [ ] Com mais de um backend, guardar a contagem em um lugar comum, como o Redis.
 - [ ] Separar o endereço interno da API do endereço público do link curto, que hoje são o mesmo `API_URL`, e configurar em `TRUST_PROXY`, criada no [PRD 0009](0009-aparelhos-que-abriram-o-link.md), em quem a API confia para ler `X-Forwarded-For`. Sem isso, o limite por endereço pode contar todo mundo como uma pessoa só, e o serviço inteiro registraria no máximo 300 cliques por minuto. O servidor da frente também precisa cuidar desse cabeçalho na API.
 - [ ] Tornar configurável o endereço em que a tela e a API atendem, hoje fixo em `127.0.0.1`.
-- [ ] Permitir trocar a senha, encerrando as sessões abertas em todos os aparelhos. Hoje, quem teve a senha descoberta não consegue expulsar o invasor.
-- [ ] Permitir que a pessoa exclua a própria conta e os dados dela, o que a LGPD provavelmente exige.
+- [x] Permitir trocar a senha, encerrando as sessões abertas em todos os aparelhos. Feito no [PRD 0010](0010-minha-conta.md).
+- [x] Permitir que a pessoa exclua a própria conta e os dados dela, o que a LGPD provavelmente exige. Feito no [PRD 0010](0010-minha-conta.md).
 - [ ] Ter como desativar um link malicioso criado por outra pessoa e um contato para denúncias.
 - [ ] Rever a senha do banco, que hoje é a do exemplo, e trocar o usuário, que hoje tem poder total sobre o servidor de banco, por um comum.
 - [ ] Limitar a criação de links. Uma conta criou 300 em 5 segundos, e poderia ocupar todos os códigos bons.

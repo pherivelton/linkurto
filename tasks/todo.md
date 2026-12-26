@@ -39,9 +39,9 @@ Depende de: 1. Arquivos: `frontend/src/app/conta/`, `account-bar.tsx`, `actions.
 
 Depende de: 2 e 3. Arquivos: `frontend/src/app/conta/`, `actions.ts`, `frontend/src/lib/api.ts`, `privacidade/page.tsx`, `frontend/e2e/`.
 
-### [ ] 5. Entrega (S)
+### [x] 5. Entrega (S)
 
-- [ ] README, `AGENTS.md` e as pendências do PRD 0007 atualizados. PRD 0010 entregue, índice dos PRDs apontando para este plano, e PR aberto.
+- [x] README, `AGENTS.md` e as pendências do PRD 0007 atualizados. PRD 0010 entregue, índice dos PRDs apontando para este plano, e PR aberto.
 
 Depende de: 1 a 4.
 

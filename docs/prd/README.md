@@ -13,7 +13,7 @@ Um PRD (documento de requisitos do produto) por funcionalidade. Ele registra o q
 | [0007 - Proteção do login](0007-protecao-do-login.md) | Entregue |
 | [0008 - Validação no cadastro](0008-validacao-no-cadastro.md) | Entregue |
 | [0009 - Aparelhos que abriram o link](0009-aparelhos-que-abriram-o-link.md) | Entregue |
-| [0010 - Minha conta](0010-minha-conta.md) | Aprovado |
+| [0010 - Minha conta](0010-minha-conta.md) | Entregue |
 | [0011 - Editar link](0011-editar-link.md) | Aprovado |
 | [0012 - Confirmar o e-mail e recuperar a senha](0012-confirmar-email-e-recuperar-senha.md) | Aprovado |
 | [0013 - Controle de abuso](0013-controle-de-abuso.md) | Aprovado |

@@ -20,7 +20,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - **API:** só o servidor do Next.js fala com o backend, por `src/lib/api.ts` e pela variável `API_URL`. O navegador nunca chama a API, por isso ela não libera CORS.
 - **Login:** `src/lib/api.ts` repassa só o cookie `__Host-sid` entre o navegador e a API, e o endereço de quem acessa, que a API usa no limite de tentativas. Quando a API responde 401, ele leva para `/entrar`. `redirect()` funciona lançando um erro, então não o chame dentro de um `try`.
-- **Página nova que exige login:** em `src/proxy.ts`, inclua o caminho no `matcher` e na mesma condição de `"/"` e `"/links/"`. Sem isso, ela aparece por um instante antes de ir para `/entrar`. Ali ele só olha se o cookie existe; quem protege os dados é a API.
+- **Página nova que exige login:** em `src/proxy.ts`, inclua o caminho no `matcher` e na mesma condição de `"/"`, `"/conta"` e `"/links/"`. Sem isso, ela aparece por um instante antes de ir para `/entrar`. Ali ele só olha se o cookie existe; quem protege os dados é a API.
 - **Privacidade:** `src/app/privacidade/page.tsx` lista o que é guardado de quem abre um link e de quem tem conta. Ao guardar um dado novo, ou mudar por quanto tempo, atualize a página. O e-mail vem de `PRIVACY_EMAIL`, lida no build, que falha sem ela.
 - **Cabeçalhos de segurança:** ficam em `next.config.ts`. Para carregar algo de outro site (script, imagem, fonte), inclua o endereço dele lá, ou o navegador bloqueia.
 - **Apagar o cookie:** `cookies().delete()` não apaga o `__Host-sid`, porque não envia `Secure`. Use `setSessionCookie("", 0)`.
@@ -29,6 +29,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Dados sem cache:** com `cacheComponents` ligado, o que busca dados fica dentro de um `<Suspense>`, ou o build falha.
 - **Datas:** mostre com `LocalTime` (`src/app/local-time.tsx`), que usa o fuso do computador da pessoa. O servidor não sabe esse fuso, então quem converte uma data digitada é o navegador.
 - **Validação:** quem valida é a API, e a tela mostra a mensagem dela. Só o cadastro também confere durante a digitação, com uma cópia das regras em `src/lib/sign-up-rules.ts`. Ao mudar uma regra, mude nos dois lados: `e2e/sign-up-rules.spec.ts` falha se eles discordarem.
+- **Campos de senha:** para criar uma senha, use `NewPasswordFields`, que traz as regras, a repetição e "Mostrar senha". Todo formulário com senha usa `useClearOnLeave`, que apaga o que foi digitado quando a pessoa sai da página.
 - **Avisos:** o elemento com `role="status"` fica sempre na página e só o texto muda. Para esconder o vazio, use `empty:sr-only`, e não `empty:hidden`, que faz o leitor de tela perder o aviso.
 - **Testes:** `npm run test:e2e` compila tudo e sobe o backend e o frontend nas portas 3100 a 3103, com o banco `encurtador_test`. Pode rodar junto com o ambiente de desenvolvimento. Depois do build, `npx playwright test <nome>` roda um arquivo só; se o código mudou, compile de novo antes.
 - **Título da página:** toda página nova precisa de um `h1` com `tabIndex={-1}`. `FocusHeading` leva o foco para ele ao trocar de página; sem isso, o Tab começa no lugar errado.

@@ -1,6 +1,6 @@
 # 0010 - Minha conta
 
-**Status:** Aprovado em 25/12/2026
+**Status:** Entregue ([PR #30](https://github.com/pherivelton/linkurto/pull/30))
 
 ## Problema
 
@@ -14,36 +14,36 @@ Em uma página própria, a pessoa troca a senha, o que encerra as sessões em to
 
 Trocar a senha:
 
-- [ ] `POST /auth/change-password` recebe `currentPassword` e `newPassword` e responde 204.
-- [ ] A senha nova segue as mesmas regras do cadastro, inclusive não ter partes do e-mail e não ser muito comum. Fora disso, responde 400 com tudo o que falta.
-- [ ] Senha atual errada responde 400, no campo `currentPassword`, e nada muda. Senha nova igual à atual também responde 400.
-- [ ] Depois da troca, a senha antiga não entra mais, e as sessões dos outros aparelhos deixam de funcionar.
-- [ ] Quem trocou continua logado, com um cookie novo. O cookie antigo deixa de funcionar, mesmo que alguém o tenha copiado.
-- [ ] Se a senha mudar por outro caminho enquanto a troca confere a atual, a troca responde 400 e não grava nada.
+- [x] `POST /auth/change-password` recebe `currentPassword` e `newPassword` e responde 204.
+- [x] A senha nova segue as mesmas regras do cadastro, inclusive não ter partes do e-mail e não ser muito comum. Fora disso, responde 400 com tudo o que falta.
+- [x] Senha atual errada responde 400, no campo `currentPassword`, e nada muda. Senha nova igual à atual também responde 400.
+- [x] Depois da troca, a senha antiga não entra mais, e as sessões dos outros aparelhos deixam de funcionar.
+- [x] Quem trocou continua logado, com um cookie novo. O cookie antigo deixa de funcionar, mesmo que alguém o tenha copiado.
+- [x] Se a senha mudar por outro caminho enquanto a troca confere a atual, a troca responde 400 e não grava nada.
 
 Excluir a conta:
 
-- [ ] `POST /auth/delete-account` recebe `password` e responde 204. Senha errada responde 400, e nada é apagado.
-- [ ] A exclusão apaga a conta, as sessões em todos os aparelhos, os links e os cliques e aparelhos deles. Se uma parte falhar, nada é apagado.
-- [ ] Um link criado ao mesmo tempo que a exclusão não sobra no banco, e esse pedido responde 401.
-- [ ] Os links curtos da conta passam a responder 404, e o mesmo e-mail pode criar uma conta nova, vazia.
-- [ ] Nada muda nas contas e nos links das outras pessoas, nem nos links antigos sem dono.
+- [x] `POST /auth/delete-account` recebe `password` e responde 204. Senha errada responde 400, e nada é apagado.
+- [x] A exclusão apaga a conta, as sessões em todos os aparelhos, os links e os cliques e aparelhos deles. Se uma parte falhar, nada é apagado.
+- [x] Um link criado ao mesmo tempo que a exclusão não sobra no banco, e esse pedido responde 401.
+- [x] Os links curtos da conta passam a responder 404, e o mesmo e-mail pode criar uma conta nova, vazia.
+- [x] Nada muda nas contas e nos links das outras pessoas, nem nos links antigos sem dono.
 
 Nas duas rotas:
 
-- [ ] Sem login, respondem 401.
-- [ ] Depois de 10 tentativas da mesma conta em 15 minutos, somando as duas rotas, a próxima responde 429, mesmo com a senha certa. O resto do sistema continua funcionando para ela.
-- [ ] As senhas nunca aparecem em respostas nem em logs.
+- [x] Sem login, respondem 401.
+- [x] Depois de 10 tentativas da mesma conta em 15 minutos, somando as duas rotas, a próxima responde 429, mesmo com a senha certa. O resto do sistema continua funcionando para ela.
+- [x] As senhas nunca aparecem em respostas nem em logs.
 
 Tela:
 
-- [ ] O e-mail no topo da lista leva a `/conta`, que exige login.
-- [ ] A troca pede a senha atual, a nova e a repetição da nova, com a mesma lista de regras do cadastro. Ao dar certo, a tela avisa que os outros aparelhos saíram da conta.
-- [ ] A exclusão explica o que será apagado, que os links param de funcionar e que não dá para desfazer. Só depois ela pede a senha e a confirmação.
-- [ ] Depois de excluir, a pessoa vai para `/entrar`, e o botão "voltar" não mostra os dados dela.
-- [ ] Os erros aparecem junto do campo certo. As senhas digitadas são apagadas ao sair da página.
-- [ ] A página funciona em 360 px de largura, só com o teclado e com leitor de tela.
-- [ ] `/privacidade` passa a dizer que a própria pessoa pode excluir a conta.
+- [x] O e-mail no topo da lista leva a `/conta`, que exige login.
+- [x] A troca pede a senha atual, a nova e a repetição da nova, com a mesma lista de regras do cadastro. Ao dar certo, a tela avisa que os outros aparelhos saíram da conta.
+- [x] A exclusão explica o que será apagado, que os links param de funcionar e que não dá para desfazer. Só depois ela pede a senha e a confirmação.
+- [x] Depois de excluir, a pessoa vai para `/entrar`, e o botão "voltar" não mostra os dados dela.
+- [x] Os erros aparecem junto do campo certo. As senhas digitadas são apagadas ao sair da página.
+- [x] A página funciona em 360 px de largura, só com o teclado e com leitor de tela.
+- [x] `/privacidade` passa a dizer que a própria pessoa pode excluir a conta.
 
 ## Fora do escopo
 
