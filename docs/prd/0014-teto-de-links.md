@@ -1,6 +1,6 @@
 # 0014 - Teto de links
 
-**Status:** Aprovado
+**Status:** Entregue ([PR #37](https://github.com/pherivelton/linkurto/pull/37))
 
 ## Problema
 
