@@ -49,25 +49,25 @@ Depende de: 1 a 4.
 
 ## PR 2: Editar link (PRD 0011)
 
-### [ ] 6. Editar na API (M)
+### [x] 6. Editar na API (M)
 
-- [ ] `PATCH /links/:id` muda só o que foi enviado. `expiresAt: null` tira a validade; pedido vazio ou com `code` responde 400.
-- [ ] O próximo acesso vai para a URL nova, e o total, os cliques e os aparelhos não mudam.
-- [ ] `urlChangedAt` só muda quando a URL fica diferente. O link de outra pessoa responde 404.
+- [x] `PATCH /links/:id` muda só o que foi enviado. `expiresAt: null` tira a validade; pedido vazio ou com `code` responde 400.
+- [x] O próximo acesso vai para a URL nova, e o total, os cliques e os aparelhos não mudam.
+- [x] `urlChangedAt` só muda quando a URL fica diferente. O link de outra pessoa responde 404.
 
 Depende de: PR 1. Arquivos: `link.entity.ts`, `links.schemas.ts`, `links.service.ts` e `links.controller.ts`, em `backend/src/links/`, migration, `backend/test/links.e2e-spec.ts`.
 
-### [ ] 7. Editar na tela (M)
+### [x] 7. Editar na tela (M)
 
-- [ ] "Editar" abre um diálogo com a URL e a validade, no horário da pessoa. Só o que mudou é enviado, então dá para corrigir a URL de um link expirado.
-- [ ] Erros ficam junto do campo sem perder o que foi digitado, e o foco volta ao botão ao salvar ou cancelar.
-- [ ] A lista mostra a data da troca de URL. Um link excluído em outra aba avisa e some da lista.
+- [x] "Editar" abre um diálogo com a URL e a validade, no horário da pessoa. Só o que mudou é enviado, então dá para corrigir a URL de um link expirado.
+- [x] Erros ficam junto do campo sem perder o que foi digitado, e o foco volta ao botão ao salvar ou cancelar.
+- [x] A lista mostra a data da troca de URL. Um link excluído em outra aba avisa e some da lista.
 
 Depende de: 6. Arquivos: `edit-link.tsx` (novo), `link-list.tsx` e `actions.ts`, em `frontend/src/app/`, `frontend/src/lib/api.ts`, `frontend/e2e/`.
 
-### [ ] 8. Entrega (S)
+### [x] 8. Entrega (S)
 
-- [ ] README atualizado, o PRD 0005 aponta para o 0011, que fica como entregue, e PR aberto.
+- [x] README atualizado, o PRD 0005 aponta para o 0011, que fica como entregue, e PR aberto.
 
 Depende de: 6 e 7.
 

@@ -37,7 +37,7 @@ Tela:
 
 ## Fora do escopo
 
-- Mudar o código, a URL ou a validade depois de criar. É preciso excluir e criar outro.
+- Mudar o código, a URL ou a validade depois de criar. É preciso excluir e criar outro. A URL e a validade passaram a poder ser editadas depois, no [PRD 0011](0011-editar-link.md).
 - Validade por número de cliques.
 - Apagar links expirados sozinho.
 - Senha no link.

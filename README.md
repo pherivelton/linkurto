@@ -38,6 +38,7 @@ Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê 
 - **Safari:** pode recusar o cookie de login em `http://localhost`. Use Chrome, Edge ou Firefox.
 - **Outro aparelho:** a tela e a API só atendem neste computador. Pelo IP da rede, nada abre.
 - **Senha:** de 12 a 128 caracteres, com letra maiúscula, letra minúscula, um número e um caractere especial. A tela de criar conta marca cada regra cumprida, pede a senha duas vezes e só então libera o botão. Pode ter espaços, que não contam como caractere especial. Não pode ter partes do e-mail nem ser muito comum, como `Senha@123456`. Contas antigas continuam entrando com a senha que têm.
+- **Editar um link:** muda a URL de destino e a validade. O link curto, os cliques e os aparelhos continuam os mesmos, e a lista mostra quando a URL foi trocada.
 - **Minha conta:** o e-mail no topo da lista abre a página em que se troca a senha, o que desconecta os outros aparelhos, e se exclui a conta com todos os links dela.
 - **Senha esquecida:** ainda não dá para recuperar.
 - **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Trocar a senha e excluir a conta têm o mesmo limite, somado, em cada conta. Reiniciar o backend zera a contagem.
@@ -71,9 +72,10 @@ A DB-IP publica um arquivo novo por mês; para atualizar, repita os passos. O gi
 | `POST /auth/change-password` | troca a senha, encerra todas as sessões e abre uma nova; corpo: `{ "currentPassword": "...", "newPassword": "..." }` | 204, 400, 401, 429 |
 | `POST /auth/delete-account` | exclui a conta e todos os links dela; corpo: `{ "password": "..." }` | 204, 400, 401, 429 |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409 |
-| `GET /links` | lista os próprios links com o total de cliques e a validade, do mais novo para o mais antigo | 200, 401 |
+| `GET /links` | lista os próprios links com o total de cliques, a validade e a data da última troca de URL, do mais novo para o mais antigo | 200, 401 |
 | `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7 ou 30 | 200, 400, 401, 404 |
 | `GET /links/:id/devices` | quantos aparelhos abriram um dos próprios links e os dados dos 100 vistos por último | 200, 400, 401, 404 |
+| `PATCH /links/:id` | muda a URL, a validade ou as duas; corpo: `{ "url": "https://...", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que o campo ausente não muda e `"expiresAt": null` tira a validade | 200, 400, 401, 404 |
 | `DELETE /links/:id` | exclui um dos próprios links, com os cliques e os aparelhos dele | 204, 400, 401, 404 |
 | `GET /:code` | redireciona para a URL original e conta um clique; não exige login | 302, 404, 410 |
 
