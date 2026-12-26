@@ -3,6 +3,7 @@
 import {
   createContext,
   use,
+  useLayoutEffect,
   useRef,
   useState,
   useTransition,
@@ -39,6 +40,13 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [deleted, setDeleted] = useState("");
   const [pending, startTransition] = useTransition();
+
+  // Ao sair da página, o Next.js só a esconde. Aberta, a confirmação bloquearia
+  // os cliques na outra página.
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    return () => element?.close();
+  }, []);
 
   function ask(link: LinkToDelete) {
     setLink(link);

@@ -68,7 +68,7 @@ A DB-IP publica um arquivo novo por mês; para atualizar, repita os passos. O gi
 | `POST /auth/sign-in` | entra; mesmo corpo | 200, 400, 401, 429 |
 | `POST /auth/sign-out` | encerra a sessão | 204, 401 |
 | `GET /auth/me` | diz quem está logado | 200, 401 |
-| `POST /auth/change-password` | troca a senha, encerra as outras sessões e muda o cookie; corpo: `{ "currentPassword": "...", "newPassword": "..." }` | 204, 400, 401, 429 |
+| `POST /auth/change-password` | troca a senha, encerra todas as sessões e abre uma nova; corpo: `{ "currentPassword": "...", "newPassword": "..." }` | 204, 400, 401, 429 |
 | `POST /auth/delete-account` | exclui a conta e todos os links dela; corpo: `{ "password": "..." }` | 204, 400, 401, 429 |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409 |
 | `GET /links` | lista os próprios links com o total de cliques e a validade, do mais novo para o mais antigo | 200, 401 |

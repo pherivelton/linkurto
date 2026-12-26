@@ -48,6 +48,9 @@ export function useNewPassword(passwordRef: InputRef, repeatRef: InputRef) {
       setShowPassword(false);
       setRules(passwordRules("", ""));
       setRepeat("empty");
+      setPasswordWarning(false);
+      setRepeatWarning(false);
+      setPasswordTyped(false);
     },
 
     /** O foco vem antes: sair de um campo também mexe nos avisos. */
@@ -114,15 +117,24 @@ export function NewPasswordFields({
           onBlur={checkRepeat}
           aria-invalid={Boolean(errorId) || state.passwordWarning || undefined}
           aria-describedby={[
+            state.passwordWarning && `${id}-aviso`,
+            errorId,
             `${id}-dica`,
             // Só o texto das regras: se mudasse a cada letra, o leitor de
             // tela leria a lista inteira de novo.
             ...rules.map((_, index) => `${id}-regra-${index}`),
-            errorId,
           ]
             .filter(Boolean)
             .join(" ")}
         />
+        <p
+          id={`${id}-aviso`}
+          role="status"
+          className="text-sm text-red-700 empty:sr-only dark:text-red-400"
+        >
+          {state.passwordWarning &&
+            "Digite uma senha que cumpra todas as regras abaixo"}
+        </p>
         {children}
         <label className="flex items-center gap-2 self-start py-1 text-sm">
           <input

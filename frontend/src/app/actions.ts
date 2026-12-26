@@ -64,10 +64,11 @@ export async function changePasswordAction(
   return "error" in result ? result : { changed: true };
 }
 
+// FormData: em desenvolvimento, o Next.js escreve os outros argumentos no terminal.
 export async function deleteAccountAction(
-  password: string,
+  formData: FormData,
 ): Promise<{ error: string; invalidFields?: string[] } | undefined> {
-  const result = await deleteAccount(password);
+  const result = await deleteAccount(String(formData.get("password") ?? ""));
   if ("error" in result) return result;
 }
 

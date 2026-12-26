@@ -24,7 +24,7 @@ Trocar a senha:
 Excluir a conta:
 
 - [x] `POST /auth/delete-account` recebe `password` e responde 204. Senha errada responde 400, e nada é apagado.
-- [x] A exclusão apaga a conta, as sessões em todos os aparelhos, os links e os cliques e aparelhos deles. Se uma parte falhar, nada é apagado.
+- [x] A exclusão apaga a conta, as sessões em todos os aparelhos, os links e os cliques, falhas e aparelhos deles. Se uma parte falhar, nada é apagado.
 - [x] Um link criado ao mesmo tempo que a exclusão não sobra no banco, e esse pedido responde 401.
 - [x] Os links curtos da conta passam a responder 404, e o mesmo e-mail pode criar uma conta nova, vazia.
 - [x] Nada muda nas contas e nos links das outras pessoas, nem nos links antigos sem dono.
@@ -64,7 +64,7 @@ Nenhuma mudança. A exclusão apaga os links antes da conta, em uma transação,
 | Pedir a senha atual nas duas ações | uma sessão aberta em um computador emprestado não basta para tomar ou apagar a conta |
 | 400 para a senha atual errada, e não 401 | a tela trata 401 como sessão encerrada e levaria a pessoa para `/entrar` |
 | Trocar também o cookie de quem fez a troca | se o invasor copiou esse cookie, encerrar só as outras sessões não o expulsaria |
-| Usar `SignInService.rotateSession()` e `SessionService.revokeAll()` | já vêm no `@nestjs/authentication` instalado. Servem para a troca; na exclusão, as sessões são apagadas na mesma transação do resto |
+| Apagar as sessões na mesma transação que grava a senha, e não com `SessionService.revokeAll()` | se apagar as sessões falhasse depois, a senha já teria mudado e o invasor continuaria na conta. Quem trocou recebe em seguida uma sessão nova, com `SignInService.signIn()` |
 | `POST` para excluir, e não `DELETE` | a senha vai no corpo, e alguns servidores no caminho descartam o corpo de um `DELETE` |
 | Excluir a conta apaga também os links | é o que se espera de "excluir meus dados". Sem dono, eles continuariam abrindo sem ninguém para corrigi-los |
 | Apagar os links explicitamente, sem mudar a chave estrangeira | o [PRD 0013](0013-controle-de-abuso.md) precisa que um link desativado por abuso continue existindo sem dono |
@@ -83,13 +83,19 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é o acesso 
 | O invasor trocar a senha no mesmo instante em que a pessoa a troca ou recupera | a troca só grava se a senha conferida ainda for a que está no banco |
 | Trocar a senha ou excluir a conta de outra pessoa | a conta vem sempre da sessão, e nunca do pedido |
 | A exclusão deixar dados para trás | tudo acontece em uma transação, e um teste confere cada tabela |
-| Senha gigante feita para travar a API | a nova tem o limite de 128 caracteres; a atual também será limitada antes de ser conferida |
+| Senha gigante feita para travar a API | a nova e a atual têm um limite de tamanho, conferido antes da parte demorada |
+| Repetir pedidos só para conferir as regras da senha nova, que pesam no servidor | limite de 100 por conta em 15 minutos, separado do limite de 10 da senha atual |
 
 ## Limites conhecidos
 
 - Excluir a conta libera os códigos dos links, e outra pessoa pode usá-los, como já acontece ao excluir um link.
 - Alguém com a sessão aberta pode gastar as 10 tentativas e impedir a troca por 15 minutos, quantas vezes quiser. A saída é recuperar a senha, com o PRD 0012.
 - Uma entrada com a senha antiga que esteja em andamento no instante da troca pode criar uma sessão. Trocar a senha de novo a encerra.
+- Se a conta for excluída no instante em que alguém entra nela ou troca a senha, pode sobrar no banco uma sessão sem dono, que não dá acesso a nada e some quando vence.
+- Quem abre duas contas com a mesma senha no mesmo navegador exclui a última em que entrou, mesmo que a aba mostre a outra.
+- As falhas de clique de um link excluído antes da conta, ou gravadas durante a exclusão, ficam até a limpeza de 30 dias. Elas têm só o código do link e o erro.
+- Se o banco cair entre a troca da senha e a criação da sessão nova, a tela diz que não deu para trocar, mas a senha já é a nova e todos saíram da conta.
+- A página foi conferida com testes automáticos e só com o teclado, mas não com um leitor de tela de verdade.
 - A exclusão não alcança cópias de segurança do banco. Hoje não há nenhuma; ao publicar, elas precisam de um prazo.
 
 ## Testes

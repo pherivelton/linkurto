@@ -94,6 +94,7 @@ test("a senha atual errada aparece no campo dela, e nada muda", async ({
   await changePassword(page, "Senha-errada-1", NEW_PASSWORD);
 
   await expect(alert(page)).toHaveText("Senha atual: está incorreta.");
+  await expect(field(page, "Senha atual")).toBeFocused();
   await expect(field(page, "Senha atual")).toHaveAccessibleDescription(
     "Senha atual: está incorreta.",
   );
@@ -112,8 +113,9 @@ test("a senha nova recusada pela API aparece no campo dela, até mudar", async (
   await expect(alert(page)).toHaveText("Senha nova: deve ser diferente da atual.");
   await expect(field(page, "Senha nova")).toHaveAttribute("aria-invalid", "true");
   await expect(field(page, "Senha nova")).toHaveAccessibleDescription(
-    /Senha nova: deve ser diferente da atual\.$/,
+    /^Senha nova: deve ser diferente da atual\./,
   );
+  await expect(field(page, "Senha nova")).toBeFocused();
   await expect(field(page, "Senha atual")).not.toHaveAttribute("aria-invalid");
 
   await field(page, "Senha nova").fill(NEW_PASSWORD);
@@ -144,6 +146,15 @@ test("a senha nova segue as regras do cadastro, e o envio mostra o que falta", a
   ).toContainText(": falta");
   await submit();
   await expect(field(page, "Senha nova")).toBeFocused();
+  // status: com Enter dentro do campo, o foco não muda para o aviso ser lido.
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Digite uma senha que cumpra todas as regras abaixo" }),
+  ).toBeVisible();
+  await expect(field(page, "Senha nova")).toHaveAccessibleDescription(
+    /^Digite uma senha que cumpra/,
+  );
 
   await field(page, "Senha nova").fill(NEW_PASSWORD);
   await expect(page.getByText(": falta")).toHaveCount(0);
@@ -166,6 +177,46 @@ test("sair da página apaga as senhas digitadas", async ({ page }) => {
   await expect(page).toHaveURL("/conta");
   for (const name of names) await expect(field(page, name)).toHaveValue("");
   await expect(field(page, "Senha nova")).toHaveAttribute("type", "password");
+});
+
+test("o resultado da troca some ao tentar de novo e ao sair da página", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/conta");
+  const changed = page.getByText(/^Senha trocada/);
+  const leaveAndReturn = async () => {
+    await page.getByRole("link", { name: "Voltar para seus links" }).click();
+    await expect(page).toHaveURL("/");
+    await page.goBack();
+    await expect(field(page, "Senha atual")).toBeVisible();
+  };
+
+  await changePassword(page, PASSWORD, NEW_PASSWORD);
+  await expect(changed).toBeVisible();
+  await field(page, "Senha atual").press("Enter");
+  await expect(page.getByText("Digite a senha atual")).toBeVisible();
+  await expect(changed).toHaveCount(0);
+
+  await leaveAndReturn();
+  await expect(page.getByText("Digite a senha atual")).toHaveCount(0);
+
+  await changePassword(page, "Senha-errada-1", PASSWORD);
+  await expect(alert(page)).toHaveText("Senha atual: está incorreta.");
+  await leaveAndReturn();
+  await expect(alert(page)).toHaveCount(0);
+  await expect(field(page, "Senha atual")).not.toBeFocused();
+});
+
+test("o gerenciador de senhas sabe de qual conta é a senha nova", async ({
+  page,
+}) => {
+  const { email } = await signIn(page);
+  await page.goto("/conta");
+
+  await expect(page.locator('form input[autocomplete="username"]')).toHaveValue(
+    email,
+  );
 });
 
 test("depois de muitas tentativas, avisa quanto tempo esperar", async ({
@@ -201,30 +252,6 @@ test("com a sessão encerrada, trocar a senha leva para a página de entrar", as
   await changePassword(page, PASSWORD, NEW_PASSWORD);
 
   await expect(page).toHaveURL("/entrar");
-});
-
-test("se a sessão acabar no meio da troca, leva para a página de entrar", { tag: "@sem-api" }, async ({
-  page,
-}) => {
-  let changed = false;
-  const fake = await fakeApi(({ url }) => {
-    if (url === "/auth/change-password") {
-      changed = true;
-      return { status: 204 }; // sem o cookie novo
-    }
-    if (changed) return { status: 401, body: { message: "Unauthorized" } };
-    return { body: { id: 1, email: "ana@exemplo.com" } };
-  });
-  try {
-    await page.context().addCookies([
-      { name: "__Host-sid", value: "antigo", domain: "localhost", path: "/", secure: true, httpOnly: true },
-    ]);
-    await page.goto(`${WEB_SEM_API}/conta`);
-    await changePassword(page, PASSWORD, NEW_PASSWORD);
-    await expect(page).toHaveURL(`${WEB_SEM_API}/entrar`);
-  } finally {
-    fake.close();
-  }
 });
 
 const openDialog = async (page: Page) => {
@@ -290,6 +317,51 @@ test("a senha errada não exclui, e cancelar apaga o que foi digitado", async ({
   await openDialog(page);
   await expect(password).toHaveValue("");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
+});
+
+test("voltar com a confirmação aberta não trava a página anterior", async ({
+  page,
+}) => {
+  const { email } = await signIn(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: email }).click();
+  const dialog = await openDialog(page);
+
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: email }).click();
+
+  await expect(page).toHaveURL("/conta");
+  await expect(field(page, "Senha atual")).toBeVisible();
+  await expect(dialog).toBeHidden();
+});
+
+test("durante a exclusão, não dá para cancelar", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/conta");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/conta", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  const dialog = await openDialog(page);
+  await dialog.getByRole("textbox", { name: "Senha" }).fill(PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Excluindo…" })).toBeVisible();
+
+  await expect(
+    dialog.getByRole("status").filter({ hasText: "Excluindo a conta" }),
+  ).toBeAttached();
+  // Dois: o navegador só deixa impedir o primeiro.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  // force: o Playwright espera o fim do aria-disabled.
+  await dialog.getByRole("button", { name: "Cancelar" }).click({ force: true });
+  await expect(dialog).toBeVisible();
+
+  release();
+  await expect(page).toHaveURL("/entrar");
 });
 
 test("com a sessão encerrada, excluir a conta leva para a página de entrar", async ({

@@ -149,6 +149,9 @@ test("tentar enviar mostra o que falta e leva ao campo", async ({ page }) => {
   await expect(
     page.getByText("5 de 6 regras da senha cumpridas. Falta: número"),
   ).toBeAttached();
+  await expect(
+    page.getByText("Digite uma senha que cumpra todas as regras abaixo"),
+  ).toBeVisible();
 
   await passwordField(page).fill(PASSWORD);
   await expect(passwordField(page)).not.toHaveAttribute("aria-invalid");

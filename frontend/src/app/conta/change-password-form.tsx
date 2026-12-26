@@ -22,6 +22,9 @@ const inputClassName =
 /** O e-mail serve só para conferir a regra de não o ter na senha. */
 export function ChangePasswordForm({ email }: { email: string }) {
   const [state, formAction, pending] = useActionState(changePasswordAction, {});
+  // O resultado some ao sair da página e ao tentar de novo.
+  const [seen, setSeen] = useState<typeof state>();
+  const result = pending || seen === state ? {} : state;
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const currentRef = useRef<HTMLInputElement>(null);
@@ -46,18 +49,23 @@ export function ChangePasswordForm({ email }: { email: string }) {
     // Senão, o leitor de tela anunciaria "0 de 6 regras" junto com o resultado.
     newPassword.setPasswordTyped(false);
     readFields();
+    const [refused] = result.invalidFields ?? [];
+    if (refused === "currentPassword") currentRef.current?.focus();
+    if (refused === "newPassword") passwordRef.current?.focus();
   });
   useLayoutEffect(() => readAgain(), [state]);
 
   useClearOnLeave(formRef, () => {
+    setSeen(state);
     setCurrentTyped(false);
+    setCurrentWarning(false);
     newPassword.clear();
   });
 
   const incomplete = !currentTyped || !newPassword.complete;
   // Uma recusa deixa de valer quando a pessoa digita outra senha: os campos
   // voltam vazios depois do envio.
-  const refused = pending ? undefined : state.invalidFields?.[0];
+  const refused = result.invalidFields?.[0];
   const currentRefused = refused === "currentPassword" && !currentTyped;
   const newRefused = refused === "newPassword" && !newPassword.started;
   const outdated =
@@ -65,18 +73,19 @@ export function ChangePasswordForm({ email }: { email: string }) {
     (refused === "newPassword" && !newRefused);
 
   const errorId = `${id}-erro`;
-  const error = !pending && !outdated && state.error && (
+  const error = !outdated && result.error && (
     <p
       id={errorId}
       role="alert"
       className="text-sm text-red-700 dark:text-red-400"
     >
-      {state.error}
+      {result.error}
     </p>
   );
 
   /** O foco vem antes: sair de um campo também mexe nos avisos. */
   function showWhatIsMissing() {
+    setSeen(state);
     if (currentTyped) return newPassword.showWhatIsMissing();
     currentRef.current?.focus();
     setCurrentWarning(true);
@@ -98,6 +107,14 @@ export function ChangePasswordForm({ email }: { email: string }) {
       }}
       className="flex flex-col gap-4"
     >
+      {/* Diz ao gerenciador de senhas qual conta atualizar. */}
+      <input
+        type="email"
+        autoComplete="username"
+        value={email}
+        readOnly
+        hidden
+      />
       <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-atual`} className="font-medium">
           Senha atual
@@ -153,8 +170,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
         role="status"
         className="text-sm text-green-800 empty:sr-only dark:text-green-400"
       >
-        {!pending &&
-          state.changed &&
+        {result.changed &&
           "Senha trocada. Os outros aparelhos saíram da conta."}
       </p>
     </form>

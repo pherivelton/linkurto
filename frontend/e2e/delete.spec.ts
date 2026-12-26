@@ -28,6 +28,25 @@ test("a confirmação diz qual link será excluído, e cancelar não exclui", as
   expect(await (await api(page, "/links")).json()).toHaveLength(1);
 });
 
+test("voltar com a confirmação aberta não trava a página anterior", async ({
+  page,
+}) => {
+  await createLink(page, "https://nestjs.com/");
+  await page.goto("/conta");
+  await page.getByRole("link", { name: "Voltar para seus links" }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("button", { name: /^Excluir http/ }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL("/conta");
+  await page.getByRole("link", { name: "Voltar para seus links" }).click();
+
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+});
+
 test("depois de confirmar, o link some da lista", async ({ page }) => {
   const kept = await createLink(page, "https://nestjs.com/");
   const { code } = await createLink(page, "https://nextjs.org/");

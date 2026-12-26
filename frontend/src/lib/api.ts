@@ -103,11 +103,7 @@ export async function changePassword(
     postJson({ currentPassword, newPassword }),
   );
   redirectIfSignedOut(response);
-  if (response?.ok) {
-    // Sem cookie novo: a sessão acabou no meio da troca, que valeu.
-    if (response.headers.getSetCookie().length === 0) redirect("/entrar");
-    await saveSession(response);
-  }
+  if (response?.ok) await saveSession(response);
   return toResult(response, "Não foi possível trocar a senha.");
 }
 

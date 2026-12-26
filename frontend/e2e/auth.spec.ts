@@ -244,6 +244,8 @@ test("o erro fica ligado só ao campo que precisa de correção", async ({
   await expect(email).toHaveAccessibleDescription(/^Já existe uma conta/);
   await expect(password).not.toHaveAttribute("aria-invalid");
   await expect(page.getByText("E-mail válido")).toHaveCount(0);
+  // Senão, o leitor de tela leria as regras junto com o erro.
+  await expect(page.getByText(/regras da senha cumpridas/)).toHaveCount(0);
   await email.fill(newEmail());
   await expect(email).not.toHaveAttribute("aria-invalid");
   await expect(page.getByText("E-mail válido")).toBeVisible();

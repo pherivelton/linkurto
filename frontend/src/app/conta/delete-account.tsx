@@ -15,7 +15,11 @@ export function DeleteAccount() {
   const [refusal, setRefusal] = useState<Refusal>();
   const [pending, startTransition] = useTransition();
 
-  useClearOnLeave(formRef, () => setRefusal(undefined));
+  useClearOnLeave(formRef, () => {
+    setRefusal(undefined);
+    // Escondida aberta, a confirmação bloquearia os cliques na outra página.
+    dialog.current?.close();
+  });
 
   function refuse(reason: Refusal) {
     setRefusal(reason);
@@ -32,8 +36,10 @@ export function DeleteAccount() {
       return;
     }
     setRefusal(undefined);
+    const formData = new FormData();
+    formData.set("password", password);
     startTransition(async () => {
-      const result = await deleteAccountAction(password);
+      const result = await deleteAccountAction(formData);
       if (result) return refuse(result);
       // Recarrega tudo: o Next.js guarda as páginas visitadas, e o botão
       // "voltar" mostraria os dados da conta excluída.
@@ -55,6 +61,12 @@ export function DeleteAccount() {
         role="alertdialog"
         aria-labelledby={`${id}-titulo`}
         aria-describedby={`${id}-aviso`}
+        // Fechar não interromperia a exclusão, e pareceria que sim. O onCancel é
+        // para os navegadores sem closedby, e só impede o primeiro Esc.
+        closedby={pending ? "none" : "closerequest"}
+        onCancel={(event) => {
+          if (pending) event.preventDefault();
+        }}
         onClose={() => {
           formRef.current?.reset();
           setRefusal(undefined);
@@ -102,11 +114,17 @@ export function DeleteAccount() {
               </p>
             )}
           </div>
+          <p role="status" className="sr-only">
+            {pending && "Excluindo a conta…"}
+          </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
-              onClick={() => dialog.current?.close()}
-              className="rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+              onClick={() => {
+                if (!pending) dialog.current?.close();
+              }}
+              aria-disabled={pending}
+              className="rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 aria-disabled:opacity-60 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
               Cancelar
             </button>

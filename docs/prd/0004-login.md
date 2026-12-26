@@ -38,10 +38,10 @@ Tela:
 
 ## Fora do escopo
 
-- Recuperar ou trocar a senha, e confirmar o e-mail. Exigem enviar e-mails.
+- Recuperar ou trocar a senha, e confirmar o e-mail. Exigem enviar e-mails. A troca foi feita depois, no [PRD 0010](0010-minha-conta.md).
 - Entrar com Google ou GitHub, e segundo fator.
 - Papéis, como administrador, e links compartilhados entre contas.
-- Excluir a conta.
+- Excluir a conta. Feito depois, no [PRD 0010](0010-minha-conta.md).
 - Limite de tentativas de login. É aceitável no uso local, mas **obrigatório antes de publicar na internet**. Feito depois, no [PRD 0007](0007-protecao-do-login.md).
 
 ## Decisões
