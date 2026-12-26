@@ -142,6 +142,36 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("/conta, vazia, pela metade, com erro e com a senha trocada", async ({
+      page,
+    }) => {
+      await page.goto("/conta");
+      const field = (name: string) =>
+        page.getByRole("textbox", { name, exact: true });
+      const button = page.getByRole("button", { name: "Trocar senha" });
+      await expect(button).toBeVisible();
+      await expectAccessible(page);
+
+      await field("Senha nova").fill("curta");
+      await field("Senha nova").press("Enter");
+      await expect(page.getByText("Digite a senha atual")).toBeVisible();
+      await expectAccessible(page);
+
+      const change = async (current: string) => {
+        await field("Senha atual").fill(current);
+        await field("Senha nova").fill("Violino-verde-corre-8");
+        await field("Repetir senha nova").fill("Violino-verde-corre-8");
+        await button.click();
+      };
+      await change("errada");
+      await expect(page.getByText("Senha atual: está incorreta")).toBeVisible();
+      await expectAccessible(page);
+
+      await change(PASSWORD);
+      await expect(page.getByText("Senha trocada")).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("estatísticas com cliques, sem cliques e de um link inexistente", async ({
       page,
     }) => {

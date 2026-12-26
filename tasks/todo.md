@@ -23,11 +23,11 @@ Depende de: PR dos PRDs na `main`. Arquivos: `auth.controller.ts`, `auth.schemas
 
 Depende de: 1. Arquivos: `auth.controller.ts`, `auth.schemas.ts` e `users.service.ts`, `backend/src/links/links.service.ts`, `backend/test/`.
 
-### [ ] 3. Página da conta, com a troca de senha (M)
+### [x] 3. Página da conta, com a troca de senha (M)
 
-- [ ] O e-mail no topo leva a `/conta`, que exige login.
-- [ ] O formulário mostra as regras do cadastro, os erros junto do campo e o aviso de que os outros aparelhos saíram.
-- [ ] As senhas digitadas somem ao sair da página, que passa no axe, no teclado e em 360 px.
+- [x] O e-mail no topo leva a `/conta`, que exige login.
+- [x] O formulário mostra as regras do cadastro, os erros junto do campo e o aviso de que os outros aparelhos saíram.
+- [x] As senhas digitadas somem ao sair da página, que passa no axe, no teclado e em 360 px.
 
 Depende de: 1. Arquivos: `frontend/src/app/conta/`, `account-bar.tsx`, `actions.ts`, `frontend/src/lib/api.ts`, `frontend/src/proxy.ts`, `frontend/e2e/`.
 

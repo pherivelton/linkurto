@@ -12,7 +12,11 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/" || pathname.startsWith("/links/")) {
+  if (
+    pathname === "/" ||
+    pathname === "/conta" ||
+    pathname.startsWith("/links/")
+  ) {
     if (!hasCookie) return NextResponse.redirect(new URL("/entrar", request.url));
     return;
   }
@@ -23,4 +27,4 @@ export async function proxy(request: NextRequest) {
   }
 }
 
-export const config = { matcher: ["/", "/links/:path*", "/entrar", "/criar-conta"] };
+export const config = { matcher: ["/", "/conta", "/links/:path*", "/entrar", "/criar-conta"] };
