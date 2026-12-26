@@ -21,7 +21,7 @@ export default function ConfirmEmailPage() {
         </Link>{" "}
         para receber outro. Se a senha não for aceita,{" "}
         <Link href="/esqueci-a-senha" className={linkClassName}>
-          crie outra
+          crie outra senha
         </Link>
         , o que também confirma o e-mail. Se você já confirmou o e-mail, é só{" "}
         <Link href="/entrar" className={linkClassName}>

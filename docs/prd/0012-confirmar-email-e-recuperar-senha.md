@@ -47,7 +47,7 @@ Recuperar a senha:
 - [x] Se a conta existir, chega um link que vale 1 hora e uma vez só.
 - [x] O link abre `/nova-senha`, com as regras do cadastro e a repetição da senha. A página não sabe o e-mail, então a regra das partes do e-mail aparece só como texto, e quem a confere é a API. `POST /auth/reset-password` grava a senha nova e responde 204.
 - [x] A senha nova segue as regras do cadastro. Se for recusada, responde 400, e o link continua valendo.
-- [x] Link inválido, usado ou vencido responde 400, e a tela oferece pedir outro. Trocar a senha por qualquer caminho invalida os links pedidos antes.
+- [x] Link inválido, usado ou vencido responde 400, e a tela oferece pedir outro. Trocar a senha por qualquer caminho invalida os links pedidos antes, menos ao repetir o cadastro de uma conta não confirmada.
 - [x] A troca encerra todas as sessões e também confirma o e-mail, gravado junto com a senha. Depois, a pessoa entra com a senha nova.
 
 Envio:
@@ -140,15 +140,15 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 ## Limites conhecidos
 
 - Quem não consegue entrar não sabe qual dos três motivos foi. É o preço de não revelar quem tem conta.
-- Alguém pode gastar as 3 mensagens de recuperação por hora de um e-mail. A pessoa recebe esses e-mails e pode usar o último link. Para isso valer também em uma conta não confirmada, repetir o cadastro não invalida os links de recuperação dela.
+- Alguém pode gastar as 3 mensagens de recuperação por hora de um e-mail. A pessoa recebe esses e-mails e pode usar o último link. Para isso valer também em uma conta não confirmada, repetir o cadastro não invalida os links de recuperação dela. Se isso acontecer no instante em que ela cria a senha nova, a tela diz que o link não serve mais, mas basta abri-lo de novo.
 - Alguém pode repetir o cadastro de uma pessoa que ainda não confirmou, e a senha que ela escolheu deixa de valer. Recuperar a senha resolve, e `/confirmar-email` diz isso.
-- Endereços com `+`, como `ana+1@`, contam junto com `ana@`. Outras formas de chegar à mesma caixa, como os pontos no Gmail ou um domínio próprio, contam separado.
+- Endereços diferentes que chegam à mesma caixa, como `ana+1@` e `ana@`, contam separado, então a caixa pode receber mais do que 6 mensagens por hora. Contar junto seria pior: daria para esgotar os pedidos de `ana@` sem que ela recebesse nenhum link. O limite de cada IP continua valendo.
 - Se a limpeza diária rodar no instante em que alguém confirma, recupera ou repete o cadastro de uma conta não confirmada há mais de 7 dias, ela pode apagar a conta. Repetir o cadastro resolve.
 - Quem já sabe a senha pode trocá-la e gastar essa cota, o que invalida os links e atrasa a recuperação. A saída é bloquear a conta, com o [PRD 0013](0013-controle-de-abuso.md).
 - Os limites ficam na memória, como os do login, e zeram quando a API reinicia.
 - Uma entrada com a senha antiga que esteja em andamento no instante da recuperação pode criar uma sessão, como na troca do [PRD 0010](0010-minha-conta.md#limites-conhecidos). Trocar a senha de novo a encerra.
 - O link de recuperação fica no histórico do navegador e, até ser usado ou vencer, serve para quem mais usar o mesmo navegador. Tirá-lo do endereço faria a página perder o link ao recarregar, o que o celular faz sozinho quando a pessoa troca de aplicativo.
-- Ao parar, a API espera os cadastros e os envios em andamento. Se ela cair, eles se perdem, e a pessoa precisa repetir o pedido. O mesmo acontece com um cadastro se o banco falhar, e o motivo sai no log.
+- Ao parar, a API espera os cadastros e os envios que já tinham começado. Os que chegam durante a parada, ou quando ela cai, se perdem, e a pessoa precisa repetir o pedido. No modo de desenvolvimento, no Windows, ela para na hora. O mesmo acontece com um cadastro se o banco falhar, e o motivo sai no log.
 - Contas criadas antes deste PRD valem como confirmadas sem prova. Por isso, a publicação deve começar com o banco vazio.
 
 ## Riscos

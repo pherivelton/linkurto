@@ -64,22 +64,26 @@ const recipients = new Map<string, string>();
 export async function linkSentTo(email: string): Promise<string> {
   let link: string | undefined;
   await expect
-    .poll(async () => {
-      const files = await readdir(MAILS).catch(() => []);
-      for (const file of files.filter((name) => name > startedAt)) {
-        if (link || read.has(file)) continue;
-        if ((recipients.get(file) ?? email) !== email) continue;
-        const mail = await readFile(join(MAILS, file), "utf8");
-        const to = /^To: (.+)\r$/m.exec(mail)?.[1];
-        if (to) recipients.set(file, to);
-        if (to !== email) continue;
-        // As linhas longas vêm partidas com "=" no fim.
-        const text = mail.replaceAll("=\r\n", "");
-        link = /http:\/\/\S+#[\w-]{43}/.exec(text)?.[0];
-        if (link) read.add(file);
-      }
-      return link;
-    })
+    .poll(
+      async () => {
+        const files = await readdir(MAILS).catch(() => []);
+        for (const file of files.filter((name) => name > startedAt)) {
+          if (link || read.has(file)) continue;
+          if ((recipients.get(file) ?? email) !== email) continue;
+          const mail = await readFile(join(MAILS, file), "utf8");
+          const to = /^To: (.+)\r$/m.exec(mail)?.[1];
+          if (to) recipients.set(file, to);
+          if (to !== email) continue;
+          // As linhas longas vêm partidas com "=" no fim.
+          const text = mail.replaceAll("=\r\n", "");
+          link = /http:\/\/\S+#[\w-]{43}/.exec(text)?.[0];
+          if (link) read.add(file);
+        }
+        return link;
+      },
+      // Quase todo teste espera um e-mail, e com o computador cheio ele demora.
+      { intervals: [100], timeout: 15_000 },
+    )
     .toBeDefined();
   return link!;
 }
