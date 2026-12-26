@@ -75,10 +75,10 @@ Depende de: 6 e 7.
 
 ## PR 3: Recuperar a senha (PRD 0012, primeira parte)
 
-### [ ] 9. Provar o `@nestjs/mail` (S)
+### [x] 9. Provar o `@nestjs/mail` (S)
 
-- [ ] Um e-mail com acentos, em texto e HTML, é gravado em arquivo e chega a um servidor SMTP de mentira neste computador.
-- [ ] `npm audit` não aponta nada, e o pacote não roda scripts ao instalar.
+- [x] Um e-mail com acentos, em texto e HTML, é gravado em arquivo e chega a um servidor SMTP de mentira neste computador.
+- [x] `npm audit` não aponta nada, e o pacote não roda scripts ao instalar.
 
 Depende de: PR 2. A prova é descartável; só o pacote fica no projeto. **Se não funcionar, o trabalho para aqui.**
 
