@@ -1,4 +1,4 @@
-import { BackLink } from "./back-link";
+import { BackLink } from "../../back-link";
 
 export default function NotFound() {
   return (

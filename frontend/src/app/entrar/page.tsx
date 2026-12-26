@@ -15,7 +15,6 @@ export default function SignInPage() {
         action={signInAction}
         button="Entrar"
         pendingButton="Entrando…"
-        passwordAutoComplete="current-password"
       />
       <p className="text-zinc-600 dark:text-zinc-400">
         Ainda não tem conta?{" "}

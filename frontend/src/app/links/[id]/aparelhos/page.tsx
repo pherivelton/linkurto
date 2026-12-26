@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getLinkDevices, shortUrl } from "@/lib/api";
 import { clicksLabel } from "@/lib/clicks-label";
-import { BackLink } from "../back-link";
+import { BackLink } from "../../../back-link";
 import { DeviceList } from "./device-list";
 
 export const metadata: Metadata = { title: "Aparelhos" };
