@@ -1,6 +1,6 @@
 # 0012 - Confirmar o e-mail e recuperar a senha
 
-**Status:** Aprovado em 25/12/2026
+**Status:** Entregue ([PR #32](https://github.com/pherivelton/linkurto/pull/32) e [PR #33](https://github.com/pherivelton/linkurto/pull/33))
 
 ## Problema
 
@@ -23,23 +23,23 @@ Tudo pode ser feito e testado agora, sem domínio nem conta em um serviço. A es
 
 Cadastro:
 
-- [ ] `POST /auth/sign-up` com dados válidos responde sempre 202, sem corpo e sem entrar na conta. A resposta é a mesma, e no mesmo tempo, com ou sem conta naquele e-mail.
-- [ ] E-mail novo: a conta é criada sem confirmação, e chega um link que vale 24 horas e uma vez só.
-- [ ] E-mail de uma conta já confirmada: nada muda na conta, e chega um aviso de que ela já existe, com os caminhos para entrar e recuperar a senha.
-- [ ] E-mail de uma conta ainda não confirmada: a senha passa a ser a do último cadastro, e chega um link novo. Se a conta for confirmada no mesmo instante, a senha dela não muda.
-- [ ] Senha ou e-mail fora das regras continuam respondendo 400.
+- [x] `POST /auth/sign-up` com dados válidos responde sempre 202, sem corpo e sem entrar na conta. A resposta é a mesma, e no mesmo tempo, com ou sem conta naquele e-mail.
+- [x] E-mail novo: a conta é criada sem confirmação, e chega um link que vale 24 horas e uma vez só.
+- [x] E-mail de uma conta já confirmada: nada muda na conta, e chega um aviso de que ela já existe, com os caminhos para entrar e recuperar a senha.
+- [x] E-mail de uma conta ainda não confirmada: a senha passa a ser a do último cadastro, e chega um link novo. Se a conta for confirmada no mesmo instante, a senha dela não muda.
+- [x] Senha ou e-mail fora das regras continuam respondendo 400.
 
 Confirmação:
 
-- [ ] O link abre `/confirmar-email`, que pede o e-mail e a senha. `POST /auth/confirm-email` confirma a conta e já entra.
-- [ ] O link é conferido antes da senha. Inválido, usado, vencido ou de outra conta, a resposta é sempre 400, com a senha certa ou não.
-- [ ] Com o link certo, senha errada responde 401, com "E-mail ou senha incorretos", e o link continua valendo. O mesmo acontece se a senha mudar enquanto é conferida.
-- [ ] Confirmar tem limite de tentativas por e-mail e por IP, com os números da entrada. Gravar a senha nova tem o limite por IP.
-- [ ] Só abrir o link não confirma nada.
-- [ ] Entrar com a senha errada, em uma conta que não existe ou em uma não confirmada, mesmo com a senha certa, responde o mesmo 401, com a mesma mensagem e no mesmo tempo.
-- [ ] Tentar entrar não envia e-mail. Quem perdeu o link repete o cadastro, que envia outro, ou recupera a senha, o que também confirma o e-mail.
-- [ ] Contas criadas há mais de 7 dias, sem confirmação e sem um link ainda válido, são apagadas pela limpeza diária.
-- [ ] As contas que já existem no banco passam a valer como confirmadas e continuam entrando.
+- [x] O link abre `/confirmar-email`, que pede o e-mail e a senha. `POST /auth/confirm-email` confirma a conta e já entra.
+- [x] O link é conferido antes da senha. Inválido, usado, vencido ou de outra conta, a resposta é sempre 400, com a senha certa ou não.
+- [x] Com o link certo, senha errada responde 401, com "E-mail ou senha incorretos", e o link continua valendo. O mesmo acontece se a senha mudar enquanto é conferida.
+- [x] Confirmar tem limite de tentativas por e-mail e por IP, com os números da entrada. Gravar a senha nova tem o limite por IP.
+- [x] Só abrir o link não confirma nada.
+- [x] Entrar com a senha errada, em uma conta que não existe ou em uma não confirmada, mesmo com a senha certa, responde o mesmo 401, com a mesma mensagem e no mesmo tempo.
+- [x] Tentar entrar não envia e-mail. Quem perdeu o link repete o cadastro, que envia outro, ou recupera a senha, o que também confirma o e-mail.
+- [x] Contas criadas há mais de 7 dias, sem confirmação e sem um link ainda válido, são apagadas pela limpeza diária.
+- [x] As contas que já existem no banco passam a valer como confirmadas e continuam entrando.
 
 Recuperar a senha:
 
@@ -48,13 +48,13 @@ Recuperar a senha:
 - [x] O link abre `/nova-senha`, com as regras do cadastro e a repetição da senha. A página não sabe o e-mail, então a regra das partes do e-mail aparece só como texto, e quem a confere é a API. `POST /auth/reset-password` grava a senha nova e responde 204.
 - [x] A senha nova segue as regras do cadastro. Se for recusada, responde 400, e o link continua valendo.
 - [x] Link inválido, usado ou vencido responde 400, e a tela oferece pedir outro. Trocar a senha por qualquer caminho invalida os links pedidos antes.
-- [ ] A troca encerra todas as sessões e também confirma o e-mail, gravado junto com a senha. Depois, a pessoa entra com a senha nova.
+- [x] A troca encerra todas as sessões e também confirma o e-mail, gravado junto com a senha. Depois, a pessoa entra com a senha nova.
 
 Envio:
 
 - [x] A resposta não espera o envio. Se ele falhar, o motivo sai no log, sem o e-mail da pessoa nem o link.
-- [ ] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, em outra contagem, 3 de cadastro. Cada endereço IP provoca no máximo 10 por hora, somando tudo.
-- [ ] Passar do limite responde 429, igual com ou sem conta. Esgotar os cadastros de um e-mail não impede a recuperação da senha dele.
+- [x] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, em outra contagem, 3 de cadastro. Cada endereço IP provoca no máximo 10 por hora, somando tudo.
+- [x] Passar do limite responde 429, igual com ou sem conta. Esgotar os cadastros de um e-mail não impede a recuperação da senha dele.
 - [x] Os e-mails são em português, têm versão em texto e em HTML e não mostram nada digitado por quem fez o pedido.
 - [x] `MAIL_TRANSPORT` aceita `file` ou `smtp` e é obrigatória, sem valor padrão. Com `smtp`, `SMTP_URL` e `MAIL_FROM` também são. Se algo faltar, a API não inicia e diz o quê.
 - [x] `WEB_URL` diz o endereço da tela usado nos links, que nunca vem do pedido. Também é obrigatória, sem valor padrão.
@@ -62,10 +62,10 @@ Envio:
 
 Tela:
 
-- [ ] Depois do cadastro e do pedido de recuperação, a tela mostra os textos abaixo, iguais com ou sem conta. A mensagem "Já existe uma conta com este e-mail" deixa de aparecer na tela e passa a chegar só por e-mail.
-- [ ] As três páginas novas funcionam em 360 px de largura, só com o teclado e com leitor de tela.
-- [ ] `/privacidade` passa a citar o envio de e-mails e o prazo das contas não confirmadas.
-- [ ] Os nomes das páginas novas não podem ser códigos de link.
+- [x] Depois do cadastro e do pedido de recuperação, a tela mostra os textos abaixo, iguais com ou sem conta. A mensagem "Já existe uma conta com este e-mail" deixa de aparecer na tela e passa a chegar só por e-mail.
+- [x] As três páginas novas funcionam em 360 px de largura, só com o teclado e com leitor de tela.
+- [x] `/privacidade` passa a citar o envio de e-mails e o prazo das contas não confirmadas.
+- [x] Os nomes das páginas novas não podem ser códigos de link.
 
 Textos, com o e-mail que a pessoa digitou:
 
