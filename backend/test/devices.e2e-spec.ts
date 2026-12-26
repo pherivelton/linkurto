@@ -52,7 +52,7 @@ describe('Aparelhos (e2e)', () => {
 
   beforeEach(async () => {
     await query(
-      'TRUNCATE users, sessions, links, clicks, click_failures, link_devices',
+      'TRUNCATE users, sessions, links, clicks, click_failures, link_devices, email_tokens',
     );
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');

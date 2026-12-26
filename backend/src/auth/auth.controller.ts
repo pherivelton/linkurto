@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  Ip,
   Post,
   UnauthorizedException,
   UseGuards,
@@ -17,17 +18,23 @@ import {
   ThrottlerGuard,
   ThrottlerStorage,
 } from '@nestjs/throttler';
+import { MailService } from '../mail/mail.service.js';
 import {
   changePasswordSchema,
   deleteAccountSchema,
+  forgotPasswordSchema,
   passwordProblems,
+  resetPasswordSchema,
   signInSchema,
   signUpSchema,
   type ChangePassword,
   type DeleteAccount,
+  type ForgotPassword,
+  type ResetPassword,
   type SignIn,
   type SignUp,
 } from './auth.schemas.js';
+import { PasswordRecovery } from './password-recovery.js';
 import { TOO_MANY_ATTEMPTS } from './rate-limit.js';
 import { UsersService, type Account } from './users.service.js';
 
@@ -41,6 +48,8 @@ export class AuthController {
   constructor(
     private readonly users: UsersService,
     private readonly signInService: SignInService,
+    private readonly recovery: PasswordRecovery,
+    private readonly mail: MailService,
     @Inject(ThrottlerStorage) private readonly attempts: ThrottlerStorage,
   ) {}
 
@@ -65,6 +74,29 @@ export class AuthController {
     // A mesma resposta nos dois casos, para não revelar quem tem conta.
     if (!account) throw new UnauthorizedException('E-mail ou senha incorretos');
     return this.startSession(account);
+  }
+
+  // A mesma resposta com ou sem conta, e antes de procurá-la.
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(202)
+  async forgotPassword(
+    @Body({ schema: forgotPasswordSchema }) { email }: ForgotPassword,
+    @Ip() ip: string,
+  ): Promise<void> {
+    await this.mail.countRequest('recovery', email, ip);
+    this.recovery.request(email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ email: true }) // O pedido não traz o e-mail.
+  async resetPassword(
+    @Body({ schema: resetPasswordSchema }) { token, password }: ResetPassword,
+  ): Promise<void> {
+    await this.recovery.reset(token, password);
   }
 
   @Post('sign-out')

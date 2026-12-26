@@ -9,6 +9,7 @@ import { CreateClicks1798140160496 } from './1798140160496-CreateClicks.js';
 import { CreateClickFailures1798209612971 } from './1798209612971-CreateClickFailures.js';
 import { CreateLinkDevices1798209865474 } from './1798209865474-CreateLinkDevices.js';
 import { AddUrlChangedAtToLinks1798249474771 } from './1798249474771-AddUrlChangedAtToLinks.js';
+import { CreateEmailTokens1798251794054 } from './1798251794054-CreateEmailTokens.js';
 
 // Adicione aqui cada migration gerada, em ordem. A lista explícita funciona
 // igual no build (dist/), nos testes e na CLI do TypeORM.
@@ -23,4 +24,5 @@ export const migrations: MixedList<Function> = [
   CreateClickFailures1798209612971,
   CreateLinkDevices1798209865474,
   AddUrlChangedAtToLinks1798249474771,
+  CreateEmailTokens1798251794054,
 ];

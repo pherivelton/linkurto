@@ -90,11 +90,11 @@ Depende de: PR 2. A prova é descartável; só o pacote fica no projeto. **Se n�
 
 Depende de: 9. Arquivos: `backend/src/mail/`, `backend/src/config/env.ts` e `env.spec.ts`, `backend/.env.example`, `.gitignore`, variáveis na CI e no Playwright.
 
-### [ ] 11. Recuperar a senha na API (M)
+### [x] 11. Recuperar a senha na API (M)
 
-- [ ] `POST /auth/forgot-password` responde 202 igual, com ou sem conta. O link vale 1 hora e uma vez só, mesmo com dois usos simultâneos.
-- [ ] `POST /auth/reset-password` grava a senha, encerra todas as sessões e responde 204. Senha fora das regras não gasta o link.
-- [ ] No banco fica só o hash do código, e no e-mail ele vem depois de `#`. Trocar a senha invalida os links antigos, e excluir a conta os apaga.
+- [x] `POST /auth/forgot-password` responde 202 igual, com ou sem conta. O link vale 1 hora e uma vez só, mesmo com dois usos simultâneos.
+- [x] `POST /auth/reset-password` grava a senha, encerra todas as sessões e responde 204. Senha fora das regras não gasta o link.
+- [x] No banco fica só o hash do código, e no e-mail ele vem depois de `#`. Trocar a senha invalida os links antigos, e excluir a conta os apaga.
 
 Depende de: 10. Arquivos: entidade, armazenamento e regras da recuperação em `backend/src/auth/`, migration, `auth.controller.ts`, `auth.module.ts`, `backend/test/`.
 

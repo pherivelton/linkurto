@@ -31,7 +31,7 @@ describe('Login (e2e)', () => {
     await app
       .get(DataSource)
       .query(
-        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices',
+        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices, email_tokens',
       );
     // Zera a contagem do limite de tentativas.
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
@@ -551,7 +551,14 @@ describe('Login (e2e)', () => {
       clicks: await sql('SELECT "linkId" FROM clicks ORDER BY id'),
       devices: await sql('SELECT "linkId" FROM link_devices ORDER BY id'),
       failures: await sql('SELECT "linkCode" FROM click_failures ORDER BY id'),
+      emailTokens: await sql('SELECT email FROM email_tokens ORDER BY id'),
     });
+
+    const createEmailToken = (email: string) =>
+      sql(`INSERT INTO email_tokens
+          (id, purpose, "userId", email, "createdAt", "expiresAt")
+        SELECT email, 'password-reset', id, email, now(), now()
+        FROM users WHERE email = '${email}'`);
 
     it('apaga tudo o que é da conta, e nada dos outros', async () => {
       const fromZe = cookieOf(await post('/auth/sign-up', ze));
@@ -563,6 +570,7 @@ describe('Login (e2e)', () => {
       await open('antigo').expect(302);
       await sql(`INSERT INTO click_failures ("linkCode", message)
         VALUES ('do-ze', 'falhou')`);
+      await createEmailToken(ze.email);
       const before = await everything();
       const cookie = cookieOf(await post('/auth/sign-up', ana));
       const other = cookieOf(await post('/auth/sign-in', ana));
@@ -570,6 +578,7 @@ describe('Login (e2e)', () => {
       await open('da-ana').expect(302);
       await sql(`INSERT INTO click_failures ("linkCode", message)
         VALUES ('da-ana', 'falhou')`);
+      await createEmailToken(ana.email);
 
       const response = await remove(cookie).expect(204);
 

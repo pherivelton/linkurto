@@ -36,7 +36,7 @@ describe('Estatísticas (e2e)', () => {
     await app
       .get(DataSource)
       .query(
-        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices',
+        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices, email_tokens',
       );
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
     ana = await signUp('ana@exemplo.com');

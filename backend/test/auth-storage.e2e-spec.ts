@@ -1,6 +1,12 @@
-import { AuthenticationStorage, PasswordHasher } from '@nestjs/authentication';
+import {
+  AuthenticationStorage,
+  PasswordHasher,
+  type EmailTokenStore,
+} from '@nestjs/authentication';
 import { authenticationStoreContract } from '@nestjs/authentication/testing';
 import { DataSource } from 'typeorm';
+import { EmailToken } from '../src/auth/email-token.entity.js';
+import { TypeOrmEmailTokenStore } from '../src/auth/email-token.store.js';
 import { Session } from '../src/auth/session.entity.js';
 import { TypeOrmSessionStore } from '../src/auth/session.store.js';
 import { User } from '../src/auth/user.entity.js';
@@ -11,7 +17,7 @@ describe('Contas e sessões no banco (e2e)', () => {
   const dataSource = new DataSource({
     type: 'postgres',
     url: process.env.DATABASE_URL,
-    entities: [User, Session],
+    entities: [User, Session, EmailToken],
     migrations,
     migrationsRun: true,
   });
@@ -22,7 +28,7 @@ describe('Contas e sessões no banco (e2e)', () => {
 
   beforeEach(async () => {
     await dataSource.query(
-      'TRUNCATE users, sessions, links, clicks, link_devices',
+      'TRUNCATE users, sessions, links, clicks, link_devices, email_tokens',
     );
   });
 
@@ -42,6 +48,50 @@ describe('Contas e sessões no banco (e2e)', () => {
     );
 
     it.each(cases)('$name', (contract) => contract.run());
+  });
+
+  describe('contrato de links por e-mail do @nestjs/authentication', () => {
+    const cases = authenticationStoreContract(
+      () => ({ emailTokens: withRealUsers() }),
+      { contracts: ['emailTokens'], concurrent: true },
+    );
+
+    it.each(cases)('$name', (contract) => contract.run());
+
+    /** O contrato inventa contas com id em texto; aqui, elas precisam existir. */
+    function withRealUsers(): EmailTokenStore {
+      const store = new TypeOrmEmailTokenStore(
+        dataSource.getRepository(EmailToken),
+        new AuthenticationStorage(),
+      );
+      const users = dataSource.getRepository(User);
+      const emailOf = (userId: string) => `${userId}@contrato.com`;
+      const realId = async (userId: string) => {
+        await users.upsert(
+          { email: emailOf(userId), passwordHash: 'hash' },
+          { conflictPaths: ['email'] },
+        );
+        const { id } = await users.findOneByOrFail({ email: emailOf(userId) });
+        return String(id);
+      };
+      return {
+        async saveEmailToken(record) {
+          const userId = await realId(record.userId);
+          await store.saveEmailToken({ ...record, userId });
+        },
+        async consumeEmailToken(id, purpose) {
+          const record = await store.consumeEmailToken(id, purpose);
+          if (!record) return undefined;
+          const { email } = await users.findOneByOrFail({
+            id: Number(record.userId),
+          });
+          return { ...record, userId: email.replace('@contrato.com', '') };
+        },
+        async deleteUserEmailTokens(userId, purpose) {
+          await store.deleteUserEmailTokens(await realId(userId), purpose);
+        },
+      };
+    }
   });
 
   describe('contas', () => {

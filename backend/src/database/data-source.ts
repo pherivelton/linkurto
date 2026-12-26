@@ -7,7 +7,7 @@ import { migrations } from './migrations/index.js';
 // O app configura a própria conexão em app.module.ts.
 export default new DataSource({
   type: 'postgres',
-  url: envSchema.parse(process.env).DATABASE_URL,
+  url: envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL),
   entities: [join(import.meta.dirname, '../**/*.entity.js')],
   migrations,
 });
