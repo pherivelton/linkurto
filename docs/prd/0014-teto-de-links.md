@@ -52,7 +52,7 @@ Nenhuma rota, campo de entrada ou resposta de sucesso muda. Estes erros são nov
 | 409 no teto, e não 429 | esperar não resolve: é preciso excluir um link. O 403 também não serve, porque a tela o mostra como conta bloqueada |
 | Links expirados e desativados contam | eles também aparecem na lista, e é o tamanho dela que o teto limita |
 | O pedido recusado pelo teto gasta o limite de 30 por hora | já é assim com um código em uso, e evita consultas repetidas sem parar |
-| Recusar caracteres de controle na URL | cada um ocupa 6 bytes na resposta e dobraria o tamanho máximo da lista. Um endereço de verdade não os tem |
+| Recusar caracteres de controle na URL | muitos ocupam 6 bytes na resposta e dobrariam o tamanho máximo da lista. Um endereço de verdade não os tem |
 | 60 por minuto para listar | a tela recarrega a lista a cada link criado, editado ou excluído. É o número das estatísticas |
 | 60 por minuto para editar e excluir | cada um passa por uma janela de confirmação ou formulário, então ninguém chega perto disso à mão |
 | Contagens separadas | senão, excluir vários links impediria de ver a lista ou as estatísticas |
@@ -76,7 +76,7 @@ Levantadas com a skill `security-and-hardening`.
 ## Limites conhecidos
 
 - Contar e gravar são dois passos. Pedidos simultâneos podem passar do teto, em no máximo 29 links.
-- Uma URL com letras de outros alfabetos ocupa até 3 vezes mais, então a lista pode chegar a uns 6 MB.
+- Uma URL com letras de outros alfabetos ocupa até 3 vezes mais, então a resposta de `GET /links` pode chegar a uns 6 MB. A página pesa mais, porque repete cada URL.
 - Cada backend conta os limites por minuto na própria memória, e eles zeram ao reiniciar. O teto não: ele vem do banco.
 - Várias contas somam vários limites.
 - Quem tem links desativados não pode excluí-los, então eles ocupam lugar no teto até serem reativados.

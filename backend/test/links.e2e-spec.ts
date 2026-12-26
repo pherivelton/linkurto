@@ -547,6 +547,19 @@ describe('Links (e2e)', () => {
       await open(code).expect(302).expect('Location', 'https://a.com');
     });
 
+    it('um link antigo com caractere de controle abre, muda de validade e sai', async () => {
+      const { id, code } = await createLink('https://nestjs.com');
+      const url = 'https://a.com/\x01b';
+      await app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(id, { url });
+
+      await open(code).expect(302).expect('Location', 'https://a.com/%01b');
+      const { body } = await edit(id, { expiresAt: FUTURE }).expect(200);
+      expect(body).toMatchObject({ url, expiresAt: FUTURE });
+      await ana.delete(`/links/${id}`).expect(204);
+    });
+
     it('a data da troca só muda quando a URL fica diferente', async () => {
       const { id } = await createLink('https://nestjs.com');
 

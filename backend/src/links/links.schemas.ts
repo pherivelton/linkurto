@@ -28,8 +28,8 @@ export const createLinkSchema = z.object({
       error: 'deve ser uma URL http ou https válida',
     })
     .max(2048, 'deve ter no máximo 2048 caracteres')
-    // O PostgreSQL não guarda o \0 em texto, e os outros ocupam 6 vezes mais na
-    // resposta da lista.
+    // O PostgreSQL não guarda o \0 em texto, e muitos dos outros ocupam 6 bytes
+    // na resposta da lista.
     .refine(
       (url) => !/\p{Cc}/u.test(url),
       'não pode ter caracteres de controle',
