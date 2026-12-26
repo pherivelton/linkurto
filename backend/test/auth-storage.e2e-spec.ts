@@ -150,15 +150,20 @@ describe('Contas e sessões no banco (e2e)', () => {
       const runner = dataSource.createQueryRunner();
       await runner.startTransaction();
       try {
+        // Sem a coluna, uma conta que ninguém confirmou passaria a entrar.
+        await runner.query(
+          `INSERT INTO users (email, "passwordHash") VALUES ('ze@exemplo.com', 'x')`,
+        );
         await migration.down(runner);
         await runner.query(
           `INSERT INTO users (email, "passwordHash") VALUES ('ana@exemplo.com', 'x')`,
         );
         await migration.up(runner);
 
-        const [user] = await runner.query(
+        const [user, ...others] = await runner.query(
           'SELECT "emailVerifiedAt", "createdAt" FROM users',
         );
+        expect(others).toEqual([]);
         expect(user.emailVerifiedAt).toEqual(user.createdAt);
       } finally {
         await runner.rollbackTransaction();

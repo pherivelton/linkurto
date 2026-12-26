@@ -392,6 +392,25 @@ describe('Confirmar o e-mail (e2e)', () => {
       await signIn(newPassword).expect(200);
     });
 
+    it('repetir o cadastro não invalida o link de recuperação', async () => {
+      await register();
+      const token = await recoveryToken();
+      const unused = await recoveryToken();
+      await register({ ...ana, password: 'Tambor-roxo-pula-9' });
+
+      await post('/auth/reset-password', {
+        token,
+        password: newPassword,
+      }).expect(204);
+
+      await signIn(newPassword).expect(200);
+      // Com a conta confirmada, os links pedidos antes deixam de valer.
+      await post('/auth/reset-password', {
+        token: unused,
+        password: 'Tambor-roxo-pula-9',
+      }).expect(400);
+    });
+
     it('a senha e a confirmação são gravadas juntas', async () => {
       await register();
       const token = await recoveryToken();
@@ -457,10 +476,15 @@ describe('Confirmar o e-mail (e2e)', () => {
       };
       const recent = await account('recente', '6 days 23 hours');
       await account('antiga', '7 days 1 hour');
-      await sql(`UPDATE email_tokens SET "expiresAt" = now()`);
       const withLink = await account('com-link', '30 days');
       await signUp(app, 'confirmada@exemplo.com');
       await age('confirmada@exemplo.com', '30 days');
+      // Por último: cada cadastro também apaga os links vencidos.
+      await sql(
+        `UPDATE email_tokens SET "expiresAt" = now() WHERE email <> $1`,
+        [withLink],
+      );
+      expect(await sql('SELECT 1 FROM email_tokens')).toHaveLength(3);
 
       const other = await startApp();
       try {

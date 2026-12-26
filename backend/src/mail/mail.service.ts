@@ -36,7 +36,9 @@ export class MailService {
     await this.count(`mail:${address}`, MAILS_PER_ADDRESS);
     // Separado por tipo: repetir o cadastro com o e-mail de alguém não pode
     // impedir essa pessoa de recuperar a senha.
-    await this.count(`mail:${kind}:${email.toLowerCase()}`, MAILS_PER_EMAIL);
+    // ana+1@ e ana+2@ costumam chegar à caixa de ana@, e contam juntos.
+    const inbox = email.toLowerCase().replace(/\+.*@/, '@');
+    await this.count(`mail:${kind}:${inbox}`, MAILS_PER_EMAIL);
   }
 
   /** Nunca falha: quem fez o pedido já recebeu a resposta. */

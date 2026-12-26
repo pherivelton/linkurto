@@ -14,6 +14,10 @@ export class AddEmailVerifiedAtToUsers1798290000000 implements MigrationInterfac
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    // Sem a coluna, elas entrariam sem ninguém provar que o e-mail é seu.
+    await queryRunner.query(
+      `DELETE FROM "users" WHERE "emailVerifiedAt" IS NULL`,
+    );
     await queryRunner.query(
       `ALTER TABLE "users" DROP COLUMN "emailVerifiedAt"`,
     );

@@ -209,6 +209,21 @@ test("o aviso do cadastro some ao sair da página", async ({ page }) => {
   await expect(notice(page)).toHaveCount(0);
 });
 
+test("o erro da entrada some ao sair da página", async ({ page }) => {
+  await page.goto("/entrar");
+  await field(page, "E-mail").fill(newEmail());
+  await field(page, "Senha").fill("errada");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(alert(page)).toBeVisible();
+
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await page.getByRole("link", { name: "Entrar" }).click();
+
+  await expect(page.getByRole("heading", { name: /^Entrar/ })).toBeFocused();
+  await expect(alert(page)).toHaveCount(0);
+  await expect(field(page, "E-mail")).not.toHaveAttribute("aria-invalid");
+});
+
 test("no 4º cadastro do mesmo e-mail, avisa para esperar 1 hora", async ({
   page,
   request,

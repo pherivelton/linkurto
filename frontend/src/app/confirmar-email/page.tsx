@@ -19,7 +19,11 @@ export default function ConfirmEmailPage() {
         <Link href="/criar-conta" className={linkClassName}>
           crie a conta de novo
         </Link>{" "}
-        para receber outro. Se você já confirmou o e-mail, é só{" "}
+        para receber outro. Se a senha não for aceita,{" "}
+        <Link href="/esqueci-a-senha" className={linkClassName}>
+          crie outra
+        </Link>
+        , o que também confirma o e-mail. Se você já confirmou o e-mail, é só{" "}
         <Link href="/entrar" className={linkClassName}>
           entrar
         </Link>

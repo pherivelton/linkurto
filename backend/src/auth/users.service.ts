@@ -56,7 +56,7 @@ export class UsersService {
     });
   }
 
-  /** A conta, ou null se ela não existir, não foi confirmada ou a senha estiver errada. */
+  /** A conta, ou null se ela não existir, não estiver confirmada ou a senha estiver errada. */
   async verify(rawEmail: string, password: string): Promise<Account | null> {
     const user = await this.findWithHash(rawEmail);
     // Sem conta, confere um hash falso: responder mais rápido revelaria quais
