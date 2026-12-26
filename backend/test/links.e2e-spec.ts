@@ -87,6 +87,7 @@ describe('Links (e2e)', () => {
       clicks: 0,
       createdAt: expect.any(String),
       expiresAt: null,
+      urlChangedAt: null,
     });
   });
 
@@ -280,6 +281,207 @@ describe('Links (e2e)', () => {
       await reuse().expect(409);
       await ana.delete(`/links/${id}`).expect(204);
       await reuse().expect(201);
+    });
+  });
+
+  describe('edição', () => {
+    const FUTURE = '2999-12-31T22:00:00.000Z';
+    const edit = (id: number, body: object | string, person = ana) =>
+      person
+        .patch(`/links/${id}`)
+        .set('Content-Type', 'application/json')
+        .send(body);
+    const open = (code: string) =>
+      request(app.getHttpServer())
+        .get(`/${code}`)
+        .set('Referer', 'https://a.com');
+    const saved = async (id: number): Promise<Link> => {
+      const { body } = await ana.get('/links').expect(200);
+      return (body as Link[]).find((link) => link.id === id)!;
+    };
+    const setExpiry = (id: number, expiresAt: Date) =>
+      app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(id, { expiresAt });
+
+    it('muda só a URL, e o próximo acesso já vai para a nova', async () => {
+      const link = await createLink('https://nestjs.com');
+      const other = await createLink('https://nextjs.org');
+      await setExpiry(link.id, new Date(FUTURE));
+      await open(link.code).expect('Location', 'https://nestjs.com');
+
+      const { body } = await edit(link.id, { url: 'https://a.com/b' }).expect(
+        200,
+      );
+
+      expect(body).toEqual({
+        ...link,
+        url: 'https://a.com/b',
+        clicks: 1,
+        expiresAt: FUTURE,
+        urlChangedAt: expect.any(String),
+      });
+      const age = Date.now() - new Date(body.urlChangedAt).getTime();
+      expect(Math.abs(age)).toBeLessThan(60_000);
+      expect(await saved(link.id)).toEqual(body);
+      expect(await saved(other.id)).toEqual(other);
+      await open(link.code).expect(302).expect('Location', 'https://a.com/b');
+    });
+
+    it('muda só a validade, no fuso informado', async () => {
+      const link = await createLink('https://nestjs.com');
+
+      const { body } = await edit(link.id, {
+        expiresAt: '2999-12-31T19:00:00-03:00',
+      }).expect(200);
+
+      expect(body).toEqual({ ...link, expiresAt: FUTURE });
+      expect(await saved(link.id)).toEqual(body);
+    });
+
+    it('muda os dois de uma vez', async () => {
+      const { id } = await createLink('https://nestjs.com');
+
+      const { body } = await edit(id, {
+        url: 'https://a.com',
+        expiresAt: FUTURE,
+      }).expect(200);
+
+      expect(body).toMatchObject({ url: 'https://a.com', expiresAt: FUTURE });
+    });
+
+    it('null tira a validade', async () => {
+      const link = await createLink('https://nestjs.com');
+      await setExpiry(link.id, new Date(FUTURE));
+
+      await edit(link.id, { expiresAt: null }).expect(200).expect(link);
+
+      expect(await saved(link.id)).toEqual(link);
+    });
+
+    it('um link expirado aceita outra URL e só volta com outra validade', async () => {
+      const { id, code } = await createLink('https://nestjs.com');
+      await setExpiry(id, new Date(Date.now() - 1000));
+
+      await edit(id, { url: 'https://a.com' }).expect(200);
+      await open(code).expect(410);
+      await edit(id, { expiresAt: FUTURE }).expect(200);
+
+      await open(code).expect(302).expect('Location', 'https://a.com');
+    });
+
+    it('a data da troca só muda quando a URL fica diferente', async () => {
+      const { id } = await createLink('https://nestjs.com');
+
+      const same = await edit(id, { url: 'https://nestjs.com' }).expect(200);
+      expect(same.body.urlChangedAt).toBeNull();
+
+      const first = await edit(id, { url: 'https://a.com' }).expect(200);
+      const again = await edit(id, {
+        url: 'https://a.com',
+        expiresAt: FUTURE,
+      }).expect(200);
+      expect(again.body.urlChangedAt).toBe(first.body.urlChangedAt);
+
+      const second = await edit(id, { url: 'https://b.com' }).expect(200);
+      expect(new Date(second.body.urlChangedAt).getTime()).toBeGreaterThan(
+        new Date(first.body.urlChangedAt).getTime(),
+      );
+    });
+
+    it('não mexe nos cliques, nas origens nem nos aparelhos', async () => {
+      const { id, code } = await createLink('https://nestjs.com');
+      await open(code).expect(302);
+      await open(code).expect(302);
+      const read = async () => {
+        const stats = await ana.get(`/links/${id}/stats`).expect(200);
+        const devices = await ana.get(`/links/${id}/devices`).expect(200);
+        const { url: _, ...numbers } = stats.body;
+        const { url: __, ...visitors } = devices.body;
+        return { numbers, visitors };
+      };
+      const before = await read();
+      expect(before.numbers.total).toBe(2);
+      expect(before.visitors.devices).not.toHaveLength(0);
+
+      await edit(id, { url: 'https://a.com', expiresAt: FUTURE }).expect(200);
+
+      expect(await read()).toEqual(before);
+    });
+
+    it.each([
+      ['sem nenhum campo', {}],
+      ['que não é um objeto', '[]'],
+      ['com o código', { url: 'https://a.com', code: 'outro' }],
+      ['com os cliques', { url: 'https://a.com', clicks: 999 }],
+      ['com outra pessoa dona', { url: 'https://a.com', userId: 1 }],
+      ['com um protocolo perigoso', { url: 'javascript:alert(1)' }],
+      ['com a URL longa demais', { url: `https://a.com/${'a'.repeat(2048)}` }],
+      ['com caractere nulo na URL', { url: 'https://a.com/\0' }],
+      ['com a URL nula', { url: null }],
+      ['com a validade no passado', { expiresAt: '2020-01-01T00:00:00Z' }],
+      ['com a validade sem fuso', { expiresAt: '2999-12-31T22:00:00' }],
+      ['com a validade vazia', { expiresAt: '' }],
+      [
+        'com só um dos campos errado',
+        { url: 'https://a.com', expiresAt: 'amanhã' },
+      ],
+    ])('recusa com 400 um pedido %s, e nada muda', async (_, body) => {
+      const link = await createLink('https://nestjs.com');
+
+      await edit(link.id, body).expect(400);
+
+      expect(await saved(link.id)).toEqual(link);
+    });
+
+    it.each([
+      [{}, 'envie url, expiresAt ou os dois'],
+      [
+        { url: 'https://a.com', code: 'outro' },
+        'só url e expiresAt podem ser mudados',
+      ],
+      [{ url: 'nestjs' }, 'url: deve ser uma URL http ou https válida'],
+      [
+        { expiresAt: '2020-01-01T00:00:00Z' },
+        'expiresAt: deve ser uma data no futuro',
+      ],
+    ])('diz só o que %j tem de errado', async (body, message) => {
+      const { id } = await createLink('https://nestjs.com');
+
+      const response = await edit(id, body).expect(400);
+
+      expect(response.body.message).toEqual([message]);
+    });
+
+    it('o link de outra pessoa responde como se não existisse', async () => {
+      const link = await createLink('https://nestjs.com', ana);
+      const body = { url: 'https://golpe.com' };
+
+      const other = await edit(link.id, body, ze).expect(404);
+      const missing = await edit(2_147_483_647, body, ze).expect(404);
+
+      expect(other.body).toEqual(missing.body);
+      expect(await saved(link.id)).toEqual(link);
+    });
+
+    it('sem login responde 401, e nada muda', async () => {
+      const link = await createLink('https://nestjs.com');
+
+      await request(app.getHttpServer())
+        .patch(`/links/${link.id}`)
+        .send({ url: 'https://golpe.com' })
+        .expect(401);
+
+      expect(await saved(link.id)).toEqual(link);
+    });
+
+    it('um link sem dono não pode ser editado', async () => {
+      const links = app.get<Repository<Link>>(getRepositoryToken(Link));
+      const { id } = await links.save({ code: 'antigo', url: 'https://a.com' });
+
+      await edit(id, { url: 'https://golpe.com' }).expect(404);
+
+      await open('antigo').expect('Location', 'https://a.com');
     });
   });
 
@@ -694,6 +896,10 @@ describe('Links (e2e)', () => {
     'rejeita id inválido com 400: %s',
     async (id) => {
       await ana.delete(`/links/${id}`).expect(400);
+      await ana
+        .patch(`/links/${id}`)
+        .send({ url: 'https://nestjs.com' })
+        .expect(400);
     },
   );
 });
