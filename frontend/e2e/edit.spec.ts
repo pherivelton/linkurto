@@ -39,7 +39,9 @@ test("muda a URL sem mexer na validade, e a lista mostra a troca", async ({
   await expect(page.getByText("URL trocada")).toHaveCount(0);
 
   const { dialog, url, expiresAt, save } = await openDialog(page);
-  await expect(dialog).toContainText(`${API}/${code}`);
+  await expect(dialog).toHaveAccessibleDescription(
+    new RegExp(`^${API}/${code} O link curto e os cliques continuam`),
+  );
   await expect(url).toBeFocused();
   await expect(url).toHaveValue("https://nestjs.com/");
   await expect(expiresAt).toHaveValue("2999-12-31T22:00"); // Tóquio é UTC+9
@@ -79,6 +81,25 @@ test("muda a validade no horário da pessoa, e depois a remove", async ({
 
   await expect(item).not.toContainText("Vale até");
   expect((await savedLink(page)).expiresAt).toBeNull();
+});
+
+test.describe("em um lugar com horário de verão", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("a validade aparece certa no dia em que o relógio muda", async ({
+    page,
+  }) => {
+    // Uma hora depois de os relógios voltarem de 2h para 1h.
+    await createLink(page, "https://nestjs.com/", {
+      expiresAt: "2427-11-07T08:00:00.000Z",
+    });
+    await page.goto("/");
+    await expect(page.getByRole("listitem")).toContainText("07/11/2427, 03:00");
+
+    const { expiresAt } = await openDialog(page);
+
+    await expect(expiresAt).toHaveValue("2427-11-07T03:00");
+  });
 });
 
 test("corrige a URL de um link expirado sem exigir outra validade", async ({

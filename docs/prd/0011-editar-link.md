@@ -76,6 +76,8 @@ Levantadas com a skill `security-and-hardening`.
 
 - A tela não diz quais cliques foram para cada endereço, só quando a troca aconteceu.
 - Quem abriu o link antes da troca continua na página antiga. Os próximos acessos não ficam presos nela, porque o redirecionamento já é enviado com `no-store`.
+- Uma validade no último dia de 9999, que só a API aceita, não pode ser editada direito pela tela.
+- O aviso "Link atualizado" continua na página depois de excluir o mesmo link, e em uma lista longa pode ficar fora da parte visível. No celular, com o texto em 200%, o campo da validade não mostra a data inteira. Ficam para a etapa de layout.
 - A parte do leitor de tela foi conferida com o axe e pelos nomes, avisos e foco nos testes. Ninguém a usou com um leitor de tela de verdade.
 
 ## Testes

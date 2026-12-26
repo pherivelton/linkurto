@@ -104,7 +104,12 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
       const result = await updateLinkAction(link.id, changes);
       if ("error" in result) return refuse(result);
       dialog.current?.close();
-      if (result.exists) return setSaved(link.shortUrl);
+      if (result.exists) {
+        // Com a janela aberta, o leitor de tela não vê o aviso. Preenchido junto
+        // com o fechamento, ele poderia não ser lido.
+        setTimeout(() => setSaved(link.shortUrl), 100);
+        return;
+      }
       setMissing(link.shortUrl);
       // O botão que abriu a janela vai sumir; sem isto, o foco se perde.
       notice.current?.focus();
@@ -140,6 +145,7 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
       <dialog
         ref={dialog}
         aria-labelledby={`${id}-titulo`}
+        aria-describedby={`${id}-link`}
         // Fechar não interromperia o envio, e pareceria que sim. O onCancel é
         // para os navegadores sem closedby, e só impede o primeiro Esc.
         closedby={pending ? "none" : "closerequest"}
@@ -152,12 +158,12 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
       >
         {link && (
           <form onSubmit={submit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <h2 id={`${id}-titulo`} className="text-lg font-semibold">
-                Editar link
-              </h2>
-              <p className="text-sm font-medium break-all">{link.shortUrl}</p>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <h2 id={`${id}-titulo`} className="text-lg font-semibold">
+              Editar link
+            </h2>
+            <div id={`${id}-link`} className="flex flex-col gap-1 text-sm">
+              <p className="font-medium break-all">{link.shortUrl}</p>
+              <p className="text-zinc-600 dark:text-zinc-400">
                 O link curto e os cliques continuam os mesmos.
               </p>
             </div>
@@ -258,7 +264,7 @@ function isAboutUrl({ invalidFields }: Refusal): boolean {
 /** A data como o campo a mostra: no fuso do computador da pessoa, sem segundos. */
 function toFieldValue(date: string | null): string {
   if (!date) return "";
-  const local = new Date(date);
-  local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
-  return local.toISOString().slice(0, 16);
+  // Em milissegundos: setMinutes erraria uma hora perto do horário de verão.
+  const offset = new Date(date).getTimezoneOffset() * 60_000;
+  return new Date(Date.parse(date) - offset).toISOString().slice(0, 16);
 }
