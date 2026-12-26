@@ -1,30 +1,38 @@
 import { envSchema } from './env.js';
 
 const DATABASE_URL = 'postgres://user:pass@localhost:5432/db';
+// O mínimo para a API iniciar.
+const required = {
+  DATABASE_URL,
+  MAIL_TRANSPORT: 'file',
+  WEB_URL: 'http://localhost:3000',
+};
 
 describe('envSchema', () => {
   it('usa a porta 3001 quando PORT não é informada', () => {
-    expect(envSchema.parse({ DATABASE_URL })).toEqual({
+    expect(envSchema.parse(required)).toEqual({
+      ...required,
       PORT: 3001,
-      DATABASE_URL,
       TRUST_PROXY: ['loopback'],
     });
   });
 
   it('converte PORT para número', () => {
-    expect(envSchema.parse({ DATABASE_URL, PORT: '4000' }).PORT).toBe(4000);
+    expect(envSchema.parse({ ...required, PORT: '4000' }).PORT).toBe(4000);
   });
 
   it.each([undefined, '', 'nao-e-url', 'https://exemplo.com'])(
     'rejeita DATABASE_URL inválida: %s',
     (value) => {
-      expect(envSchema.safeParse({ DATABASE_URL: value }).success).toBe(false);
+      expect(
+        envSchema.safeParse({ ...required, DATABASE_URL: value }).success,
+      ).toBe(false);
     },
   );
 
   it('aceita uma lista de servidores em TRUST_PROXY', () => {
     const TRUST_PROXY = 'loopback, 203.0.113.7,10.0.0.0/8,2001:db8::/32';
-    expect(envSchema.parse({ DATABASE_URL, TRUST_PROXY }).TRUST_PROXY).toEqual([
+    expect(envSchema.parse({ ...required, TRUST_PROXY }).TRUST_PROXY).toEqual([
       'loopback',
       '203.0.113.7',
       '10.0.0.0/8',
@@ -51,9 +59,60 @@ describe('envSchema', () => {
   ])(
     'rejeita TRUST_PROXY que confia em todos ou é inválido: "%s"',
     (TRUST_PROXY) => {
-      expect(envSchema.safeParse({ DATABASE_URL, TRUST_PROXY }).success).toBe(
+      expect(envSchema.safeParse({ ...required, TRUST_PROXY }).success).toBe(
         false,
       );
     },
   );
+
+  // Sem um padrão: seria fácil publicar gravando os links de senha em arquivo.
+  it.each(['MAIL_TRANSPORT', 'WEB_URL'])('diz que falta %s', (name) => {
+    const { error } = envSchema.safeParse({ ...required, [name]: undefined });
+    expect(error?.issues).toMatchObject([{ path: [name] }]);
+  });
+
+  it.each(['outlook', ''])('rejeita MAIL_TRANSPORT "%s"', (MAIL_TRANSPORT) => {
+    expect(envSchema.safeParse({ ...required, MAIL_TRANSPORT }).success).toBe(
+      false,
+    );
+  });
+
+  it.each(['', 'exemplo.com', 'javascript:alert(1)', 'ftp://exemplo.com'])(
+    'rejeita WEB_URL inválida: "%s"',
+    (WEB_URL) => {
+      expect(envSchema.safeParse({ ...required, WEB_URL }).success).toBe(false);
+    },
+  );
+
+  it('com smtp, diz que faltam SMTP_URL e MAIL_FROM', () => {
+    const { error } = envSchema.safeParse({
+      ...required,
+      MAIL_TRANSPORT: 'smtp',
+    });
+    expect(error?.issues).toMatchObject([
+      { path: ['SMTP_URL'], message: expect.stringContaining('obrigatória') },
+      { path: ['MAIL_FROM'], message: expect.stringContaining('obrigatória') },
+    ]);
+  });
+
+  it('com smtp, aceita o servidor e o remetente', () => {
+    const smtp = {
+      ...required,
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_URL: 'smtp://usuario:senha@smtp.exemplo.com:587',
+      MAIL_FROM: 'linkurto <nao-responda@exemplo.com>',
+    };
+    expect(envSchema.parse(smtp)).toMatchObject(smtp);
+  });
+
+  it('rejeita SMTP_URL que não é de e-mail, sem mostrar a senha', () => {
+    const { error } = envSchema.safeParse({
+      ...required,
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_URL: 'https://usuario:segredo@exemplo.com',
+      MAIL_FROM: 'nao-responda@exemplo.com',
+    });
+    expect(error?.issues).toMatchObject([{ path: ['SMTP_URL'] }]);
+    expect(String(error)).not.toContain('segredo');
+  });
 });

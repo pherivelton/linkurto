@@ -82,11 +82,11 @@ Depende de: 6 e 7.
 
 Depende de: PR 2. A prova é descartável; só o pacote fica no projeto. **Se não funcionar, o trabalho para aqui.**
 
-### [ ] 10. Envio de e-mails (M)
+### [x] 10. Envio de e-mails (M)
 
-- [ ] `MAIL_TRANSPORT` e `WEB_URL` são obrigatórias, e com `smtp` também `SMTP_URL` e `MAIL_FROM`. Se algo faltar, a API não inicia e diz o quê.
-- [ ] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, à parte, 3 de cadastro. Cada IP provoca no máximo 10, somando tudo.
-- [ ] Uma falha no envio sai no log, sem o e-mail da pessoa nem o link. `backend/var/` fica fora do git.
+- [x] `MAIL_TRANSPORT` e `WEB_URL` são obrigatórias, e com `smtp` também `SMTP_URL` e `MAIL_FROM`. Se algo faltar, a API não inicia e diz o quê.
+- [x] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, à parte, 3 de cadastro. Cada IP provoca no máximo 10, somando tudo.
+- [x] Uma falha no envio sai no log, sem o e-mail da pessoa nem o link. `backend/var/` fica fora do git.
 
 Depende de: 9. Arquivos: `backend/src/mail/`, `backend/src/config/env.ts` e `env.spec.ts`, `backend/.env.example`, `.gitignore`, variáveis na CI e no Playwright.
 

@@ -47,7 +47,12 @@ export default defineConfig({
       command: "node dist/main",
       cwd: "../backend",
       url: `${API}/links`,
-      env: { PORT: "3101", DATABASE_URL },
+      env: {
+        PORT: "3101",
+        DATABASE_URL,
+        MAIL_TRANSPORT: "file",
+        WEB_URL: WEB,
+      },
     },
     {
       command: "npm run start -- -p 3100",

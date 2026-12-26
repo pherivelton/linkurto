@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { minutes, normalizeIp, ThrottlerStorage } from '@nestjs/throttler';
 import type { Response } from 'express';
-import { clientAddress } from './client-address.js';
+import { clientAddress } from '../common/client-address.js';
 import {
   DEVICE_COOKIE,
   deviceCookieOptions,
