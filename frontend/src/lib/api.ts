@@ -94,6 +94,31 @@ export async function signIn(
   return result;
 }
 
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<Result<undefined>> {
+  const response = await tryRequest(
+    "/auth/change-password",
+    postJson({ currentPassword, newPassword }),
+  );
+  redirectIfSignedOut(response);
+  if (response?.ok) await saveSession(response);
+  return toResult(response, "Não foi possível trocar a senha.");
+}
+
+export async function deleteAccount(
+  password: string,
+): Promise<Result<undefined>> {
+  const response = await tryRequest(
+    "/auth/delete-account",
+    postJson({ password }),
+  );
+  redirectIfSignedOut(response);
+  if (response?.ok) await setSessionCookie("", 0);
+  return toResult(response, "Não foi possível excluir a conta.");
+}
+
 export async function signOut(): Promise<void> {
   const response = await request("/auth/sign-out", { method: "POST" });
   // 401: a sessão já tinha acabado, e só falta apagar o cookie.
@@ -218,7 +243,11 @@ async function toResult<T>(
   response: Response | null,
   failure: string,
 ): Promise<Result<T>> {
-  if (response?.ok) return { data: await response.json() };
+  if (response?.ok) {
+    return {
+      data: response.status === 204 ? undefined : await response.json(),
+    } as { data: T };
+  }
   if (response && [400, 401, 409, 429].includes(response.status)) {
     const { message } = (await response.json()) as {
       message: string | string[];
@@ -260,6 +289,8 @@ const FIELD_LABELS: Record<string, string> = {
   url: "URL: ",
   email: "E-mail: ",
   password: "Senha: ",
+  currentPassword: "Senha atual: ",
+  newPassword: "Senha nova: ",
   code: "Código: ",
   expiresAt: "Validade: ",
 };

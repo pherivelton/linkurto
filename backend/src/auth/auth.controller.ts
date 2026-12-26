@@ -1,27 +1,47 @@
 import { CurrentUser, Public, SignInService } from '@nestjs/authentication';
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   HttpCode,
+  Inject,
   Post,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import {
+  minutes,
+  SkipThrottle,
+  ThrottlerException,
+  ThrottlerGuard,
+  ThrottlerStorage,
+} from '@nestjs/throttler';
+import {
+  changePasswordSchema,
+  deleteAccountSchema,
+  passwordProblems,
   signInSchema,
   signUpSchema,
+  type ChangePassword,
+  type DeleteAccount,
   type SignIn,
   type SignUp,
 } from './auth.schemas.js';
+import { TOO_MANY_ATTEMPTS } from './rate-limit.js';
 import { UsersService, type Account } from './users.service.js';
+
+// Limites de cada conta, a cada 15 minutos. Conferir as regras de uma senha nova
+// também pesa no servidor, mas não serve para adivinhar a atual.
+const PASSWORD_ATTEMPTS = 10;
+const NEW_PASSWORD_ATTEMPTS = 100;
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly users: UsersService,
     private readonly signInService: SignInService,
+    @Inject(ThrottlerStorage) private readonly attempts: ThrottlerStorage,
   ) {}
 
   @Public()
@@ -56,6 +76,60 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() account: Account): Account {
     return account;
+  }
+
+  @Post('change-password')
+  @HttpCode(204)
+  async changePassword(
+    @Body({ schema: changePasswordSchema })
+    { currentPassword, newPassword }: ChangePassword,
+    @CurrentUser() account: Account,
+  ): Promise<void> {
+    const { id, email } = account;
+    await this.countAttempt(`new-password:${id}`, NEW_PASSWORD_ATTEMPTS);
+    const problems = passwordProblems(email, newPassword);
+    if (problems.length > 0) {
+      throw new BadRequestException(
+        problems.map((text) => `newPassword: ${text}`),
+      );
+    }
+    await this.countPasswordAttempt(id);
+    if (!(await this.users.changePassword(id, currentPassword, newPassword))) {
+      // Não é 401: a tela trataria como sessão encerrada.
+      throw new BadRequestException('currentPassword: está incorreta');
+    }
+    // Todas as sessões acabaram, até a de quem trocou: alguém pode ter copiado o
+    // cookie dela.
+    await this.startSession(account);
+  }
+
+  // POST, e não DELETE: a senha vai no corpo, que alguns servidores descartam.
+  @Post('delete-account')
+  @HttpCode(204)
+  async deleteAccount(
+    @Body({ schema: deleteAccountSchema }) { password }: DeleteAccount,
+    @CurrentUser('id') id: number,
+  ): Promise<void> {
+    await this.countPasswordAttempt(id);
+    if (!(await this.users.delete(id, password))) {
+      throw new BadRequestException('password: está incorreta');
+    }
+  }
+
+  /** Quem pegou uma sessão aberta não pode usá-la para adivinhar a senha. */
+  private countPasswordAttempt(id: number): Promise<void> {
+    return this.countAttempt(`password:${id}`, PASSWORD_ATTEMPTS);
+  }
+
+  private async countAttempt(key: string, limit: number): Promise<void> {
+    const { isBlocked } = await this.attempts.increment(
+      key,
+      minutes(15),
+      limit,
+      0,
+      'password',
+    );
+    if (isBlocked) throw new ThrottlerException(TOO_MANY_ATTEMPTS);
   }
 
   /** Cria a sessão; o próprio pacote coloca o cookie na resposta. */

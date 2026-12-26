@@ -29,4 +29,42 @@ describe('UsersService', () => {
     // inspect é o que o log do Nest mostra.
     expect(inspect(error)).not.toContain(passwordHash);
   });
+
+  it('nem na troca de senha', async () => {
+    const hasher = new PasswordHasher({ logN: 10 });
+    const hashes = [await hasher.hash('senha-da-ana')];
+    const repository = {
+      findOne: () => ({ id: 1, passwordHash: hashes[0] }),
+      manager: {
+        transaction: (run: (manager: object) => Promise<boolean>) =>
+          run({
+            update: (
+              _: unknown,
+              where: Partial<User>,
+              change: Partial<User>,
+            ) => {
+              hashes.push(change.passwordHash!);
+              const parameters = [change.passwordHash, where.passwordHash];
+              throw new QueryFailedError(
+                'UPDATE',
+                parameters,
+                new Error('caiu'),
+              );
+            },
+          }),
+      },
+    };
+    const users = new UsersService(
+      repository as unknown as Repository<User>,
+      hasher,
+    );
+
+    const error: unknown = await users
+      .changePassword(1, 'senha-da-ana', 'senha-nova-da-ana')
+      .catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(QueryFailedError);
+    expect(hashes).toHaveLength(2);
+    for (const hash of hashes) expect(inspect(error)).not.toContain(hash);
+  });
 });

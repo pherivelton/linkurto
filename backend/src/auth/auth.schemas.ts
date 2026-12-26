@@ -43,5 +43,31 @@ export const signInSchema = z.object({
   password: z.string('é obrigatória').min(1, 'é obrigatória'),
 });
 
+// Nenhuma conta tem senha maior: conferi-la só gastaria o servidor.
+const currentPassword = z
+  .string('é obrigatória')
+  .min(1, 'é obrigatória')
+  .max(128, 'está incorreta');
+
+export const deleteAccountSchema = z.object({ password: currentPassword });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword,
+    newPassword: z.string('é obrigatória').min(1, 'é obrigatória'),
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    path: ['newPassword'],
+    error: 'deve ser diferente da atual',
+  });
+
+/** O que falta na senha nova de uma conta que já existe: as regras do cadastro. */
+export function passwordProblems(email: string, password: string): string[] {
+  const { error } = signUpSchema.safeParse({ email, password });
+  return error?.issues.map(({ message }) => message) ?? [];
+}
+
 export type SignUp = z.infer<typeof signUpSchema>;
 export type SignIn = z.infer<typeof signInSchema>;
+export type ChangePassword = z.infer<typeof changePasswordSchema>;
+export type DeleteAccount = z.infer<typeof deleteAccountSchema>;

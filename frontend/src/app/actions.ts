@@ -3,7 +3,9 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  changePassword,
   createLink,
+  deleteAccount,
   deleteLink,
   shortUrl,
   signIn,
@@ -42,6 +44,32 @@ async function authenticate(
   const result = await signIn(path, email, password);
   if ("error" in result) return { email, ...result };
   redirect("/");
+}
+
+export type ChangePasswordState = {
+  changed?: boolean;
+  error?: string;
+  /** Os campos que o erro pede para corrigir. */
+  invalidFields?: string[];
+};
+
+export async function changePasswordAction(
+  _previous: ChangePasswordState,
+  formData: FormData,
+): Promise<ChangePasswordState> {
+  const result = await changePassword(
+    String(formData.get("currentPassword") ?? ""),
+    String(formData.get("newPassword") ?? ""),
+  );
+  return "error" in result ? result : { changed: true };
+}
+
+// FormData: em desenvolvimento, o Next.js escreve os outros argumentos no terminal.
+export async function deleteAccountAction(
+  formData: FormData,
+): Promise<{ error: string; invalidFields?: string[] } | undefined> {
+  const result = await deleteAccount(String(formData.get("password") ?? ""));
+  if ("error" in result) return result;
 }
 
 export async function signOutAction(): Promise<void> {

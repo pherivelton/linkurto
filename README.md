@@ -38,8 +38,9 @@ Abra http://localhost:3000, crie uma conta e comece a encurtar. Cada pessoa vê 
 - **Safari:** pode recusar o cookie de login em `http://localhost`. Use Chrome, Edge ou Firefox.
 - **Outro aparelho:** a tela e a API só atendem neste computador. Pelo IP da rede, nada abre.
 - **Senha:** de 12 a 128 caracteres, com letra maiúscula, letra minúscula, um número e um caractere especial. A tela de criar conta marca cada regra cumprida, pede a senha duas vezes e só então libera o botão. Pode ter espaços, que não contam como caractere especial. Não pode ter partes do e-mail nem ser muito comum, como `Senha@123456`. Contas antigas continuam entrando com a senha que têm.
+- **Minha conta:** o e-mail no topo da lista abre a página em que se troca a senha, o que desconecta os outros aparelhos, e se exclui a conta com todos os links dela.
 - **Senha esquecida:** ainda não dá para recuperar.
-- **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Reiniciar o backend zera a contagem.
+- **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Trocar a senha e excluir a conta têm o mesmo limite, somado, em cada conta. Reiniciar o backend zera a contagem.
 - **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
 - **Links criados antes do login:** continuam abrindo, mas não aparecem na lista de ninguém.
 
@@ -67,6 +68,8 @@ A DB-IP publica um arquivo novo por mês; para atualizar, repita os passos. O gi
 | `POST /auth/sign-in` | entra; mesmo corpo | 200, 400, 401, 429 |
 | `POST /auth/sign-out` | encerra a sessão | 204, 401 |
 | `GET /auth/me` | diz quem está logado | 200, 401 |
+| `POST /auth/change-password` | troca a senha, encerra todas as sessões e abre uma nova; corpo: `{ "currentPassword": "...", "newPassword": "..." }` | 204, 400, 401, 429 |
+| `POST /auth/delete-account` | exclui a conta e todos os links dela; corpo: `{ "password": "..." }` | 204, 400, 401, 429 |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409 |
 | `GET /links` | lista os próprios links com o total de cliques e a validade, do mais novo para o mais antigo | 200, 401 |
 | `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7 ou 30 | 200, 400, 401, 404 |

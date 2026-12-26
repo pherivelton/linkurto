@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getLinkStats, shortUrl, type LinkStats } from "@/lib/api";
 import { clicksLabel } from "@/lib/clicks-label";
-import { BackLink } from "./back-link";
+import { BackLink } from "../../back-link";
 import { CountTable } from "./count-table";
 import { DailyChart, formatDay } from "./daily-chart";
 import { PeriodNav } from "./period-nav";

@@ -15,7 +15,6 @@ export default function SignUpPage() {
         action={signUpAction}
         button="Criar conta"
         pendingButton="Criando…"
-        passwordAutoComplete="new-password"
         passwordHint="Pode ter espaços. Guarde bem: ainda não dá para recuperar a senha."
         isSignUp
       />

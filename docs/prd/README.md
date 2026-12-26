@@ -13,16 +13,16 @@ Um PRD (documento de requisitos do produto) por funcionalidade. Ele registra o q
 | [0007 - Proteção do login](0007-protecao-do-login.md) | Entregue |
 | [0008 - Validação no cadastro](0008-validacao-no-cadastro.md) | Entregue |
 | [0009 - Aparelhos que abriram o link](0009-aparelhos-que-abriram-o-link.md) | Entregue |
-| [0010 - Minha conta](0010-minha-conta.md) | Aprovado |
+| [0010 - Minha conta](0010-minha-conta.md) | Entregue |
 | [0011 - Editar link](0011-editar-link.md) | Aprovado |
 | [0012 - Confirmar o e-mail e recuperar a senha](0012-confirmar-email-e-recuperar-senha.md) | Aprovado |
 | [0013 - Controle de abuso](0013-controle-de-abuso.md) | Aprovado |
 
 Os PRDs 0003 a 0006 formam um ciclo e são feitos nessa ordem: a tela é a base dos outros, e as estatísticas dependem do login para mostrar só os links da própria pessoa. O uso é local; publicar na internet fica fora deste ciclo. O plano desse ciclo está no histórico do git.
 
-O PRD 0009 foi o ciclo 3, com o plano em [tasks/plan.md](../../tasks/plan.md).
+O PRD 0009 foi o ciclo 3. O plano dele está no histórico do git.
 
-Os PRDs 0010 a 0013 formam o ciclo 4, feito nessa ordem, um de cada vez. O plano dele entra no primeiro PR do ciclo. Em seguida vêm duas etapas, nesta ordem: o layout das páginas e a publicação na internet.
+Os PRDs 0010 a 0013 formam o ciclo 4, feito nessa ordem, um de cada vez. O plano está em [tasks/plan.md](../../tasks/plan.md). Em seguida vêm duas etapas, nesta ordem: o layout das páginas e a publicação na internet.
 
 ## Como usar
 

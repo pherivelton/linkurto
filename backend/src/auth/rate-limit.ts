@@ -1,6 +1,9 @@
 import { minutes, type ThrottlerModuleOptions } from '@nestjs/throttler';
 import type { Request } from 'express';
 
+export const TOO_MANY_ATTEMPTS =
+  'Muitas tentativas. Espere 15 minutos e tente de novo';
+
 /**
  * Limites para criar conta e entrar. O do endereço também protege o servidor,
  * porque conferir uma senha é pesado de propósito.
@@ -8,7 +11,7 @@ import type { Request } from 'express';
 // shortcut: a contagem fica na memória e zera ao reiniciar; com mais de uma
 // instância do backend, guardar em um lugar comum, como o Redis.
 export const rateLimits: ThrottlerModuleOptions = {
-  errorMessage: 'Muitas tentativas. Espere 15 minutos e tente de novo',
+  errorMessage: TOO_MANY_ATTEMPTS,
   throttlers: [
     { name: 'address', ttl: minutes(15), limit: 100 },
     {

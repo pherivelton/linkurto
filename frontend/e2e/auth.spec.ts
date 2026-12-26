@@ -63,10 +63,13 @@ test("ao trocar de página, o foco vai para o título da nova", async ({
   await page.keyboard.press("Tab");
   await expect(page.getByRole("textbox", { name: "E-mail" })).toBeFocused();
 
-  await submit(page, newEmail(), PASSWORD, "Criar conta");
+  const email = newEmail();
+  await submit(page, email, PASSWORD, "Criar conta");
 
   await expect(page.getByRole("heading", { name: "linkurto" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: email })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sair" })).toBeFocused();
 });
@@ -241,6 +244,8 @@ test("o erro fica ligado só ao campo que precisa de correção", async ({
   await expect(email).toHaveAccessibleDescription(/^Já existe uma conta/);
   await expect(password).not.toHaveAttribute("aria-invalid");
   await expect(page.getByText("E-mail válido")).toHaveCount(0);
+  // Senão, o leitor de tela leria as regras junto com o erro.
+  await expect(page.getByText(/regras da senha cumpridas/)).toHaveCount(0);
   await email.fill(newEmail());
   await expect(email).not.toHaveAttribute("aria-invalid");
   await expect(page.getByText("E-mail válido")).toBeVisible();

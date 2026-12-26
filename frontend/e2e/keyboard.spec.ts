@@ -15,6 +15,7 @@ test("cria, copia e exclui só com o teclado, em 360 px", async ({
   await page.goto("/");
 
   await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await page.keyboard.press("Tab"); // Minha conta
   await page.keyboard.press("Tab"); // Sair
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("URL para encurtar")).toBeFocused();
