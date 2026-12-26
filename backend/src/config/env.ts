@@ -60,6 +60,16 @@ export const envSchema = z
         message: 'é obrigatória quando MAIL_TRANSPORT é smtp',
       });
     }
+    // Em http, quem controla a rede leria o link de senha.
+    if (
+      !/^(https:|http:\/\/(localhost|127\.0\.0\.1)(:|\/|$))/i.test(env.WEB_URL)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['WEB_URL'],
+        message: 'deve usar https quando MAIL_TRANSPORT é smtp',
+      });
+    }
   });
 
 export type Env = z.infer<typeof envSchema>;

@@ -5,6 +5,7 @@ import {
   createAccount,
   linkSentTo,
   newAddress,
+  newEmail,
   PASSWORD,
   signIn,
 } from "./api";
@@ -63,7 +64,10 @@ test("recupera a senha pelo link do e-mail, só com o teclado, em 360 px", async
 
   await expect(status(page, /^Senha trocada/)).toBeVisible();
   await expect(field(page, "Senha")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Entrar" })).toBeFocused();
+  const next = page.getByRole("link", { name: "Entrar" });
+  await expect(next).toBeFocused();
+  // O foco pode cortar o anúncio: o link leva o resultado junto.
+  await expect(next).toHaveAccessibleDescription(/^Senha trocada/);
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "Entrar no linkurto" }),
@@ -125,6 +129,21 @@ test("um e-mail inválido mostra o erro no campo e continua digitado", async ({
   await expect(status(page, /^Se /)).toHaveCount(0);
 });
 
+test("o aviso de um pedido some ao sair da página", async ({ page }) => {
+  await page.goto("/esqueci-a-senha");
+  await field(page, "E-mail").fill(newEmail());
+  await page.getByRole("button", { name: "Enviar link" }).click();
+  await expect(status(page, /^Se /)).toBeVisible();
+
+  await page.getByRole("link", { name: "Voltar para entrar" }).click();
+  await page.getByRole("link", { name: "Esqueci a senha" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Esqueci a senha" }),
+  ).toBeFocused();
+  await expect(status(page, /^Se /)).toHaveCount(0);
+});
+
 test("no 4º pedido, avisa para esperar 1 hora", async ({ page, request }) => {
   const email = await createAccount(request);
   await page.goto("/esqueci-a-senha");
@@ -155,6 +174,7 @@ for (const [name, path] of [
     await expect(alert(page)).toContainText("Este link não serve mais");
     await expect(field(page, "Senha")).toHaveCount(0);
     const again = page.getByRole("link", { name: "Pedir outro link" });
+    await expect(again).toHaveAccessibleDescription(/^Este link não serve mais/);
     if (path === UNKNOWN_LINK) await expect(again).toBeFocused();
     await again.click();
     await expect(

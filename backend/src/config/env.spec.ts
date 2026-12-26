@@ -105,6 +105,36 @@ describe('envSchema', () => {
     expect(envSchema.parse(smtp)).toMatchObject(smtp);
   });
 
+  // Em http, quem controla a rede leria o link de senha.
+  it.each([
+    ['https://exemplo.com', true],
+    ['http://127.0.0.1:3000', true],
+    ['http://exemplo.com', false],
+    ['http://localhost.exemplo.com', false],
+  ])('com smtp e WEB_URL %s, aceita: %s', (WEB_URL, accepted) => {
+    const { error } = envSchema.safeParse({
+      ...required,
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_URL: 'smtp://smtp.exemplo.com:587',
+      MAIL_FROM: 'nao-responda@exemplo.com',
+      WEB_URL,
+    });
+    expect(error?.issues.map(({ path }) => path)).toEqual(
+      accepted ? undefined : [['WEB_URL']],
+    );
+  });
+
+  it('com smtp, uma WEB_URL inválida vira erro de configuração', () => {
+    const { error } = envSchema.safeParse({
+      ...required,
+      MAIL_TRANSPORT: 'smtp',
+      WEB_URL: 'exemplo.com',
+    });
+    expect(error?.issues).toContainEqual(
+      expect.objectContaining({ path: ['WEB_URL'] }),
+    );
+  });
+
   it('rejeita SMTP_URL que não é de e-mail, sem mostrar a senha', () => {
     const { error } = envSchema.safeParse({
       ...required,

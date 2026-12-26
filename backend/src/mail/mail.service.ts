@@ -44,10 +44,19 @@ export class MailService {
     try {
       await this.mailer.send(message);
     } catch (error) {
-      // Só o tipo e o código: a mensagem do erro pode ter o e-mail da pessoa.
-      const { name, code = '' } = error as MailError;
+      // Sem a mensagem do erro, que pode ter o e-mail da pessoa. O código de
+      // uma falha de conexão, como ECONNREFUSED, vem na causa.
+      const { name, code, phase, permanent, cause } = error as MailError & {
+        phase?: string;
+        cause?: { code?: string };
+      };
+      const reason = [
+        name,
+        code ?? cause?.code ?? phase,
+        permanent && 'permanente',
+      ];
       this.logger.error(
-        `Não foi possível enviar um e-mail: ${name} ${code}`.trimEnd(),
+        `Não foi possível enviar um e-mail: ${reason.filter(Boolean).join(' ')}`,
       );
     }
   }

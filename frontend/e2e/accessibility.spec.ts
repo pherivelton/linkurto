@@ -177,9 +177,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText(/^Digite uma senha/)).toBeVisible();
       await expectAccessible(page);
 
-      await save("Senha@123456");
+      // Recusada com qualquer e-mail sorteado: todos começam com "pessoa".
+      await save("Pessoa-verde-corre-8");
       await expect(page.locator("form").getByRole("alert")).toContainText(
-        "fácil de adivinhar",
+        "partes do seu e-mail",
       );
       await expectAccessible(page);
 

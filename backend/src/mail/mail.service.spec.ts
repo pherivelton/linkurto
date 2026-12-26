@@ -2,8 +2,10 @@ import { Logger } from '@nestjs/common';
 import {
   html,
   InMemoryMailTransport,
+  MailConnectionError,
   MailModule as NestMailModule,
   MailRecipientsRejectedError,
+  MailTimeoutError,
 } from '@nestjs/mail';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -20,6 +22,7 @@ describe('MailService', () => {
         NestMailModule.forRoot({
           transport: mailbox,
           from: 'nao-responda@exemplo.com',
+          retry: false,
         }),
         ThrottlerModule.forRoot([]),
       ],
@@ -107,7 +110,36 @@ describe('MailService', () => {
     });
 
     expect(log.mock.calls).toEqual([
-      ['Não foi possível enviar um e-mail: MailRecipientsRejectedError 550'],
+      [
+        'Não foi possível enviar um e-mail: MailRecipientsRejectedError 550 permanente',
+      ],
     ]);
   });
+
+  it.each([
+    [
+      new MailConnectionError('falhou', {
+        permanent: false,
+        cause: Object.assign(new Error(), { code: 'ECONNREFUSED' }),
+      }),
+      'MailConnectionError ECONNREFUSED',
+    ],
+    [
+      new MailConnectionError('sem STARTTLS', { permanent: true }),
+      'MailConnectionError permanente',
+    ],
+    [new MailTimeoutError('greeting', 1000), 'MailTimeoutError greeting'],
+  ])(
+    'o log diz o motivo de uma falha de conexão: %s',
+    async (error, reason) => {
+      const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+      mailbox.failNext(error);
+
+      await mail.send({ to: 'ana@exemplo.com', subject: 'Oi', text: 'Oi' });
+
+      expect(log.mock.calls).toEqual([
+        [`Não foi possível enviar um e-mail: ${reason}`],
+      ]);
+    },
+  );
 });
