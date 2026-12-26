@@ -1,9 +1,4 @@
-import {
-  CurrentUser,
-  Public,
-  SessionService,
-  SignInService,
-} from '@nestjs/authentication';
+import { CurrentUser, Public, SignInService } from '@nestjs/authentication';
 import {
   BadRequestException,
   Body,
@@ -36,14 +31,16 @@ import {
 import { TOO_MANY_ATTEMPTS } from './rate-limit.js';
 import { UsersService, type Account } from './users.service.js';
 
-const PASSWORD_ATTEMPTS = 10; // de cada conta, a cada 15 minutos
+// Limites de cada conta, a cada 15 minutos. Conferir as regras de uma senha nova
+// também pesa no servidor, mas não serve para adivinhar a atual.
+const PASSWORD_ATTEMPTS = 10;
+const NEW_PASSWORD_ATTEMPTS = 100;
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly users: UsersService,
     private readonly signInService: SignInService,
-    private readonly sessions: SessionService,
     @Inject(ThrottlerStorage) private readonly attempts: ThrottlerStorage,
   ) {}
 
@@ -86,8 +83,10 @@ export class AuthController {
   async changePassword(
     @Body({ schema: changePasswordSchema })
     { currentPassword, newPassword }: ChangePassword,
-    @CurrentUser() { id, email }: Account,
+    @CurrentUser() account: Account,
   ): Promise<void> {
+    const { id, email } = account;
+    await this.countAttempt(`new-password:${id}`, NEW_PASSWORD_ATTEMPTS);
     const problems = passwordProblems(email, newPassword);
     if (problems.length > 0) {
       throw new BadRequestException(
@@ -99,9 +98,9 @@ export class AuthController {
       // Não é 401: a tela trataria como sessão encerrada.
       throw new BadRequestException('currentPassword: está incorreta');
     }
-    // O cookie de quem trocou também muda: alguém pode ter copiado o antigo.
-    const own = await this.signInService.rotateSession();
-    await this.sessions.revokeAll(String(id), { except: own?.session.id });
+    // Todas as sessões acabaram, até a de quem trocou: alguém pode ter copiado o
+    // cookie dela.
+    await this.startSession(account);
   }
 
   // POST, e não DELETE: a senha vai no corpo, que alguns servidores descartam.
@@ -118,11 +117,15 @@ export class AuthController {
   }
 
   /** Quem pegou uma sessão aberta não pode usá-la para adivinhar a senha. */
-  private async countPasswordAttempt(id: number): Promise<void> {
+  private countPasswordAttempt(id: number): Promise<void> {
+    return this.countAttempt(`password:${id}`, PASSWORD_ATTEMPTS);
+  }
+
+  private async countAttempt(key: string, limit: number): Promise<void> {
     const { isBlocked } = await this.attempts.increment(
-      `password:${id}`,
+      key,
       minutes(15),
-      PASSWORD_ATTEMPTS,
+      limit,
       0,
       'password',
     );

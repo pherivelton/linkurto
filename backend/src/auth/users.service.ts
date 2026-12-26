@@ -49,6 +49,7 @@ export class UsersService {
   }
 
   /**
+   * Troca a senha e encerra todas as sessões, ou não faz nada dos dois.
    * Devolve false se a senha atual estiver errada. Conferir uma senha demora, e
    * outra troca pode terminar no meio: por isso o UPDATE também a confere.
    */
@@ -61,11 +62,16 @@ export class UsersService {
     if (!verifiedHash) return false;
     const passwordHash = await this.passwordHasher.hash(newPassword);
     try {
-      const { affected } = await this.users.update(
-        { id, passwordHash: verifiedHash },
-        { passwordHash },
-      );
-      return Boolean(affected);
+      return await this.users.manager.transaction(async (manager) => {
+        const { affected } = await manager.update(
+          User,
+          { id, passwordHash: verifiedHash },
+          { passwordHash },
+        );
+        if (!affected) return false;
+        await manager.delete(Session, { userId: String(id) });
+        return true;
+      });
     } catch (error) {
       throw withoutParameters(error);
     }
@@ -85,6 +91,12 @@ export class UsersService {
       });
       if (user?.passwordHash !== passwordHash) return false;
       await manager.delete(Session, { userId: String(id) });
+      // As falhas guardam o código do link, que a pessoa pode ter escolhido.
+      await manager.query(
+        `DELETE FROM click_failures WHERE "linkCode" IN
+          (SELECT code FROM links WHERE "userId" = $1)`,
+        [id],
+      );
       await manager.delete(Link, { userId: id }); // leva os cliques e aparelhos
       await manager.delete(User, { id });
       return true;

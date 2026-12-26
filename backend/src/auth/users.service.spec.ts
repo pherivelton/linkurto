@@ -35,10 +35,23 @@ describe('UsersService', () => {
     const hashes = [await hasher.hash('senha-da-ana')];
     const repository = {
       findOne: () => ({ id: 1, passwordHash: hashes[0] }),
-      update: (where: Partial<User>, change: Partial<User>) => {
-        hashes.push(change.passwordHash!);
-        const parameters = [change.passwordHash, where.id, where.passwordHash];
-        throw new QueryFailedError('UPDATE', parameters, new Error('caiu'));
+      manager: {
+        transaction: (run: (manager: object) => Promise<boolean>) =>
+          run({
+            update: (
+              _: unknown,
+              where: Partial<User>,
+              change: Partial<User>,
+            ) => {
+              hashes.push(change.passwordHash!);
+              const parameters = [change.passwordHash, where.passwordHash];
+              throw new QueryFailedError(
+                'UPDATE',
+                parameters,
+                new Error('caiu'),
+              );
+            },
+          }),
       },
     };
     const users = new UsersService(

@@ -30,7 +30,9 @@ describe('Login (e2e)', () => {
   beforeEach(async () => {
     await app
       .get(DataSource)
-      .query('TRUNCATE users, sessions, links, clicks, link_devices');
+      .query(
+        'TRUNCATE users, sessions, links, clicks, click_failures, link_devices',
+      );
     // Zera a contagem do limite de tentativas.
     app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
   });
@@ -448,7 +450,7 @@ describe('Login (e2e)', () => {
       );
     });
 
-    it('se a sessão acabar no meio da troca, a senha muda e nenhuma sobra', async () => {
+    it('se a pessoa sair no meio da troca, só a sessão nova vale', async () => {
       const cookie = cookieOf(await post('/auth/sign-up', ana));
       const other = cookieOf(await post('/auth/sign-in', ana));
       const hasher = app.get(PasswordHasher);
@@ -460,12 +462,39 @@ describe('Login (e2e)', () => {
 
       const response = await change(cookie, right).expect(204);
 
-      expect(response.get('Set-Cookie')).toBeUndefined();
+      await me(cookieOf(response)).expect(200);
       await me(cookie).expect(401);
       await me(other).expect(401);
       await post('/auth/sign-in', { ...ana, password: newPassword }).expect(
         200,
       );
+    });
+
+    it('se não der para encerrar as sessões, a senha não muda', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+      const sql = (text: string) => app.get(DataSource).query(text);
+      await sql(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'falha de teste'; END $$`);
+      try {
+        await sql(`CREATE TRIGGER refuse BEFORE DELETE ON sessions
+          FOR EACH ROW EXECUTE FUNCTION refuse()`);
+
+        await change(cookie, right).expect(500);
+      } finally {
+        await sql('DROP FUNCTION refuse CASCADE');
+      }
+
+      await me(cookie).expect(200);
+      await post('/auth/sign-in', ana).expect(200);
+    });
+
+    it('conferir as regras da senha nova também tem limite', async () => {
+      const cookie = cookieOf(await post('/auth/sign-up', ana));
+      for (let attempt = 1; attempt <= 100; attempt++) {
+        await change(cookie, { ...right, newPassword: 'curta' }).expect(400);
+      }
+
+      await change(cookie, right).expect(429);
     });
 
     it('na 11ª tentativa da conta, bloqueia até a senha certa', async () => {
@@ -521,6 +550,7 @@ describe('Login (e2e)', () => {
       links: await sql('SELECT code, "userId", clicks FROM links ORDER BY id'),
       clicks: await sql('SELECT "linkId" FROM clicks ORDER BY id'),
       devices: await sql('SELECT "linkId" FROM link_devices ORDER BY id'),
+      failures: await sql('SELECT "linkCode" FROM click_failures ORDER BY id'),
     });
 
     it('apaga tudo o que é da conta, e nada dos outros', async () => {
@@ -531,11 +561,15 @@ describe('Login (e2e)', () => {
       );
       await open('do-ze').expect(302);
       await open('antigo').expect(302);
+      await sql(`INSERT INTO click_failures ("linkCode", message)
+        VALUES ('do-ze', 'falhou')`);
       const before = await everything();
       const cookie = cookieOf(await post('/auth/sign-up', ana));
       const other = cookieOf(await post('/auth/sign-in', ana));
       await createLink(cookie, 'da-ana').expect(201);
       await open('da-ana').expect(302);
+      await sql(`INSERT INTO click_failures ("linkCode", message)
+        VALUES ('da-ana', 'falhou')`);
 
       const response = await remove(cookie).expect(204);
 
