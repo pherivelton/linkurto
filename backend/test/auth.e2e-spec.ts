@@ -391,8 +391,12 @@ describe('Login (e2e)', () => {
       const token = mailbox.assertSent({ to: ana.email }).link().hash.slice(1);
       beforeSession(replacePassword);
 
-      await post('/auth/confirm-email', { ...ana, token }).expect(401);
+      const { body } = await post('/auth/confirm-email', {
+        ...ana,
+        token,
+      }).expect(401);
 
+      expect(body.message).toBe('E-mail ou senha incorretos');
       expect(await sessions()).toEqual([]);
     });
 

@@ -81,8 +81,8 @@ async function enableLink(code: string): Promise<string> {
 
 /**
  * Muda a conta e apaga as sessões dela em um comando só. No desbloqueio também:
- * uma entrada que já tinha passado pela senha pode ter gravado uma depois do
- * bloqueio.
+ * uma entrada que já tinha passado pela senha pode ter gravado uma sem que o
+ * bloqueio a visse.
  */
 async function changeAccount(email: string, disabled: boolean) {
   const [account] = await db.query<{ disabledAt: Date }[]>(

@@ -41,7 +41,7 @@ import {
   type SignIn,
   type SignUp,
 } from './auth.schemas.js';
-import { EmailConfirmation } from './email-confirmation.js';
+import { EmailConfirmation, wrongPassword } from './email-confirmation.js';
 import { PasswordRecovery } from './password-recovery.js';
 import { TOO_MANY_ATTEMPTS } from './rate-limit.js';
 import {
@@ -91,6 +91,7 @@ export class AuthController {
   ): Promise<Account> {
     return this.startSession(
       await this.confirmation.confirm(email, password, token),
+      wrongPassword,
     );
   }
 
@@ -205,11 +206,10 @@ export class AuthController {
    * isso ela é conferida depois de a sessão existir: uma troca que comece mais
    * tarde encontra a sessão e a apaga.
    */
-  private async startSession({
-    id,
-    email,
-    passwordHash,
-  }: VerifiedAccount): Promise<Account> {
+  private async startSession(
+    { id, email, passwordHash }: VerifiedAccount,
+    refused = signInRefused,
+  ): Promise<Account> {
     const userId = String(id);
     const { session } = await this.signInService.signIn(userId, {
       method: 'password',
@@ -217,7 +217,7 @@ export class AuthController {
     if (!(await this.users.isCurrentHash(id, passwordHash))) {
       // O cookie ainda vai na resposta, mas não vale nada.
       await this.sessions.revoke(session.id, { userId });
-      throw signInRefused();
+      throw refused();
     }
     return { id, email };
   }

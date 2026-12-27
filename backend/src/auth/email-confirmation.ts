@@ -132,5 +132,5 @@ const invalidLink = () =>
     'token: este link não serve mais ou é de outro e-mail',
   );
 
-const wrongPassword = () =>
+export const wrongPassword = () =>
   new UnauthorizedException('E-mail ou senha incorretos');
