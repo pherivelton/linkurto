@@ -78,7 +78,7 @@ Uma migration acrescenta `disabledAt` (`timestamptz`, pode ficar vazia) às tabe
 | Limite por conta, e não por IP | as rotas exigem login, e uma empresa inteira pode usar o mesmo IP |
 | 30 links por hora | sobra para quem cria à mão e barra um programa |
 | Contagem na memória, com o `@nestjs/throttler` | já é usada no login e nos cliques |
-| Desbloquear também apaga as sessões | uma entrada que já tinha passado pela senha no instante do bloqueio grava a sessão depois dele, e ela voltaria a valer |
+| Desbloquear também apaga as sessões | uma entrada que já tinha passado pela senha no instante do bloqueio pode gravar a sessão sem que ele a veja, e ela voltaria a valer |
 | Os comandos usam o banco direto, sem subir a API | subi-la começaria também a limpeza diária |
 | O contato fica na tela, e não na resposta da API | ele já está em `PRIVACY_EMAIL`, do frontend, e uma cópia no backend poderia ficar diferente |
 | A própria consulta que abre, muda ou apaga o link confere os dois bloqueios | conferir antes deixaria um bloqueio passar no meio |

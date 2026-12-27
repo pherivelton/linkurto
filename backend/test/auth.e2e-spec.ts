@@ -1,4 +1,4 @@
-import { PasswordHasher } from '@nestjs/authentication';
+import { PasswordHasher, SignInService } from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -353,6 +353,103 @@ describe('Login (e2e)', () => {
     await app.get(DataSource).query('DELETE FROM users');
 
     await me(cookie).expect(401);
+  });
+
+  describe('se a senha mudar no meio da entrada, a sessão não vale', () => {
+    const sessions = () =>
+      app.get(DataSource).query<object[]>('SELECT 1 FROM sessions');
+    /** O que a troca e a recuperação da senha fazem no banco. */
+    const replacePassword = async () => {
+      const users = app.get(UsersService);
+      const { id, passwordHash } = (await users.findWithHash(ana.email))!;
+      expect(await users.replaceHash(id, passwordHash, 'outro')).toBe(true);
+    };
+    /** Roda `during` com a senha já aceita e a sessão ainda por criar. */
+    const beforeSession = (during: () => Promise<unknown>) => {
+      const service = app.get(SignInService);
+      const signIn = service.signIn.bind(service);
+      vi.spyOn(service, 'signIn').mockImplementationOnce(async (...args) => {
+        await during();
+        return signIn(...args);
+      });
+    };
+
+    it('ao entrar', async () => {
+      await signUp(app, ana.email);
+      const wrong = await post('/auth/sign-in', { ...ana, password: 'errada' });
+      beforeSession(replacePassword);
+
+      const response = await post('/auth/sign-in', ana).expect(401);
+
+      expect(response.body).toEqual(wrong.body);
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('ao confirmar o e-mail', async () => {
+      await post('/auth/sign-up', ana).expect(202);
+      await signUpDone(app);
+      const token = mailbox.assertSent({ to: ana.email }).link().hash.slice(1);
+      beforeSession(replacePassword);
+
+      await post('/auth/confirm-email', { ...ana, token }).expect(401);
+
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('ao trocar a senha', async () => {
+      const cookie = await signUp(app, ana.email);
+      beforeSession(replacePassword);
+
+      await post('/auth/change-password', {
+        currentPassword: ana.password,
+        newPassword: 'Violino-verde-corre-8',
+      })
+        .set('Cookie', cookie)
+        .expect(401);
+
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('se a conta for excluída, também não', async () => {
+      const cookie = await signUp(app, ana.email);
+      beforeSession(() =>
+        post('/auth/delete-account', { password: ana.password })
+          .set('Cookie', cookie)
+          .expect(204),
+      );
+
+      await post('/auth/sign-in', ana).expect(401);
+
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('com a troca ainda aberta no banco, espera ela terminar', async () => {
+      await signUp(app, ana.email);
+      const change = app.get(DataSource).createQueryRunner();
+      await change.startTransaction();
+      let response: request.Response;
+      try {
+        await change.query(`UPDATE users SET "passwordHash" = 'outro'`);
+        await change.query('DELETE FROM sessions');
+        // A sessão nasce depois do DELETE, que não a vê.
+        const signIn = post('/auth/sign-in', ana).then((result) => result);
+        await vi.waitFor(async () => {
+          const waiting = await app.get(DataSource).query<object[]>(
+            `SELECT 1 FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+          );
+          expect(waiting).toHaveLength(1);
+        }, 5000);
+        await change.commitTransaction();
+        response = await signIn;
+      } finally {
+        if (change.isTransactionActive) await change.rollbackTransaction();
+        await change.release();
+      }
+
+      expect(response.status).toBe(401);
+      expect(await sessions()).toEqual([]);
+    });
   });
 
   describe('trocar a senha', () => {

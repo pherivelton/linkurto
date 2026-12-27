@@ -141,6 +141,7 @@ describe('Contas e sessões no banco (e2e)', () => {
       expect(await verify('Ana@exemplo.com', 'senha-da-ana')).toEqual({
         id,
         email: 'ana@exemplo.com',
+        passwordHash: expect.any(String),
       });
       expect(await verify('ana@exemplo.com', 'senha-errada')).toBeNull();
       expect(await verify('ze@exemplo.com', 'senha-da-ana')).toBeNull();

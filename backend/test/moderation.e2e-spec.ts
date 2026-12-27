@@ -352,22 +352,23 @@ describe('Controle de abuso (e2e)', () => {
       expect(await links(cookieOf(await signIn().expect(200)))).toHaveLength(2);
     });
 
-    it.each([
-      ['enquanto dura', async () => {}],
-      ['nem depois do desbloqueio', () => run('enable-account', ana.email)],
-    ])(
-      'uma entrada em andamento no bloqueio não vale %s',
-      async (_, before) => {
-        afterVerify(disable);
-        const session = cookieOf(await signIn().expect(200));
-        // Foi gravada depois de o bloqueio apagar as outras.
-        expect(await sql('SELECT 1 FROM sessions')).toHaveLength(1);
+    it('uma entrada em andamento no bloqueio não vale', async () => {
+      afterVerify(disable);
 
-        await before();
+      await signIn().expect(401);
 
-        await http().get('/auth/me').set('Cookie', session).expect(401);
-      },
-    );
+      expect(await sql('SELECT 1 FROM sessions')).toEqual([]);
+    });
+
+    it('uma sessão que escapou do bloqueio não vale nem depois do desbloqueio', async () => {
+      await sql('UPDATE users SET "disabledAt" = now()');
+      expect(await sql('SELECT 1 FROM sessions')).toHaveLength(1);
+      await http().get('/auth/me').set('Cookie', cookie).expect(401);
+
+      await run('enable-account', ana.email);
+
+      await http().get('/auth/me').set('Cookie', cookie).expect(401);
+    });
 
     it.each([
       ['editar', () => edit()],

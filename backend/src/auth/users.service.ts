@@ -9,6 +9,9 @@ import { User } from './user.entity.js';
 /** O que o resto do sistema vê de uma conta: nunca a senha. */
 export type Account = Pick<User, 'id' | 'email'>;
 
+/** A conta e o hash que a senha conferiu. Só para criar a sessão. */
+export type VerifiedAccount = Account & Pick<User, 'passwordHash'>;
+
 // Mantém a data de quem já tinha confirmado.
 const CONFIRMED = {
   emailVerifiedAt: () => 'COALESCE("emailVerifiedAt", now())',
@@ -61,7 +64,10 @@ export class UsersService {
    * A conta, ou null se ela não existir, não estiver confirmada ou a senha
    * estiver errada. Só com a senha certa, um erro diz que ela está bloqueada.
    */
-  async verify(rawEmail: string, password: string): Promise<Account | null> {
+  async verify(
+    rawEmail: string,
+    password: string,
+  ): Promise<VerifiedAccount | null> {
     const user = await this.findWithHash(rawEmail);
     // Sem conta, confere um hash falso: responder mais rápido revelaria quais
     // e-mails existem.
@@ -71,23 +77,40 @@ export class UsersService {
     );
     if (!user || !valid) return null;
     if (user.disabledAt) throw accountDisabled();
-    return user.emailVerifiedAt ? { id: user.id, email: user.email } : null;
+    if (!user.emailVerifiedAt) return null;
+    return { id: user.id, email: user.email, passwordHash: user.passwordHash };
+  }
+
+  /**
+   * Se a conta ainda tem esse hash e não está bloqueada. O FOR SHARE espera uma
+   * troca de senha, um bloqueio ou uma exclusão em andamento: sem ele, a consulta
+   * leria a senha antiga.
+   */
+  async isCurrentHash(id: number, passwordHash: string): Promise<boolean> {
+    const [user] = await this.users.query<Pick<User, 'passwordHash'>[]>(
+      `SELECT "passwordHash" FROM users
+        WHERE id = $1 AND "disabledAt" IS NULL FOR SHARE`,
+      [id],
+    );
+    return user?.passwordHash === passwordHash;
   }
 
   /**
    * Troca a senha e encerra todas as sessões, ou não faz nada dos dois.
-   * Devolve false se a senha atual estiver errada. Conferir uma senha demora, e
-   * outra troca pode terminar no meio: por isso o UPDATE também a confere.
+   * Devolve o hash novo, ou null se a senha atual estiver errada. Conferir uma
+   * senha demora, e outra troca pode terminar no meio: por isso o UPDATE também a
+   * confere.
    */
   async changePassword(
     id: number,
     currentPassword: string,
     newPassword: string,
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     const verifiedHash = await this.verifiedHash(id, currentPassword);
-    if (!verifiedHash) return false;
+    if (!verifiedHash) return null;
     const passwordHash = await this.passwordHasher.hash(newPassword);
-    return this.replaceHash(id, verifiedHash, passwordHash);
+    const replaced = await this.replaceHash(id, verifiedHash, passwordHash);
+    return replaced ? passwordHash : null;
   }
 
   /** Só confirma se o hash do banco ainda for o da senha conferida. */

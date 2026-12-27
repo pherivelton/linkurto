@@ -81,6 +81,7 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é o acesso 
 | Outro site enviar o pedido no lugar da pessoa | a API já recusa com 403 os pedidos feitos a partir de outro site, e a senha atual também é exigida |
 | O invasor continuar conectado depois da troca | todas as sessões acabam, e a atual ganha um cookie novo |
 | O invasor trocar a senha no mesmo instante em que a pessoa a troca ou recupera | a troca só grava se a senha conferida ainda for a que está no banco |
+| Uma entrada com a senha antiga, em andamento no instante da troca, criar uma sessão | depois de criar a sessão, a API confere se a senha ainda é a mesma, espera uma troca em andamento terminar e, se ela mudou, apaga a sessão e responde 401 |
 | Trocar a senha ou excluir a conta de outra pessoa | a conta vem sempre da sessão, e nunca do pedido |
 | A exclusão deixar dados para trás | tudo acontece em uma transação, e um teste confere cada tabela |
 | Senha gigante feita para travar a API | a nova e a atual têm um limite de tamanho, conferido antes da parte demorada |
@@ -90,8 +91,6 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é o acesso 
 
 - Excluir a conta libera os códigos dos links, e outra pessoa pode usá-los, como já acontece ao excluir um link.
 - Alguém com a sessão aberta pode gastar as 10 tentativas e impedir a troca por 15 minutos, quantas vezes quiser. A saída é recuperar a senha, com o PRD 0012.
-- Uma entrada com a senha antiga que esteja em andamento no instante da troca pode criar uma sessão. Trocar a senha de novo a encerra.
-- Se a conta for excluída no instante em que alguém entra nela ou troca a senha, pode sobrar no banco uma sessão sem dono, que não dá acesso a nada e some quando vence.
 - Quem abre duas contas com a mesma senha no mesmo navegador exclui a última em que entrou, mesmo que a aba mostre a outra.
 - As falhas de clique de um link excluído antes da conta, ou gravadas durante a exclusão, ficam até a limpeza de 30 dias. Elas têm só o código do link e o erro.
 - Se o banco cair entre a troca da senha e a criação da sessão nova, a tela diz que não deu para trocar, mas a senha já é a nova e todos saíram da conta.
