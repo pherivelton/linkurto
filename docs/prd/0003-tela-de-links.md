@@ -42,7 +42,7 @@ Qualidade:
 - Login: [PRD 0004](0004-login.md).
 - Escolher o código ou a validade: [PRD 0005](0005-codigo-proprio-e-validade.md).
 - Gráficos: [PRD 0006](0006-estatisticas-de-cliques.md).
-- Busca, filtros e paginação. A lista mostra todos os links, o que basta para uso local.
+- Busca, filtros e paginação. A lista mostra todos os links, o que basta para uso local. O [PRD 0014](0014-teto-de-links.md) limitou o total a 1.000 por conta.
 - Atualizar os cliques sozinho. O número muda ao recarregar a página.
 
 ## Decisões

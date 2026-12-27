@@ -30,9 +30,12 @@ import {
 import { LinksService } from './links.service.js';
 import { StatsService, type LinkStats } from './stats.service.js';
 
-// Limites de cada conta. As estatísticas e os aparelhos somam em uma contagem só.
+// Limites de cada conta. As estatísticas e os aparelhos somam em uma contagem só;
+// editar e excluir, em outra; e a lista tem a dela, porque a tela a recarrega a
+// cada mudança.
 const LINKS_PER_HOUR = 30;
 const QUERIES_PER_MINUTE = 60;
+const CHANGES_PER_MINUTE = 60;
 
 @Controller('links')
 export class LinksController {
@@ -58,7 +61,8 @@ export class LinksController {
   }
 
   @Get()
-  findAll(@CurrentUser('id') userId: number): Promise<Link[]> {
+  async findAll(@CurrentUser('id') userId: number): Promise<Link[]> {
+    await this.countQuery('list-links', userId);
     return this.links.findAll(userId);
   }
 
@@ -68,7 +72,7 @@ export class LinksController {
     @Query('days', { schema: statsPeriodSchema }) period: number,
     @CurrentUser('id') userId: number,
   ): Promise<LinkStats> {
-    await this.countQuery(userId);
+    await this.countQuery('query-link', userId);
     return this.stats.get(id, userId, period);
   }
 
@@ -77,34 +81,48 @@ export class LinksController {
     @Param('id', { schema: linkIdSchema }) id: number,
     @CurrentUser('id') userId: number,
   ): Promise<LinkDevices> {
-    await this.countQuery(userId);
+    await this.countQuery('query-link', userId);
     return this.devices.list(id, userId);
   }
 
   @Patch(':id')
-  update(
+  async update(
     @Param('id', { schema: linkIdSchema }) id: number,
     @Body({ schema: updateLinkSchema }) body: UpdateLink,
     @CurrentUser('id') userId: number,
   ): Promise<Link> {
+    await this.countChange(userId);
     return this.links.update(id, userId, body);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  remove(
+  async remove(
     @Param('id', { schema: linkIdSchema }) id: number,
     @CurrentUser('id') userId: number,
   ): Promise<void> {
+    await this.countChange(userId);
     return this.links.remove(id, userId);
   }
 
-  private countQuery(userId: number): Promise<void> {
+  private countQuery(
+    counter: 'list-links' | 'query-link',
+    userId: number,
+  ): Promise<void> {
     return this.count(
-      `query-link:${userId}`,
+      `${counter}:${userId}`,
       minutes(1),
       QUERIES_PER_MINUTE,
       'Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo',
+    );
+  }
+
+  private countChange(userId: number): Promise<void> {
+    return this.count(
+      `change-link:${userId}`,
+      minutes(1),
+      CHANGES_PER_MINUTE,
+      'Muitas mudanças em pouco tempo. Espere 1 minuto e tente de novo',
     );
   }
 

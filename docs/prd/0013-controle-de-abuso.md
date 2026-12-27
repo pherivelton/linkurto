@@ -16,7 +16,7 @@ Limites:
 
 - [x] Uma conta cria no máximo 30 links por hora. O próximo responde 429, a tela explica e mantém o que foi digitado. Pedidos com dados inválidos não contam; os que escolhem um código já usado contam. Pedidos simultâneos não passam do limite.
 - [x] Uma conta faz no máximo 60 consultas por minuto, somando as estatísticas e os aparelhos. A próxima responde 429, e a tela diz para esperar.
-- [x] Uma conta não gasta o limite da outra. Listar, editar, excluir e abrir links não são afetados.
+- [x] Uma conta não gasta o limite da outra. Listar, editar, excluir e abrir links não são afetados. O [PRD 0014](0014-teto-de-links.md) deu limites próprios a listar, editar e excluir.
 
 Link desativado:
 
@@ -57,7 +57,7 @@ Denúncia:
 - Formulário de denúncia, com os dados guardados no banco.
 - Conferir as URLs em uma lista de sites perigosos, como a do Google: envia os endereços a outra empresa.
 - Página de aviso antes de cada redirecionamento.
-- Limite do total de links por conta.
+- Limite do total de links por conta. Feito depois, no [PRD 0014](0014-teto-de-links.md).
 - Layout: as telas usam os componentes e o estilo de hoje. O visual é uma etapa própria, depois das funcionalidades.
 - As pendências de servidor do [PRD 0007](0007-protecao-do-login.md#antes-de-publicar-na-internet), como HTTPS, domínio, senha do banco e blocos IPv6. Elas ficam para o PRD da publicação.
 

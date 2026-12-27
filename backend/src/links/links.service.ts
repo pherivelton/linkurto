@@ -22,6 +22,7 @@ import { linkNotFound } from './link-not-found.js';
 import type { CreateLink, UpdateLink } from './links.schemas.js';
 
 const MAX_ATTEMPTS = 5;
+const MAX_LINKS = 1000;
 
 // Vai no próprio comando que abre, muda ou apaga o link: conferir antes deixaria
 // um bloqueio passar no meio. "id" e o segundo "disabledAt" são da conta.
@@ -44,6 +45,12 @@ export class LinksService {
     { url, code, expiresAt }: CreateLink,
     userId: number,
   ): Promise<Link> {
+    // shortcut: contar e gravar são dois passos, e pedidos simultâneos podem passar
+    // até 29 do teto, pelo limite de 30 por hora. Use uma trava se ele precisar ser exato.
+    if ((await this.links.countBy({ userId })) >= MAX_LINKS)
+      throw new ConflictException(
+        `Você já tem ${MAX_LINKS.toLocaleString('pt-BR')} links, o máximo de cada conta. Exclua um para criar outro`,
+      );
     for (let attempt = 1; ; attempt++) {
       try {
         const { userId: _, ...link } = await this.links.save(

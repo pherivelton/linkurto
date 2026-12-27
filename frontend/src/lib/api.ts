@@ -168,8 +168,14 @@ export async function signOut(): Promise<void> {
   await setSessionCookie("", 0);
 }
 
-export function listLinks(): Promise<Link[]> {
-  return get("/links");
+/** Devolve o erro quando a conta passou do limite de consultas. Os outros são lançados. */
+export async function listLinks(): Promise<Result<Link[]>> {
+  const response = await request("/links");
+  redirectIfSignedOut(response);
+  if (!response.ok && response.status !== 429) {
+    throw new Error(`GET /links respondeu ${response.status}`);
+  }
+  return toResult(response, "Não foi possível carregar seus links.");
 }
 
 export function getLinkStats(

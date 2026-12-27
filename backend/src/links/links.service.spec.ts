@@ -19,12 +19,14 @@ describe('LinksService', () => {
     save: vi.fn(),
     delete: vi.fn(),
     existsBy: vi.fn(),
+    countBy: vi.fn(),
   };
   let service: LinksService;
 
   beforeEach(async () => {
     vi.resetAllMocks();
     repository.create.mockImplementation((link: Partial<Link>) => link);
+    repository.countBy.mockResolvedValue(0);
     const moduleRef = await Test.createTestingModule({
       providers: [
         LinksService,

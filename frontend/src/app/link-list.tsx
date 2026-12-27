@@ -8,7 +8,15 @@ import { EditButton } from "./edit-link";
 import { LocalTime } from "./local-time";
 
 export async function LinkList() {
-  const links = await listLinks();
+  const result = await listLinks();
+  if ("error" in result) {
+    return (
+      <p role="alert" className="py-4 text-red-700 dark:text-red-400">
+        Não foi possível mostrar seus links. {result.error}
+      </p>
+    );
+  }
+  const links = result.data;
 
   if (links.length === 0) {
     return (

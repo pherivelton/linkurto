@@ -75,8 +75,21 @@ describe('Links (e2e)', () => {
     ['protocolo perigoso', { url: 'javascript:alert(1)' }],
     ['URL longa demais', { url: `https://a.com/${'a'.repeat(2048)}` }],
     ['caractere nulo', { url: 'https://a.com/\0' }],
+    ['caractere de controle', { url: 'https://a.com/\x01b' }],
+    ['caractere de controle C1', { url: 'https://a.com/\x9bb' }],
   ])('rejeita com 400: %s', async (_, body) => {
     await ana.post('/links').send(body).expect(400);
+  });
+
+  it('tira tab e quebra de linha da URL, ao criar e ao editar', async () => {
+    const { id, url } = await createLink('https://a.com/a\tb\r\nc\n');
+    expect(url).toBe('https://a.com/abc');
+
+    const { body } = await ana
+      .patch(`/links/${id}`)
+      .send({ url: 'https://a.com/d\te\n' })
+      .expect(200);
+    expect(body.url).toBe('https://a.com/de');
   });
 
   describe('limite de criação', () => {
@@ -126,6 +139,148 @@ describe('Links (e2e)', () => {
       await create().expect(429);
       vi.setSystemTime(now + 60 * 60_000);
       await create().expect(201);
+    });
+  });
+
+  describe('teto de links', () => {
+    const LIMIT_MESSAGE =
+      'Você já tem 1.000 links, o máximo de cada conta. Exclua um para criar outro';
+
+    /** Grava direto no banco: pela API, seriam no máximo 30 por hora. */
+    const fill = async (total: number, extra: Partial<Link> = {}) => {
+      const { body } = await ana.get('/auth/me').expect(200);
+      const { id: userId } = body as { id: number };
+      await app.get(DataSource).manager.insert(
+        Link,
+        Array.from({ length: total }, (_, i) => ({
+          code: `cheio-${i}`,
+          url: 'https://nestjs.com',
+          userId,
+          ...extra,
+        })),
+      );
+    };
+    const total = async () =>
+      ((await ana.get('/links').expect(200)).body as Link[]).length;
+
+    it('com 1.000 links, recusa outro sem gravar, até a pessoa excluir um', async () => {
+      await fill(999);
+      const { id } = await createLink('https://nestjs.com');
+
+      const refused = await ana
+        .post('/links')
+        .send({ url: 'https://nextjs.org' })
+        .expect(409);
+
+      expect(refused.body.message).toBe(LIMIT_MESSAGE);
+      expect(await total()).toBe(1000);
+      await createLink('https://nestjs.com', ze);
+
+      await ana.delete(`/links/${id}`).expect(204);
+      await createLink('https://nextjs.org');
+      expect(await total()).toBe(1000);
+    });
+
+    it.each([
+      ['expirados', { expiresAt: new Date(0) }],
+      ['desativados', { disabledAt: new Date() }],
+    ])('os links %s também contam', async (_, extra) => {
+      await fill(1000, extra);
+
+      const refused = await ana
+        .post('/links')
+        .send({ url: 'https://nextjs.org' })
+        .expect(409);
+
+      expect(refused.body.message).toBe(LIMIT_MESSAGE);
+    });
+
+    it('quem já passou do teto continua vendo, editando e excluindo', async () => {
+      await fill(1002);
+      const { body } = await ana.get('/links').expect(200);
+      expect(body).toHaveLength(1002);
+      const [first, second] = body as Link[];
+
+      await ana
+        .patch(`/links/${first.id}`)
+        .send({ url: 'https://a.com' })
+        .expect(200);
+      await ana.delete(`/links/${second.id}`).expect(204);
+      await ana.post('/links').send({ url: 'https://a.com' }).expect(409);
+      expect(await total()).toBe(1001);
+    });
+  });
+
+  describe('limites por minuto', () => {
+    /** Faz os pedidos ao mesmo tempo e devolve quantos passaram e quais não. */
+    const repeat = async (times: number, send: (i: number) => request.Test) => {
+      const responses = await Promise.all(
+        Array.from({ length: times }, (_, i) => send(i)),
+      );
+      return {
+        accepted: responses.filter(({ status }) => status < 300).length,
+        refused: responses.filter(({ status }) => status === 429),
+      };
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('lista 60 vezes por minuto, sem gastar os outros limites', async () => {
+      const { id } = await createLink('https://nestjs.com');
+
+      const { accepted, refused } = await repeat(65, () => ana.get('/links'));
+
+      expect(accepted).toBe(60);
+      expect(refused).toHaveLength(5);
+      expect(refused[0].body.message).toBe(
+        'Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo',
+      );
+      await ana.get(`/links/${id}/stats`).expect(200);
+      await ana
+        .patch(`/links/${id}`)
+        .send({ url: 'https://a.com' })
+        .expect(200);
+      await createLink('https://nestjs.com');
+      await ze.get('/links').expect(200);
+
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+      await ana.get('/links').expect(200);
+    });
+
+    it('edita e exclui 60 vezes por minuto, somando os dois', async () => {
+      const link = await createLink('https://nestjs.com');
+      const removed = await createLink('https://nestjs.com');
+      const fromZe = await createLink('https://nestjs.com', ze);
+      const edit = (url: string) =>
+        ana.patch(`/links/${link.id}`).send({ url });
+      // Um pedido inválido não gasta o limite.
+      await edit('nestjs').expect(400);
+      await ana.delete('/links/abc').expect(400);
+      await ana.delete(`/links/${removed.id}`).expect(204);
+
+      const { accepted, refused } = await repeat(64, () =>
+        edit('https://a.com'),
+      );
+
+      expect(accepted).toBe(59);
+      expect(refused).toHaveLength(5);
+      expect(refused[0].body.message).toBe(
+        'Muitas mudanças em pouco tempo. Espere 1 minuto e tente de novo',
+      );
+      await edit('https://b.com').expect(429);
+      await ana.delete(`/links/${link.id}`).expect(429);
+      const { body } = await ana.get('/links').expect(200);
+      expect(body).toEqual([
+        expect.objectContaining({ id: link.id, url: 'https://a.com' }),
+      ]);
+      await ana.get(`/links/${link.id}/stats`).expect(200);
+      await request(app.getHttpServer()).get(`/${link.code}`).expect(302);
+      await ze.delete(`/links/${fromZe.id}`).expect(204);
+
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+      await ana.delete(`/links/${link.id}`).expect(204);
     });
   });
 
@@ -403,6 +558,19 @@ describe('Links (e2e)', () => {
       await open(code).expect(302).expect('Location', 'https://a.com');
     });
 
+    it('um link antigo com caractere de controle abre, muda de validade e sai', async () => {
+      const { id, code } = await createLink('https://nestjs.com');
+      const url = 'https://a.com/\x01b';
+      await app
+        .get<Repository<Link>>(getRepositoryToken(Link))
+        .update(id, { url });
+
+      await open(code).expect(302).expect('Location', 'https://a.com/%01b');
+      const { body } = await edit(id, { expiresAt: FUTURE }).expect(200);
+      expect(body).toMatchObject({ url, expiresAt: FUTURE });
+      await ana.delete(`/links/${id}`).expect(204);
+    });
+
     it('a data da troca só muda quando a URL fica diferente', async () => {
       const { id } = await createLink('https://nestjs.com');
 
@@ -451,6 +619,7 @@ describe('Links (e2e)', () => {
       ['com um protocolo perigoso', { url: 'javascript:alert(1)' }],
       ['com a URL longa demais', { url: `https://a.com/${'a'.repeat(2048)}` }],
       ['com caractere nulo na URL', { url: 'https://a.com/\0' }],
+      ['com caractere de controle na URL', { url: 'https://a.com/\x01b' }],
       ['com a URL nula', { url: null }],
       ['com a validade no passado', { expiresAt: '2020-01-01T00:00:00Z' }],
       ['com a validade sem fuso', { expiresAt: '2999-12-31T22:00:00' }],
