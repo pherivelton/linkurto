@@ -1,8 +1,11 @@
 import { PasswordHasher } from '@nestjs/authentication';
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
+import type { Env } from '../config/env.js';
 import { Link } from '../links/link.entity.js';
+import { deleteLinks } from '../links/retired-codes.js';
 import { Session } from './session.entity.js';
 import { User } from './user.entity.js';
 
@@ -22,6 +25,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly passwordHasher: PasswordHasher,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   /**
@@ -153,8 +157,8 @@ export class UsersService {
   }
 
   /**
-   * Apaga a conta e tudo o que é dela, menos os links desativados. Devolve false
-   * se a senha estiver errada.
+   * Apaga a conta e tudo o que é dela, menos os links desativados e a marca dos
+   * códigos dos outros. Devolve false se a senha estiver errada.
    */
   async delete(id: number, password: string): Promise<boolean> {
     const passwordHash = await this.verifiedHash(id, password);
@@ -170,16 +174,22 @@ export class UsersService {
       if (user?.passwordHash !== passwordHash) return false;
       if (user.disabledAt) throw accountDisabled();
       await manager.delete(Session, { userId: String(id) });
-      // As falhas guardam o código do link, que a pessoa pode ter escolhido.
-      await manager.query(
-        `DELETE FROM click_failures WHERE "linkCode" IN
-          (SELECT code FROM links WHERE "userId" = $1)`,
-        [id],
-      );
       // Leva os cliques e aparelhos.
-      await manager.delete(Link, { userId: id, disabledAt: IsNull() });
-      // Os que sobraram estão desativados: apagá-los liberaria os códigos. Um que
-      // foi reativado agora voltaria ao ar sem ninguém para excluí-lo.
+      const codes = await deleteLinks(
+        manager,
+        { userId: id, disabledAt: IsNull() },
+        this.config.get('RETIRED_CODES_KEY', { infer: true }),
+      );
+      // As falhas guardam o código do link, que a pessoa pode ter escolhido. Elas
+      // vêm depois dos links, como em `LinksService.remove`: na ordem contrária, as
+      // duas exclusões ao mesmo tempo esperariam uma pela outra.
+      await manager.query(
+        `DELETE FROM click_failures WHERE "linkCode" = ANY($1) OR "linkCode" IN
+          (SELECT code FROM links WHERE "userId" = $2)`,
+        [codes, id],
+      );
+      // Os que sobraram estão desativados: quem os abre continua vendo o aviso. Um
+      // que foi reativado agora voltaria ao ar sem ninguém para excluí-lo.
       await manager.update(
         Link,
         { userId: id },

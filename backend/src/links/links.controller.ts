@@ -12,11 +12,14 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  days,
   hours,
   minutes,
   ThrottlerException,
   ThrottlerStorage,
 } from '@nestjs/throttler';
+import { createHash } from 'node:crypto';
+import type { Account } from '../auth/users.service.js';
 import { DevicesService, type LinkDevices } from './devices.service.js';
 import type { Link } from './link.entity.js';
 import {
@@ -34,6 +37,8 @@ import { StatsService, type LinkStats } from './stats.service.js';
 // editar e excluir, em outra; e a lista tem a dela, porque a tela a recarrega a
 // cada mudança.
 const LINKS_PER_HOUR = 30;
+// Um código usado não volta: criar e excluir sem parar gastaria os bons.
+const CUSTOM_CODES_PER_DAY = 20;
 const QUERIES_PER_MINUTE = 60;
 const CHANGES_PER_MINUTE = 60;
 
@@ -49,7 +54,7 @@ export class LinksController {
   @Post()
   async create(
     @Body({ schema: createLinkSchema }) body: CreateLink,
-    @CurrentUser('id') userId: number,
+    @CurrentUser() { id: userId, email }: Account,
   ): Promise<Link> {
     await this.count(
       `create-link:${userId}`,
@@ -57,7 +62,17 @@ export class LinksController {
       LINKS_PER_HOUR,
       `Você já criou ${LINKS_PER_HOUR} links na última hora. Espere um pouco e tente de novo`,
     );
-    return this.links.create(body, userId);
+    // Pelo e-mail: com o id, excluir a conta e recriá-la zeraria a contagem. Só o
+    // hash, porque ela continua na memória depois da exclusão.
+    const person = createHash('sha256').update(email).digest('hex');
+    return this.links.create(body, userId, () =>
+      this.count(
+        `custom-code:${person}`,
+        days(1),
+        CUSTOM_CODES_PER_DAY,
+        `code: você já criou ${CUSTOM_CODES_PER_DAY} links com código próprio nas últimas 24 horas. Sem ele, o link recebe um código sorteado`,
+      ),
+    );
   }
 
   @Get()

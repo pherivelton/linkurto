@@ -54,7 +54,8 @@ export default function PrivacyPage() {
           Os dados do aparelho são apagados em até 31 dias depois do seu último
           acesso ao link, e o registro de cada clique, em até 31 dias. Depois
           disso, fica só o total de cliques. O cookie do aparelho dura 30 dias.
-          Os dados da conta ficam até você a excluir.
+          Os dados da conta ficam até você a excluir. A marca do código de um
+          link excluído não tem prazo.
         </p>
         <p>
           Se ninguém confirmar o e-mail, a conta é apagada em até 8 dias depois
@@ -81,8 +82,19 @@ export default function PrivacyPage() {
           </Link>
           : os dados dela, os links e os registros de quem os abriu são apagados
           na hora. Um link desativado por abuso continua guardado, sem ligação com
-          a conta: ficam só o código, o endereço de destino e as datas, para
-          ninguém usar o mesmo código de novo.
+          a conta: ficam só o código, o endereço de destino e as datas, e quem
+          o abre continua vendo que ele foi desativado.
+        </p>
+        <p>
+          De cada link excluído fica guardada uma marca do código, sem prazo,
+          para ninguém usá-lo de novo. Ela não mostra qual era o código, de quem
+          era nem para onde levava. Quem administra o linkurto consegue conferir
+          se um código já foi usado.
+        </p>
+        <p>
+          A contagem dos links com código próprio, que têm um limite por dia,
+          também continua por até 24 horas depois de excluir a conta. Ela vale
+          para quem criar outra com o mesmo e-mail.
         </p>
         <p>
           Se você abriu um link de outra pessoa, ou não consegue entrar na sua

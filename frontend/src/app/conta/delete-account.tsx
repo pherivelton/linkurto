@@ -89,6 +89,9 @@ export function DeleteAccount() {
               links curtos param de funcionar.
             </p>
             <p>
+              Os códigos deles não poderão ser usados de novo, nem por você.
+            </p>
+            <p>
               Um link desativado por abuso continua guardado, sem ligação com a
               conta.
             </p>

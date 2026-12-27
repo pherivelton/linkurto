@@ -89,10 +89,10 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é o acesso 
 
 ## Limites conhecidos
 
-- Excluir a conta libera os códigos dos links, e outra pessoa pode usá-los, como já acontece ao excluir um link.
+- Os códigos dos links de uma conta excluída ficavam livres para outra pessoa. O [PRD 0015](0015-codigo-que-nao-volta.md) resolveu isso.
 - Alguém com a sessão aberta pode gastar as 10 tentativas e impedir a troca por 15 minutos, quantas vezes quiser. A saída é recuperar a senha, com o PRD 0012.
 - Quem abre duas contas com a mesma senha no mesmo navegador exclui a última em que entrou, mesmo que a aba mostre a outra.
-- As falhas de clique de um link excluído antes da conta, ou gravadas durante a exclusão, ficam até a limpeza de 30 dias. Elas têm só o código do link e o erro.
+- As falhas de clique gravadas durante a exclusão ficam até a limpeza de 30 dias. As de um link excluído antes também ficavam, e o [PRD 0015](0015-codigo-que-nao-volta.md) mudou isso. Elas têm só o código do link e o erro.
 - Se o banco cair entre a troca da senha e a criação da sessão nova, a tela diz que não deu para trocar, mas a senha já é a nova e todos saíram da conta.
 - A página foi conferida com testes automáticos e só com o teclado, mas não com um leitor de tela de verdade.
 - A exclusão não alcança cópias de segurança do banco. Hoje não há nenhuma; ao publicar, elas precisam de um prazo.

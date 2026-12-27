@@ -52,6 +52,7 @@ export default defineConfig({
         DATABASE_URL,
         MAIL_TRANSPORT: "file",
         WEB_URL: WEB,
+        RETIRED_CODES_KEY: "chave-de-teste-".repeat(3),
       },
     },
     {

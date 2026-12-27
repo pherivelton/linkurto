@@ -69,7 +69,7 @@ export async function LinkList() {
             >
               Estatísticas
             </Link>
-            {/* A API os recusaria: excluir liberaria o código. */}
+            {/* A API os recusaria. */}
             {!link.disabledAt && (
               <>
                 <EditButton

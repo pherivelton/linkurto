@@ -1,7 +1,7 @@
 import { GoneException, Logger, NotFoundException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource, type Repository } from 'typeorm';
 import { Link } from '../src/links/link.entity.js';
@@ -373,11 +373,157 @@ describe('Links (e2e)', () => {
       expect(count(409)).toBe(9);
     });
 
-    it('excluir o link libera o código', async () => {
-      const { body } = await create('promo').expect(201);
-      await ana.delete(`/links/${body.id}`).expect(204);
+    describe('depois de excluir o link', () => {
+      const sql = (text: string) => app.get(DataSource).query(text);
+      const remove = ({ id }: Link) => ana.delete(`/links/${id}`);
 
-      await create('promo', ze).expect(201);
+      it('ninguém usa o código de novo, e a mensagem é a de um em uso', async () => {
+        const { body } = await create('promo').expect(201);
+        const inUse = await create('promo', ze).expect(409);
+        await remove(body).expect(204);
+
+        const fromZe = await create('promo', ze).expect(409);
+        const fromAna = await create('promo', ana).expect(409);
+
+        expect(inUse.body.message).toBe('code: já está em uso ou já foi usado');
+        expect(fromZe.body).toEqual(inUse.body);
+        expect(fromAna.body).toEqual(inUse.body);
+        await ze.get('/links').expect(200).expect([]);
+        await request(app.getHttpServer()).get('/promo').expect(404);
+      });
+
+      it('no banco fica só uma marca feita com a chave', async () => {
+        const { body } = await create('promo').expect(201);
+        await create('outro').expect(201);
+        await sql(`INSERT INTO click_failures ("linkCode", message)
+          VALUES ('promo', 'falhou'), ('outro', 'falhou')`);
+
+        await remove(body).expect(204);
+
+        const hash = createHmac('sha256', process.env.RETIRED_CODES_KEY!)
+          .update('promo')
+          .digest();
+        expect(await sql('SELECT * FROM retired_codes')).toEqual([{ hash }]);
+        expect(await sql('SELECT "linkCode" FROM click_failures')).toEqual([
+          { linkCode: 'outro' },
+        ]);
+      });
+
+      it('se a marca não puder ser gravada, o link continua no ar', async () => {
+        const { body } = await create('promo').expect(201);
+        await sql(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql
+          AS $$ BEGIN RAISE EXCEPTION 'falha de teste'; END $$`);
+        try {
+          await sql(`CREATE TRIGGER refuse BEFORE INSERT ON retired_codes
+            FOR EACH ROW EXECUTE FUNCTION refuse()`);
+
+          await remove(body).expect(500);
+        } finally {
+          await sql('DROP FUNCTION refuse CASCADE');
+        }
+
+        await ana.get('/links').expect(200).expect([body]);
+        await request(app.getHttpServer()).get('/promo').expect(302);
+      });
+
+      it('uma marca que já existe não impede de excluir', async () => {
+        // Acontece se a chave for trocada e depois voltar.
+        const { body } = await create('promo').expect(201);
+        await remove(body).expect(204);
+        await sql(`INSERT INTO links (id, code, url, "userId")
+          SELECT 1, 'promo', 'https://a.com', id FROM users
+          WHERE email = 'ana@exemplo.com'`);
+
+        await ana.delete('/links/1').expect(204);
+
+        await ana.get('/links').expect(200).expect([]);
+      });
+
+      it('quem cria no meio da exclusão não fica com o código', async () => {
+        const { body } = await create('promo').expect(201);
+        const waiting = (count: number) =>
+          vi.waitFor(async () => {
+            const rows = await sql(`SELECT 1 FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`);
+            expect(rows).toHaveLength(count);
+          }, 5000);
+        // Prende a gravação da marca, com o link já apagado. A leitura passa.
+        const blocker = app.get(DataSource).createQueryRunner();
+        await blocker.startTransaction();
+        let requests: Promise<request.Response>[];
+        try {
+          await blocker.query('LOCK TABLE retired_codes IN EXCLUSIVE MODE');
+          const deletion = remove(body).then((response) => response);
+          await waiting(1);
+          const creation = create('promo', ze).then((response) => response);
+          requests = [deletion, creation];
+          await waiting(2);
+        } finally {
+          await blocker.rollbackTransaction();
+          await blocker.release();
+        }
+
+        const [deletion, creation] = await Promise.all(requests);
+
+        expect(deletion.status).toBe(204);
+        expect(creation.status).toBe(409);
+        await ze.get('/links').expect(200).expect([]);
+      });
+    });
+
+    describe('limite por dia', () => {
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('de 25 pedidos ao mesmo tempo, cria 20, e só essa conta espera', async () => {
+        const responses = await Promise.all(
+          Array.from({ length: 25 }, (_, i) => create(`promo-${i}`)),
+        );
+
+        const refused = responses.filter(({ status }) => status === 429);
+        expect(refused).toHaveLength(5);
+        expect(refused[0].body.message).toBe(
+          'code: você já criou 20 links com código próprio nas últimas 24 horas. Sem ele, o link recebe um código sorteado',
+        );
+        const { body: links } = await ana.get('/links').expect(200);
+        expect(links).toHaveLength(20);
+        await create('do-ze', ze).expect(201);
+        // O sorteado e a exclusão seguem livres, e excluir não devolve a vez.
+        await createLink('https://nestjs.com');
+        await ana.delete(`/links/${(links as Link[])[0].id}`).expect(204);
+        await create('mais-um').expect(429);
+      });
+
+      it('um código recusado não conta, e 24 horas depois dá para criar de novo', async () => {
+        for (let i = 1; i < 19; i++) await create(`promo-${i}`).expect(201);
+        const { body: link } = await create('promo-19').expect(201);
+        await ana.delete(`/links/${link.id}`).expect(204);
+        await create('promo-1').expect(409);
+        await create('promo-19').expect(409);
+        await create('-promo-').expect(400);
+        await create('promo-20').expect(201);
+        await create('promo-21').expect(429);
+
+        const now = Date.now();
+        vi.useFakeTimers({ toFake: ['Date'], now: now + 23 * 60 * 60_000 });
+        await create('promo-21').expect(429);
+        vi.setSystemTime(now + 24 * 60 * 60_000);
+        await create('promo-21').expect(201);
+      });
+
+      it('excluir a conta e recriá-la com o mesmo e-mail não zera a contagem', async () => {
+        for (let i = 1; i <= 20; i++) await create(`promo-${i}`).expect(201);
+        await ana
+          .post('/auth/delete-account')
+          .send({ password: 'Girafa-azul-toca-7' })
+          .expect(204);
+        const again = await signIn('Ana@exemplo.com');
+
+        await create('promo-21', again).expect(429);
+        await createLink('https://nestjs.com', again);
+        await create('do-ze', ze).expect(201);
+      });
     });
   });
 
@@ -458,7 +604,7 @@ describe('Links (e2e)', () => {
       expect(response.text).toContain('Este link expirou');
     });
 
-    it('o link expirado mantém o código ocupado até ser excluído', async () => {
+    it('o link expirado mantém o código ocupado, mesmo depois de excluído', async () => {
       const { id } = await createExpired();
       await app
         .get<Repository<Link>>(getRepositoryToken(Link))
@@ -468,7 +614,7 @@ describe('Links (e2e)', () => {
 
       await reuse().expect(409);
       await ana.delete(`/links/${id}`).expect(204);
-      await reuse().expect(201);
+      await reuse().expect(409);
     });
   });
 

@@ -10,10 +10,19 @@ import { LinksController } from './links.controller.js';
 import { LinksService } from './links.service.js';
 import { LocationService } from './location.service.js';
 import { RedirectController } from './redirect.controller.js';
+import { RetiredCode } from './retired-code.entity.js';
 import { StatsService } from './stats.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Link, Click, ClickFailure, LinkDevice])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Link,
+      Click,
+      ClickFailure,
+      LinkDevice,
+      RetiredCode,
+    ]),
+  ],
   controllers: [LinksController, RedirectController],
   providers: [
     LinksService,

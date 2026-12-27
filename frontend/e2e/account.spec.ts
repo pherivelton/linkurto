@@ -271,7 +271,7 @@ test("exclui a conta, e o botão voltar não mostra os dados dela", async ({
   const dialog = await openDialog(page);
   // O que será apagado vem antes do pedido da senha.
   await expect(dialog).toHaveAccessibleDescription(
-    /links.*param de funcionar.*não dá para desfazer/i,
+    /links.*param de funcionar.*códigos.*não poderão ser usados de novo.*não dá para desfazer/i,
   );
   await field(page, "Senha").fill(PASSWORD);
   await dialog.getByRole("button", { name: "Excluir conta" }).click();

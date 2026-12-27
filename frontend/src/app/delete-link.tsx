@@ -86,30 +86,48 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
         ref={dialog}
         role="alertdialog"
         aria-labelledby="excluir-titulo"
-        aria-describedby="excluir-link"
+        // Sem o destino: ele pode ser enorme, e o leitor de tela o leria antes do aviso.
+        aria-describedby="excluir-link excluir-aviso"
+        // Fechar não interromperia a exclusão, e pareceria que sim. O onCancel é
+        // para os navegadores sem closedby, e só impede o primeiro Esc.
+        closedby={pending ? "none" : "closerequest"}
+        onCancel={(event) => {
+          if (pending) event.preventDefault();
+        }}
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-zinc-300 bg-background p-6 text-foreground backdrop:bg-black/50 dark:border-zinc-700"
       >
         <div className="flex flex-col gap-4">
           <h2 id="excluir-titulo" className="text-lg font-semibold">
             Excluir este link?
           </h2>
-          <div id="excluir-link" className="flex flex-col gap-1 text-sm">
-            <p className="font-medium break-all">{link?.shortUrl}</p>
+          <div className="flex flex-col gap-1 text-sm">
+            <p id="excluir-link" className="font-medium break-all">
+              {link?.shortUrl}
+            </p>
             <p className="line-clamp-3 break-all text-zinc-600 dark:text-zinc-400">
               {link?.url}
             </p>
-            <p>Quem abrir o link curto não chegará mais ao endereço.</p>
+            <div id="excluir-aviso" className="flex flex-col gap-1">
+              <p>Quem abrir o link curto não chegará mais ao endereço.</p>
+              <p>O código não poderá ser usado de novo, nem por você.</p>
+            </div>
           </div>
           {error && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">
               {error}
             </p>
           )}
+          <p role="status" className="sr-only">
+            {pending && "Excluindo o link…"}
+          </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
-              onClick={() => dialog.current?.close()}
-              className="rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+              onClick={() => {
+                if (!pending) dialog.current?.close();
+              }}
+              aria-disabled={pending}
+              className="rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 aria-disabled:opacity-60 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
               Cancelar
             </button>

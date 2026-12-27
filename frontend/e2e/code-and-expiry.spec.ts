@@ -57,7 +57,9 @@ test("avisa que o código está em uso sem apagar o que foi preenchido", async (
   await expiresAt.fill("2999-12-31T22:00");
   await submit.click();
 
-  await expect(code).toHaveAccessibleDescription(/Código: já está em uso\./);
+  await expect(code).toHaveAccessibleDescription(
+    /Código: já está em uso ou já foi usado\./,
+  );
   await expect(code).toHaveAttribute("aria-invalid", "true");
   await expect(url).not.toHaveAttribute("aria-invalid");
   await expect(expiresAt).not.toHaveAttribute("aria-invalid");
@@ -69,6 +71,38 @@ test("avisa que o código está em uso sem apagar o que foi preenchido", async (
   await code.fill(newCode());
   await submit.click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(alert).toHaveCount(0);
+});
+
+test("depois de 20 códigos próprios em um dia, o aviso fica no campo do código", async ({
+  page,
+}) => {
+  const { url, code, submit, alert } = fields(page);
+  await Promise.all(
+    Array.from({ length: 20 }, () =>
+      createLink(page, "https://nestjs.com/", { code: newCode() }),
+    ),
+  );
+  const chosen = newCode();
+
+  await url.fill("https://nextjs.org/");
+  await code.fill(chosen);
+  await submit.click();
+
+  await expect(code).toHaveAccessibleDescription(
+    /Código: você já criou 20 links com código próprio nas últimas 24 horas\. Sem ele, o link recebe um código sorteado\./,
+  );
+  await expect(code).toHaveAttribute("aria-invalid", "true");
+  await expect(url).not.toHaveAttribute("aria-invalid");
+  await expect(url).toHaveValue("https://nextjs.org/");
+  await expect(code).toHaveValue(chosen);
+
+  // Sem o código, a API sorteia um.
+  await code.fill("");
+  await submit.click();
+  await expect(page.locator("form").getByRole("status")).toContainText(
+    "Link criado",
+  );
   await expect(alert).toHaveCount(0);
 });
 

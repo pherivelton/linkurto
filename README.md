@@ -15,11 +15,12 @@ Encurtador de links com NestJS (backend) e Next.js (frontend).
    docker compose up -d --wait
    ```
 
-2. Inicie o backend em http://localhost:3001:
+2. Inicie o backend em http://localhost:3001. O comando `node` mostra uma chave: em `backend/.env`, preencha `RETIRED_CODES_KEY` com ela antes do `npm run start:dev`:
 
    ```bash
    cd backend
    cp .env.example .env
+   node -e "console.log(crypto.randomBytes(32).toString('hex'))"
    npm ci
    npm run start:dev
    ```
@@ -41,16 +42,23 @@ O arquivo abre em um programa de e-mail. Em um editor de texto, o link aparece p
 - **Outro aparelho:** a tela e a API só atendem neste computador. Pelo IP da rede, nada abre.
 - **Senha:** de 12 a 128 caracteres, com letra maiúscula, letra minúscula, um número e um caractere especial. A tela de criar conta marca cada regra cumprida, pede a senha duas vezes e só então libera o botão. Pode ter espaços, que não contam como caractere especial. Não pode ter partes do e-mail nem ser muito comum, como `Senha@123456`. Contas antigas continuam entrando com a senha que têm.
 - **Editar um link:** muda a URL de destino e a validade. O link curto, os cliques e os aparelhos continuam os mesmos, e a lista mostra quando a URL foi trocada.
+- **Excluir um link:** o link curto para de funcionar, e o código não pode ser usado de novo por ninguém, nem por quem o criou. O mesmo vale para os links de uma conta excluída.
 - **Minha conta:** o e-mail no topo da lista abre a página em que se troca a senha, o que desconecta os outros aparelhos, e se exclui a conta com os links dela, menos os desativados por abuso.
 - **Confirmar o e-mail:** a conta só funciona depois disso. O link vale por 24 horas, funciona uma vez só e pede a senha do cadastro. Quem o perdeu cria a conta de novo e recebe outro. Uma conta que ninguém confirma é apagada depois de 7 dias.
 - **Senha esquecida:** em "Esqueci a senha", a pessoa pede um link por e-mail e cria outra. Ele vale por 1 hora e funciona uma vez só.
 - **Muitas tentativas:** depois de 10 em 15 minutos com o mesmo e-mail, a entrada fica bloqueada por 15 minutos. Confirmar o e-mail tem o mesmo limite, em outra contagem. Trocar a senha e excluir a conta têm o mesmo limite, somado, em cada conta. Reiniciar o backend zera a contagem.
-- **Limites de cada conta:** 1.000 links no total e 30 novos por hora. Por minuto, são 60 consultas às estatísticas e aos aparelhos, somadas, 60 à lista de links e 60 edições e exclusões, somadas.
+- **Limites de cada conta:** 1.000 links no total, 30 novos por hora e 20 com código próprio em 24 horas. Excluir a conta e criá-la de novo com o mesmo e-mail não zera esses 20. Por minuto, são 60 consultas às estatísticas e aos aparelhos, somadas, 60 à lista de links e 60 edições e exclusões, somadas.
 - **Link ou conta bloqueada:** quem administra tira do ar um link ou uma conta inteira. Veja [Controle de abuso](#controle-de-abuso).
 - **Publicar na internet:** ainda não. Veja o que falta no [PRD 0007](docs/prd/0007-protecao-do-login.md#antes-de-publicar-na-internet).
 - **Links criados antes do login:** continuam abrindo, mas não aparecem na lista de ninguém.
 
 A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o link curto usa esse mesmo endereço. A `PRIVACY_EMAIL`, no mesmo arquivo, é o contato que aparece em `/privacidade`, em `/denunciar` e para quem teve um link ou a conta bloqueada. Sem ela, o build da tela falha; ao trocá-la, compile de novo.
+
+### Chave dos códigos excluídos
+
+`RETIRED_CODES_KEY`, em `backend/.env`, é obrigatória e tem 32 caracteres ou mais. Sem ela, o backend não inicia. De cada link excluído, o banco guarda só uma marca do código, feita com essa chave.
+
+**Guarde uma cópia da chave fora do banco e do servidor, e não a troque.** Com outra chave, as marcas deixam de valer sem nenhum aviso, e qualquer pessoa pode usar os códigos antigos. Voltar a chave de antes as recupera.
 
 ### E-mails
 
@@ -120,8 +128,8 @@ O login fica em um cookie de sessão que dura 7 dias. Para testar com o `curl`, 
 
 Um `POST` ou `DELETE` que o navegador faz a partir de outro site responde 403.
 
-- **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso responde 409.
-- **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista, e o código só fica livre quando o link é excluído. Sem ela, o link não expira.
+- **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso, ou que já foi de um link excluído, responde 409.
+- **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista até ser excluído. Sem ela, o link não expira.
 - **Cliques:** de cada um ficam só a data e o domínio do site anterior. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link e 300 no total; os outros abrem o link sem contar. Depois de 30 dias, a data e a origem são apagadas, e só o total do link fica. Um link usado como imagem em outra página também abre sem contar.
 - **Aparelhos:** cada um tem uma linha por link, atualizada a cada clique, com IP, sistema, navegador e local aproximado do último acesso. Um cookie com um código aleatório o reconhece, então outro navegador ou uma aba anônima contam como outro aparelho. Depois de 30 dias sem acesso, a linha é apagada.
 

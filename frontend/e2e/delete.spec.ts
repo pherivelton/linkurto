@@ -18,6 +18,9 @@ test("a confirmação diz qual link será excluído, e cancelar não exclui", as
   const dialog = page.getByRole("alertdialog", { name: "Excluir este link?" });
   await expect(dialog).toContainText(`${API}/${code}`);
   await expect(dialog).toContainText("https://nestjs.com/");
+  await expect(dialog).toHaveAccessibleDescription(
+    `${API}/${code} Quem abrir o link curto não chegará mais ao endereço. O código não poderá ser usado de novo, nem por você.`,
+  );
   // O foco começa na opção que não apaga nada.
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -65,6 +68,35 @@ test("depois de confirmar, o link some da lista", async ({ page }) => {
   const notice = page.getByText(`Link excluído: ${API}/${code}`);
   await expect(notice).toHaveRole("status");
   await expect(notice).toBeFocused();
+});
+
+test("durante a exclusão, não dá para cancelar", async ({ page }) => {
+  await createLink(page, "https://nestjs.com/");
+  await page.goto("/");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: /^Excluir http/ }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Excluir" }).click();
+  await expect(dialog.getByRole("button", { name: "Excluindo…" })).toBeVisible();
+
+  await expect(
+    dialog.getByRole("status").filter({ hasText: "Excluindo o link" }),
+  ).toBeAttached();
+  // Dois: o navegador só deixa impedir o primeiro.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  // force: o Playwright espera o fim do aria-disabled.
+  await dialog.getByRole("button", { name: "Cancelar" }).click({ force: true });
+  await expect(dialog).toBeVisible();
+
+  release();
+  await expect(dialog).toBeHidden();
+  await expect(emptyList(page)).toBeVisible();
 });
 
 test("um link já excluído em outra aba só some da lista", async ({

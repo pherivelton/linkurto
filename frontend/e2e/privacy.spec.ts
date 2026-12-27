@@ -17,6 +17,15 @@ test("abre sem login, a partir da página de entrar", async ({ page }) => {
   await expect(main).toContainText(
     "Um link desativado por abuso continua guardado, sem ligação com a conta",
   );
+  await expect(main).toContainText(
+    "De cada link excluído fica guardada uma marca do código",
+  );
+  await expect(main).toContainText(
+    "A marca do código de um link excluído não tem prazo",
+  );
+  await expect(main).toContainText(
+    "também continua por até 24 horas depois de excluir a conta",
+  );
   await expect(main.getByRole("link", { name: "Minha conta" })).toHaveAttribute(
     "href",
     "/conta",
