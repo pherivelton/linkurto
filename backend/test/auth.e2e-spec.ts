@@ -701,6 +701,13 @@ describe('Login (e2e)', () => {
       retiredCodes: await sql('SELECT hash FROM retired_codes'),
     });
 
+    /** Espera até tantas consultas estarem presas em uma trava. */
+    const waiting = (count: number) =>
+      vi.waitFor(async () => {
+        const rows = await sql(`SELECT 1 FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`);
+        expect(rows).toHaveLength(count);
+      }, 5000);
     const createEmailToken = (email: string) =>
       sql(`INSERT INTO email_tokens
           (id, purpose, "userId", email, "createdAt", "expiresAt")
@@ -808,12 +815,6 @@ describe('Login (e2e)', () => {
     it('um link criado no meio da exclusão não sobra', async () => {
       const cookie = await signUp(app, ana.email);
       await createLink(cookie, 'da-ana').expect(201);
-      const waiting = (count: number) =>
-        vi.waitFor(async () => {
-          const rows = await sql(`SELECT 1 FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock'`);
-          expect(rows).toHaveLength(count);
-        }, 5000);
       // Prende o link da Ana: a exclusão começa e para no meio.
       const blocker = app.get(DataSource).createQueryRunner();
       await blocker.startTransaction();
@@ -837,6 +838,38 @@ describe('Login (e2e)', () => {
       expect(deletion.status).toBe(204);
       expect(creation.status).toBe(401);
       expect((await everything()).links).toEqual([]);
+    });
+
+    it('excluir um link dela ao mesmo tempo não trava as duas exclusões', async () => {
+      const cookie = await signUp(app, ana.email);
+      const { body: link } = await createLink(cookie, 'da-ana').expect(201);
+      await sql(`INSERT INTO click_failures ("linkCode", message)
+        VALUES ('da-ana', 'falhou')`);
+      // Prende a falha de clique, que as duas exclusões apagam.
+      const blocker = app.get(DataSource).createQueryRunner();
+      await blocker.startTransaction();
+      let requests: Promise<request.Response>[];
+      try {
+        await blocker.query('SELECT 1 FROM click_failures FOR UPDATE');
+        const account = remove(cookie).then((response) => response);
+        await waiting(1);
+        const single = request(app.getHttpServer())
+          .delete(`/links/${link.id}`)
+          .set('Cookie', cookie)
+          .then((response) => response);
+        requests = [account, single];
+        await waiting(2);
+      } finally {
+        await blocker.rollbackTransaction();
+        await blocker.release();
+      }
+
+      const [account, single] = await Promise.all(requests);
+
+      expect(account.status).toBe(204);
+      expect(single.status).toBe(404);
+      const { links, failures } = await everything();
+      expect({ links, failures }).toEqual({ links: [], failures: [] });
     });
 
     it('se a senha mudar enquanto é conferida, nada é apagado', async () => {

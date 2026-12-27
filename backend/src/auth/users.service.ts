@@ -174,17 +174,19 @@ export class UsersService {
       if (user?.passwordHash !== passwordHash) return false;
       if (user.disabledAt) throw accountDisabled();
       await manager.delete(Session, { userId: String(id) });
-      // As falhas guardam o código do link, que a pessoa pode ter escolhido.
-      await manager.query(
-        `DELETE FROM click_failures WHERE "linkCode" IN
-          (SELECT code FROM links WHERE "userId" = $1)`,
-        [id],
-      );
       // Leva os cliques e aparelhos.
-      await deleteLinks(
+      const codes = await deleteLinks(
         manager,
         { userId: id, disabledAt: IsNull() },
         this.config.get('RETIRED_CODES_KEY', { infer: true }),
+      );
+      // As falhas guardam o código do link, que a pessoa pode ter escolhido. Elas
+      // vêm depois dos links, como em `LinksService.remove`: na ordem contrária, as
+      // duas exclusões ao mesmo tempo esperariam uma pela outra.
+      await manager.query(
+        `DELETE FROM click_failures WHERE "linkCode" = ANY($1) OR "linkCode" IN
+          (SELECT code FROM links WHERE "userId" = $2)`,
+        [codes, id],
       );
       // Os que sobraram estão desativados: quem os abre continua vendo o aviso. Um
       // que foi reativado agora voltaria ao ar sem ninguém para excluí-lo.

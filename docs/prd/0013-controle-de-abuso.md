@@ -113,7 +113,7 @@ Levantadas com a skill `security-and-hardening`.
 - Várias contas somam vários limites.
 - Quem clica vai direto ao destino e não vê o linkurto, então pode não saber onde denunciar.
 - Alguém precisa ler as denúncias. Não há prazo nem aviso automático.
-- Uma conta bloqueada não consegue se excluir. A pessoa pede por e-mail, e quem administra a desbloqueia ou apaga os dados direto no banco.
+- Uma conta bloqueada não consegue se excluir. A pessoa pede por e-mail. Quem administra desativa os links de abuso, um por um, e desbloqueia a conta para a própria pessoa a excluir. Apagar direto no banco liberaria os códigos, como diz o [PRD 0015](0015-codigo-que-nao-volta.md).
 - O site que `show-link` mostra pode redirecionar para outro. Seguir o endereço faria o servidor abrir qualquer site. Por isso a denúncia pede o destino.
 - Quem criou um golpe pode excluir o link antes da análise. O código ficava livre, e o [PRD 0015](0015-codigo-que-nao-volta.md) mudou isso.
 - Se o link for desativado com a lista aberta, os botões continuam nela até a página ser recarregada. Tentar editar ou excluir mostra o motivo.

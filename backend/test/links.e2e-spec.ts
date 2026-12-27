@@ -496,8 +496,11 @@ describe('Links (e2e)', () => {
       });
 
       it('um código recusado não conta, e 24 horas depois dá para criar de novo', async () => {
-        for (let i = 1; i < 20; i++) await create(`promo-${i}`).expect(201);
+        for (let i = 1; i < 19; i++) await create(`promo-${i}`).expect(201);
+        const { body: link } = await create('promo-19').expect(201);
+        await ana.delete(`/links/${link.id}`).expect(204);
         await create('promo-1').expect(409);
+        await create('promo-19').expect(409);
         await create('-promo-').expect(400);
         await create('promo-20').expect(201);
         await create('promo-21').expect(429);
