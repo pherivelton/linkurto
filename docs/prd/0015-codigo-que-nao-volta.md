@@ -27,12 +27,13 @@ Limite de códigos próprios:
 - [x] Só os links criados contam: um código recusado não gasta o limite. Excluir um link não devolve a vaga.
 - [x] Acima do limite, criar com código sorteado e excluir links continuam funcionando.
 - [x] Uma conta não gasta o limite da outra.
+- [x] Excluir a conta e criar outra com o mesmo e-mail não zera a contagem.
 
 Tela:
 
 - [x] A confirmação de excluir o link diz que o código não poderá ser usado de novo. A de excluir a conta diz o mesmo dos códigos de todos os links.
 - [x] O aviso do limite aparece no campo do código e mantém o que foi digitado.
-- [x] `/privacidade` diz que, depois da exclusão, fica uma marca do código, que não mostra qual ele era, e que quem administra o linkurto consegue conferir se um código já foi usado.
+- [x] `/privacidade` diz que, depois da exclusão, fica uma marca do código, que não mostra qual ele era, e que quem administra o linkurto consegue conferir se um código já foi usado. Diz também que a contagem do limite continua por até 24 horas depois de excluir a conta.
 - [x] As telas alteradas passam no axe e continuam funcionando só com o teclado.
 
 ## Fora do escopo
@@ -73,6 +74,7 @@ Uma migration cria a tabela `retired_codes`, com uma coluna só: o HMAC-SHA-256 
 | 20 códigos próprios por dia | sem isso, criar e excluir sem parar aposentaria até 720 por dia. O limite fica na criação para nunca impedir alguém de excluir |
 | Contar só os links criados | quem procura um nome livre tenta vários, e só um link criado ocupa um código. O limite de 30 por hora já segura as tentativas |
 | Contagem na memória, como as outras | já existe no projeto |
+| Contar pelo e-mail, e não pela conta | uma conta recriada com o mesmo e-mail é outra para o banco, e começaria do zero. Fica só o hash do e-mail, porque a contagem dura até 24 horas depois da exclusão |
 | A mensagem do 409 cita os dois casos | só "já está em uso" confundiria quem acabou de excluir o link |
 
 Este PRD muda uma decisão do [PRD 0005](0005-codigo-proprio-e-validade.md), em que excluir o link liberava o código, e elimina um limite conhecido do [PRD 0010](0010-minha-conta.md) e outro do [PRD 0013](0013-controle-de-abuso.md).
@@ -86,7 +88,7 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 | Pegar o código de um link excluído para levar as pessoas a um golpe | o código fica aposentado para todos |
 | Excluir o próprio link de golpe e recriá-lo com o mesmo código | o mesmo |
 | Criar no instante exato da exclusão | a marca é gravada na transação que apaga o link, e a criação a confere depois de inserir |
-| Queimar códigos bons, criando e excluindo sem parar | 20 por dia em cada conta. Várias contas somam mais, e cada uma exige um e-mail confirmado |
+| Queimar códigos bons, criando e excluindo sem parar | 20 por dia em cada e-mail, mesmo que a conta seja excluída e recriada. Várias contas somam mais, e cada uma exige um e-mail confirmado |
 | Copiar o banco e testar códigos até achar as marcas | sem a chave, não dá para calcular nenhuma |
 | Descobrir que um código já existiu: o endereço responde 404, e criar com ele responde 409 | não dá para evitar sem liberar o código. A resposta não diz de quem era nem para onde levava, e cada tentativa gasta o limite de 30 por hora |
 | A chave vazar pelo repositório ou pelo log | o `.env.example` vem sem valor, o erro ao iniciar mostra só o nome da variável, e os testes usam uma chave falsa |
@@ -98,6 +100,7 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 - Apagar um link direto no banco, sem passar pela API, não deixa marca e libera o código.
 - Quem tem a chave e o banco consegue testar se um código já foi usado.
 - Excluir um link por engano perde o código de vez.
+- Quem exclui a conta e a recria no mesmo dia continua com o limite já gasto.
 - O limite de 20 fica na memória de cada backend e zera ao reiniciar. Os códigos aposentados não: eles vêm do banco.
 - Uma falha de clique gravada durante a exclusão guarda o código até a limpeza de 30 dias.
 

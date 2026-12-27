@@ -511,6 +511,19 @@ describe('Links (e2e)', () => {
         vi.setSystemTime(now + 24 * 60 * 60_000);
         await create('promo-21').expect(201);
       });
+
+      it('excluir a conta e recriá-la com o mesmo e-mail não zera a contagem', async () => {
+        for (let i = 1; i <= 20; i++) await create(`promo-${i}`).expect(201);
+        await ana
+          .post('/auth/delete-account')
+          .send({ password: 'Girafa-azul-toca-7' })
+          .expect(204);
+        const again = await signIn('Ana@exemplo.com');
+
+        await create('promo-21', again).expect(429);
+        await createLink('https://nestjs.com', again);
+        await create('do-ze', ze).expect(201);
+      });
     });
   });
 

@@ -23,6 +23,9 @@ test("abre sem login, a partir da página de entrar", async ({ page }) => {
   await expect(main).toContainText(
     "A marca do código de um link excluído não tem prazo",
   );
+  await expect(main).toContainText(
+    "também continua por até 24 horas depois de excluir a conta",
+  );
   await expect(main.getByRole("link", { name: "Minha conta" })).toHaveAttribute(
     "href",
     "/conta",

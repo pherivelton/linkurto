@@ -92,6 +92,11 @@ export default function PrivacyPage() {
           se um código já foi usado.
         </p>
         <p>
+          A contagem dos links com código próprio, que têm um limite por dia,
+          também continua por até 24 horas depois de excluir a conta. Ela vale
+          para quem criar outra com o mesmo e-mail.
+        </p>
+        <p>
           Se você abriu um link de outra pessoa, ou não consegue entrar na sua
           conta, escreva para <ContactLink />. Diga qual foi o link curto e
           quando você o abriu, para ser possível achar os seus dados. Se for
