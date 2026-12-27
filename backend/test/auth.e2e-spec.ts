@@ -229,6 +229,24 @@ describe('Login (e2e)', () => {
     }).expect(401);
   });
 
+  it.each([
+    ['/auth/sign-in', 401],
+    ['/auth/confirm-email', 400],
+  ])(
+    '%s não mostra quantas tentativas restam ao e-mail',
+    async (path, refused) => {
+      const attempt = () =>
+        post(path, { ...ana, password: 'errada', token: 'a'.repeat(43) });
+      const emailHeaders = ({ headers }: request.Response) =>
+        Object.keys(headers).filter((name) => name.endsWith('-email'));
+
+      for (let i = 1; i <= 10; i++) {
+        expect(emailHeaders(await attempt().expect(refused))).toEqual([]);
+      }
+      expect(emailHeaders(await attempt().expect(429))).toEqual([]);
+    },
+  );
+
   it('ignora o endereço informado por quem está fora de TRUST_PROXY', async () => {
     await app.close();
     app = await startApp({ TRUST_PROXY: ['203.0.113.7'] });

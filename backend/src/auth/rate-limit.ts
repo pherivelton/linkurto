@@ -19,6 +19,8 @@ export const rateLimits: ThrottlerModuleOptions = {
       name: 'email',
       ttl: minutes(15),
       limit: 10,
+      // Mostrar quantas restam diria se alguém está tentando entrar com o e-mail.
+      setHeaders: false,
       getTracker: (request) => emailOf(request as Request),
     },
   ],
