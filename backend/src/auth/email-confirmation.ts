@@ -17,7 +17,7 @@ import { html } from '@nestjs/mail';
 import type { Env } from '../config/env.js';
 import { MailService } from '../mail/mail.service.js';
 import { TypeOrmEmailTokenStore } from './email-token.store.js';
-import { UsersService, type Account } from './users.service.js';
+import { UsersService, type VerifiedAccount } from './users.service.js';
 
 /**
  * Cria a conta e a confirma por um link enviado ao e-mail. O pacote cuida do
@@ -64,7 +64,7 @@ export class EmailConfirmation
     email: string,
     password: string,
     token: string,
-  ): Promise<Account> {
+  ): Promise<VerifiedAccount> {
     const id = await this.tokens.findConfirmationUser(token, email);
     if (!id) throw invalidLink();
     const hash = await this.users.verifiedHash(id, password);
@@ -74,7 +74,7 @@ export class EmailConfirmation
     );
     // Outro pedido usou o link enquanto a senha era conferida.
     if (!verified) throw invalidLink();
-    return { id, email: verified.email };
+    return { id, email: verified.email, passwordHash: hash };
   }
 
   /** Se recusar a senha, o link continua valendo. */
@@ -132,5 +132,5 @@ const invalidLink = () =>
     'token: este link não serve mais ou é de outro e-mail',
   );
 
-const wrongPassword = () =>
+export const wrongPassword = () =>
   new UnauthorizedException('E-mail ou senha incorretos');

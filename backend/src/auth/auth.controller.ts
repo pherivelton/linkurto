@@ -1,4 +1,9 @@
-import { CurrentUser, Public, SignInService } from '@nestjs/authentication';
+import {
+  CurrentUser,
+  Public,
+  SessionService,
+  SignInService,
+} from '@nestjs/authentication';
 import {
   BadRequestException,
   Body,
@@ -8,6 +13,7 @@ import {
   Inject,
   Ip,
   Post,
+  Res,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -18,6 +24,7 @@ import {
   ThrottlerGuard,
   ThrottlerStorage,
 } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { MailService } from '../mail/mail.service.js';
 import {
   changePasswordSchema,
@@ -36,10 +43,14 @@ import {
   type SignIn,
   type SignUp,
 } from './auth.schemas.js';
-import { EmailConfirmation } from './email-confirmation.js';
+import { EmailConfirmation, wrongPassword } from './email-confirmation.js';
 import { PasswordRecovery } from './password-recovery.js';
 import { TOO_MANY_ATTEMPTS } from './rate-limit.js';
-import { UsersService, type Account } from './users.service.js';
+import {
+  UsersService,
+  type Account,
+  type VerifiedAccount,
+} from './users.service.js';
 
 // Limites de cada conta, a cada 15 minutos. Conferir as regras de uma senha nova
 // também pesa no servidor, mas não serve para adivinhar a atual.
@@ -51,6 +62,7 @@ export class AuthController {
   constructor(
     private readonly users: UsersService,
     private readonly signInService: SignInService,
+    private readonly sessions: SessionService,
     private readonly recovery: PasswordRecovery,
     private readonly confirmation: EmailConfirmation,
     private readonly mail: MailService,
@@ -78,9 +90,12 @@ export class AuthController {
   async confirmEmail(
     @Body({ schema: confirmEmailSchema })
     { email, password, token }: ConfirmEmail,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
     return this.startSession(
       await this.confirmation.confirm(email, password, token),
+      response,
+      wrongPassword,
     );
   }
 
@@ -90,16 +105,11 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   async signIn(
     @Body({ schema: signInSchema }) { email, password }: SignIn,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
     const account = await this.users.verify(email, password);
-    // A mesma resposta sem conta, com a senha errada ou sem confirmar o e-mail,
-    // para não revelar quem tem conta.
-    if (!account) {
-      throw new UnauthorizedException(
-        'Não foi possível entrar. Confira o e-mail e a senha. Se você acabou de criar a conta, abra antes o link que enviamos para o seu e-mail',
-      );
-    }
-    return this.startSession(account);
+    if (!account) throw signInRefused();
+    return this.startSession(account, response);
   }
 
   // A mesma resposta com ou sem conta, e antes de procurá-la.
@@ -142,6 +152,7 @@ export class AuthController {
     @Body({ schema: changePasswordSchema })
     { currentPassword, newPassword }: ChangePassword,
     @CurrentUser() account: Account,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     const { id, email } = account;
     await this.countAttempt(`new-password:${id}`, NEW_PASSWORD_ATTEMPTS);
@@ -152,13 +163,18 @@ export class AuthController {
       );
     }
     await this.countPasswordAttempt(id);
-    if (!(await this.users.changePassword(id, currentPassword, newPassword))) {
+    const passwordHash = await this.users.changePassword(
+      id,
+      currentPassword,
+      newPassword,
+    );
+    if (!passwordHash) {
       // Não é 401: a tela trataria como sessão encerrada.
       throw new BadRequestException('currentPassword: está incorreta');
     }
     // Todas as sessões acabaram, até a de quem trocou: alguém pode ter copiado o
     // cookie dela.
-    await this.startSession(account);
+    await this.startSession({ id, email, passwordHash }, response);
   }
 
   // POST, e não DELETE: a senha vai no corpo, que alguns servidores descartam.
@@ -190,9 +206,37 @@ export class AuthController {
     if (isBlocked) throw new ThrottlerException(TOO_MANY_ATTEMPTS);
   }
 
-  /** Cria a sessão; o próprio pacote coloca o cookie na resposta. */
-  private async startSession(account: Account): Promise<Account> {
-    await this.signInService.signIn(String(account.id), { method: 'password' });
-    return account;
+  /**
+   * Cria a sessão; o próprio pacote coloca o cookie na resposta. A senha pode ter
+   * mudado desde que foi conferida, e quem a mudou já apagou as outras sessões. Por
+   * isso ela é conferida depois de a sessão existir: uma troca que comece mais
+   * tarde encontra a sessão e a apaga.
+   */
+  private async startSession(
+    { id, email, passwordHash }: VerifiedAccount,
+    response: Response,
+    refused = signInRefused,
+  ): Promise<Account> {
+    const userId = String(id);
+    const { session } = await this.signInService.signIn(userId, {
+      method: 'password',
+    });
+    try {
+      if (!(await this.users.isCurrentHash(id, passwordHash))) throw refused();
+    } catch (error) {
+      // Antes de apagar a sessão, o que também pode falhar: sem o cookie, ela não
+      // serve a ninguém.
+      response.removeHeader('Set-Cookie');
+      await this.sessions.revoke(session.id, { userId });
+      throw error;
+    }
+    return { id, email };
   }
 }
+
+// A mesma resposta sem conta, com a senha errada ou sem confirmar o e-mail, para
+// não revelar quem tem conta.
+const signInRefused = () =>
+  new UnauthorizedException(
+    'Não foi possível entrar. Confira o e-mail e a senha. Se você acabou de criar a conta, abra antes o link que enviamos para o seu e-mail',
+  );

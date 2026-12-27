@@ -1,4 +1,8 @@
-import { PasswordHasher } from '@nestjs/authentication';
+import {
+  PasswordHasher,
+  SessionService,
+  SignInService,
+} from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -229,6 +233,24 @@ describe('Login (e2e)', () => {
     }).expect(401);
   });
 
+  it.each([
+    ['/auth/sign-in', 401],
+    ['/auth/confirm-email', 400],
+  ])(
+    '%s não mostra quantas tentativas restam ao e-mail',
+    async (path, refused) => {
+      const attempt = () =>
+        post(path, { ...ana, password: 'errada', token: 'a'.repeat(43) });
+      const emailHeaders = ({ headers }: request.Response) =>
+        Object.keys(headers).filter((name) => name.endsWith('-email'));
+
+      for (let i = 1; i <= 10; i++) {
+        expect(emailHeaders(await attempt().expect(refused))).toEqual([]);
+      }
+      expect(emailHeaders(await attempt().expect(429))).toEqual([]);
+    },
+  );
+
   it('ignora o endereço informado por quem está fora de TRUST_PROXY', async () => {
     await app.close();
     app = await startApp({ TRUST_PROXY: ['203.0.113.7'] });
@@ -335,6 +357,135 @@ describe('Login (e2e)', () => {
     await app.get(DataSource).query('DELETE FROM users');
 
     await me(cookie).expect(401);
+  });
+
+  describe('se a senha mudar no meio da entrada, a sessão não vale', () => {
+    const sessions = () =>
+      app.get(DataSource).query<object[]>('SELECT 1 FROM sessions');
+    /** O que a troca e a recuperação da senha fazem no banco. */
+    const replacePassword = async () => {
+      const users = app.get(UsersService);
+      const { id, passwordHash } = (await users.findWithHash(ana.email))!;
+      expect(await users.replaceHash(id, passwordHash, 'outro')).toBe(true);
+    };
+    /** Roda `during` com a senha já aceita e a sessão ainda por criar. */
+    const beforeSession = (during: () => Promise<unknown>) => {
+      const service = app.get(SignInService);
+      const signIn = service.signIn.bind(service);
+      vi.spyOn(service, 'signIn').mockImplementationOnce(async (...args) => {
+        await during();
+        return signIn(...args);
+      });
+    };
+
+    it('ao entrar', async () => {
+      await signUp(app, ana.email);
+      const wrong = await post('/auth/sign-in', { ...ana, password: 'errada' });
+      beforeSession(replacePassword);
+
+      const response = await post('/auth/sign-in', ana).expect(401);
+
+      expect(response.body).toEqual(wrong.body);
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('ao confirmar o e-mail', async () => {
+      await post('/auth/sign-up', ana).expect(202);
+      await signUpDone(app);
+      const token = mailbox.assertSent({ to: ana.email }).link().hash.slice(1);
+      beforeSession(replacePassword);
+
+      const response = await post('/auth/confirm-email', {
+        ...ana,
+        token,
+      }).expect(401);
+
+      expect(response.body.message).toBe('E-mail ou senha incorretos');
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('ao trocar a senha', async () => {
+      const cookie = await signUp(app, ana.email);
+      beforeSession(replacePassword);
+
+      const response = await post('/auth/change-password', {
+        currentPassword: ana.password,
+        newPassword: 'Violino-verde-corre-8',
+      })
+        .set('Cookie', cookie)
+        .expect(401);
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('se a conta for excluída, também não', async () => {
+      const cookie = await signUp(app, ana.email);
+      beforeSession(() =>
+        post('/auth/delete-account', { password: ana.password })
+          .set('Cookie', cookie)
+          .expect(204),
+      );
+
+      await post('/auth/sign-in', ana).expect(401);
+
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('se o banco falhar ao conferir a senha, a sessão também não fica', async () => {
+      await signUp(app, ana.email);
+      await app.get(DataSource).query('DELETE FROM sessions');
+      vi.spyOn(app.get(UsersService), 'isCurrentHash').mockRejectedValueOnce(
+        new Error('falha de teste'),
+      );
+
+      const response = await post('/auth/sign-in', ana).expect(500);
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('se nem der para apagar a sessão, o cookie dela não sai', async () => {
+      await signUp(app, ana.email);
+      beforeSession(replacePassword);
+      vi.spyOn(app.get(SessionService), 'revoke').mockRejectedValueOnce(
+        new Error('falha de teste'),
+      );
+
+      const response = await post('/auth/sign-in', ana).expect(500);
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
+    });
+
+    it('com a troca ainda aberta no banco, espera ela terminar', async () => {
+      await signUp(app, ana.email);
+      const change = app.get(DataSource).createQueryRunner();
+      await change.startTransaction();
+      let response: request.Response;
+      try {
+        await change.query(`UPDATE users SET "passwordHash" = 'outro'`);
+        await change.query('DELETE FROM sessions');
+        // A sessão nasce depois do DELETE, que não a vê.
+        const signIn = post('/auth/sign-in', ana).then((result) => result);
+        await vi.waitFor(async () => {
+          const waiting = await app.get(DataSource).query<object[]>(
+            `SELECT 1 FROM pg_stat_activity
+              WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+          );
+          expect(waiting).toHaveLength(1);
+        }, 5000);
+        await change.commitTransaction();
+        response = await signIn;
+      } finally {
+        if (change.isTransactionActive) await change.rollbackTransaction();
+        await change.release();
+      }
+
+      expect(response.status).toBe(401);
+      expect(await sessions()).toEqual([]);
+    });
   });
 
   describe('trocar a senha', () => {

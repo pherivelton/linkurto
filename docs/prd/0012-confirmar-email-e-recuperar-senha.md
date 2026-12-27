@@ -146,7 +146,6 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 - Se a limpeza diária rodar no instante em que alguém confirma, recupera ou repete o cadastro de uma conta não confirmada há mais de 7 dias, ela pode apagar a conta. Repetir o cadastro resolve.
 - Quem já sabe a senha pode trocá-la e gastar essa cota, o que invalida os links e atrasa a recuperação. A saída é bloquear a conta, com o [PRD 0013](0013-controle-de-abuso.md).
 - Os limites ficam na memória, como os do login, e zeram quando a API reinicia.
-- Uma entrada com a senha antiga que esteja em andamento no instante da recuperação pode criar uma sessão, como na troca do [PRD 0010](0010-minha-conta.md#limites-conhecidos). Trocar a senha de novo a encerra.
 - O link de recuperação fica no histórico do navegador e, até ser usado ou vencer, serve para quem mais usar o mesmo navegador. Tirá-lo do endereço faria a página perder o link ao recarregar, o que o celular faz sozinho quando a pessoa troca de aplicativo.
 - Ao parar, a API espera os cadastros e os envios que já tinham começado. Os que chegam durante a parada, ou quando ela cai, se perdem, e a pessoa precisa repetir o pedido. No modo de desenvolvimento, no Windows, ela para na hora. O mesmo acontece com um cadastro se o banco falhar, e o motivo sai no log.
 - Contas criadas antes deste PRD valem como confirmadas sem prova. Por isso, a publicação deve começar com o banco vazio.
