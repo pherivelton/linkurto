@@ -99,6 +99,7 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
               {link?.url}
             </p>
             <p>Quem abrir o link curto não chegará mais ao endereço.</p>
+            <p>O código não poderá ser usado de novo, nem por você.</p>
           </div>
           {error && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">

@@ -85,6 +85,12 @@ export default function PrivacyPage() {
           ninguém usar o mesmo código de novo.
         </p>
         <p>
+          De cada link excluído fica guardada uma marca do código, sem prazo,
+          para ninguém usá-lo de novo. Ela não mostra qual era o código, de quem
+          era nem para onde levava. Quem administra o linkurto consegue conferir
+          se um código já foi usado.
+        </p>
+        <p>
           Se você abriu um link de outra pessoa, ou não consegue entrar na sua
           conta, escreva para <ContactLink />. Diga qual foi o link curto e
           quando você o abriu, para ser possível achar os seus dados. Se for

@@ -18,6 +18,9 @@ test("a confirmação diz qual link será excluído, e cancelar não exclui", as
   const dialog = page.getByRole("alertdialog", { name: "Excluir este link?" });
   await expect(dialog).toContainText(`${API}/${code}`);
   await expect(dialog).toContainText("https://nestjs.com/");
+  await expect(dialog).toHaveAccessibleDescription(
+    /O código não poderá ser usado de novo, nem por você\./,
+  );
   // O foco começa na opção que não apaga nada.
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
   await page.keyboard.press("Enter");
