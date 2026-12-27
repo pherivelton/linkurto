@@ -118,7 +118,7 @@ Só use a pedido da pessoa responsável pelo projeto:
 ## Branches e PRs
 
 - A `main` só recebe código por PR, com a CI verde. Crie a branch a partir da `main` atualizada: `feat/`, `fix/`, `chore/` ou `docs/`.
-- Quem faz o merge é a pessoa responsável pelo projeto, nunca um agente.
+- Quem faz o merge é a pessoa responsável pelo projeto, nunca um agente. Depois dele, a skill `pos-merge`, de `.claude/skills/`, atualiza a `main` local e apaga a branch.
 - O hook `.githooks/pre-push` procura segredos antes do push. Se ele barrar, tire o segredo do commit; um agente nunca usa `--no-verify`. A versão do gitleaks dele e a de `.github/workflows/ci.yml` mudam juntas. Cada clone usa uma cópia, em `.git/hooks/`: não ligue o `core.hooksPath`, que rodaria os hooks do PR de outra pessoa.
 - Um agente só faz commit, push ou abre PR depois do OK dessa pessoa. A aprovação do PRD, ou o pedido de correção ou ajuste, vale como OK para os commits na branch. Push e abertura do PR pedem outro OK, um só para os dois. As correções dos achados dos agentes não precisam de OK: aplique, faça o commit e o push no mesmo PR e depois conte o que mudou. Afrouxar a régua, instalar dependência nova e mudar um comportamento definido no PRD continuam precisando de aprovação.
 - Textos, comentários, commits e PRs em português; nomes no código em inglês.
