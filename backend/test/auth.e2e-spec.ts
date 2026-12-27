@@ -698,6 +698,7 @@ describe('Login (e2e)', () => {
       devices: await sql('SELECT "linkId" FROM link_devices ORDER BY id'),
       failures: await sql('SELECT "linkCode" FROM click_failures ORDER BY id'),
       emailTokens: await sql('SELECT email FROM email_tokens ORDER BY id'),
+      retiredCodes: await sql('SELECT hash FROM retired_codes'),
     });
 
     const createEmailToken = (email: string) =>
@@ -706,7 +707,7 @@ describe('Login (e2e)', () => {
         SELECT email, 'password-reset', id, email, now(), now() + interval '1 hour'
         FROM users WHERE email = '${email}'`);
 
-    it('apaga tudo o que é da conta, e nada dos outros', async () => {
+    it('apaga tudo o que é da conta, menos a marca do código, e nada dos outros', async () => {
       const fromZe = await signUp(app, ze.email);
       await createLink(fromZe, 'do-ze').expect(201);
       await sql(
@@ -729,13 +730,29 @@ describe('Login (e2e)', () => {
       const response = await remove(cookie).expect(204);
 
       expect(response.text).toBe('');
-      expect(await everything()).toEqual(before);
+      expect(await everything()).toEqual({
+        ...before,
+        retiredCodes: [{ hash: expect.any(Buffer) }],
+      });
       await me(cookie).expect(401);
       await me(other).expect(401);
       await me(fromZe).expect(200);
       await open('da-ana').expect(404);
       await open('do-ze').expect(302);
       await open('antigo').expect(302);
+    });
+
+    it('ninguém usa de novo os códigos dos links dela', async () => {
+      const cookie = await signUp(app, ana.email);
+      const fromZe = await signUp(app, ze.email);
+      const codes = ['da-ana', 'tambem-da-ana'];
+      for (const code of codes) await createLink(cookie, code).expect(201);
+
+      await remove(cookie).expect(204);
+
+      for (const code of codes) await createLink(fromZe, code).expect(409);
+      const again = await signUp(app, ana.email);
+      await createLink(again, 'da-ana').expect(409);
     });
 
     it('o mesmo e-mail pode criar uma conta nova, vazia', async () => {

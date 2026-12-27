@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  days,
   hours,
   minutes,
   ThrottlerException,
@@ -34,6 +35,8 @@ import { StatsService, type LinkStats } from './stats.service.js';
 // editar e excluir, em outra; e a lista tem a dela, porque a tela a recarrega a
 // cada mudança.
 const LINKS_PER_HOUR = 30;
+// Um código usado não volta: criar e excluir sem parar gastaria os bons.
+const CUSTOM_CODES_PER_DAY = 20;
 const QUERIES_PER_MINUTE = 60;
 const CHANGES_PER_MINUTE = 60;
 
@@ -57,7 +60,14 @@ export class LinksController {
       LINKS_PER_HOUR,
       `Você já criou ${LINKS_PER_HOUR} links na última hora. Espere um pouco e tente de novo`,
     );
-    return this.links.create(body, userId);
+    return this.links.create(body, userId, () =>
+      this.count(
+        `custom-code:${userId}`,
+        days(1),
+        CUSTOM_CODES_PER_DAY,
+        `code: você já criou ${CUSTOM_CODES_PER_DAY} links com código próprio nas últimas 24 horas. Sem ele, o link recebe um código sorteado`,
+      ),
+    );
   }
 
   @Get()

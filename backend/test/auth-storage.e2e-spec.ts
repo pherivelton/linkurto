@@ -4,6 +4,7 @@ import {
   type EmailTokenStore,
 } from '@nestjs/authentication';
 import { authenticationStoreContract } from '@nestjs/authentication/testing';
+import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { EmailToken } from '../src/auth/email-token.entity.js';
 import { TypeOrmEmailTokenStore } from '../src/auth/email-token.store.js';
@@ -101,6 +102,7 @@ describe('Contas e sessões no banco (e2e)', () => {
       new UsersService(
         dataSource.getRepository(User),
         new PasswordHasher({ logN: 10 }),
+        new ConfigService(),
       );
 
     it('guarda só o hash da senha', async () => {

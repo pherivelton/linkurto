@@ -21,6 +21,7 @@ export default defineConfig({
       DATABASE_URL,
       MAIL_TRANSPORT: 'file',
       WEB_URL: 'http://localhost:3000',
+      RETIRED_CODES_KEY: 'chave-de-teste-'.repeat(3),
     },
   },
 });

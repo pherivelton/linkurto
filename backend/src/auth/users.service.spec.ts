@@ -1,4 +1,5 @@
 import { PasswordHasher } from '@nestjs/authentication';
+import { ConfigService } from '@nestjs/config';
 import { inspect } from 'node:util';
 import { QueryFailedError, type Repository } from 'typeorm';
 import type { User } from './user.entity.js';
@@ -16,6 +17,7 @@ describe('UsersService', () => {
     const users = new UsersService(
       repository as unknown as Repository<User>,
       new PasswordHasher({ logN: 10 }),
+      new ConfigService(),
     );
 
     const error: unknown = await users
@@ -38,6 +40,7 @@ describe('UsersService', () => {
     const users = new UsersService(
       repository as unknown as Repository<User>,
       new PasswordHasher({ logN: 10 }),
+      new ConfigService(),
     );
 
     const error: unknown = await users
@@ -75,6 +78,7 @@ describe('UsersService', () => {
     const users = new UsersService(
       repository as unknown as Repository<User>,
       hasher,
+      new ConfigService(),
     );
 
     const error: unknown = await users

@@ -6,6 +6,7 @@ const required = {
   DATABASE_URL,
   MAIL_TRANSPORT: 'file',
   WEB_URL: 'http://localhost:3000',
+  RETIRED_CODES_KEY: 'k'.repeat(32),
 };
 
 describe('envSchema', () => {
@@ -65,11 +66,23 @@ describe('envSchema', () => {
     },
   );
 
-  // Sem um padrão: seria fácil publicar gravando os links de senha em arquivo.
-  it.each(['MAIL_TRANSPORT', 'WEB_URL'])('diz que falta %s', (name) => {
-    const { error } = envSchema.safeParse({ ...required, [name]: undefined });
-    expect(error?.issues).toMatchObject([{ path: [name] }]);
-  });
+  // Sem um padrão: seria fácil publicar gravando os links de senha em arquivo, ou
+  // com uma chave que todos conhecem.
+  it.each(['MAIL_TRANSPORT', 'WEB_URL', 'RETIRED_CODES_KEY'])(
+    'diz que falta %s',
+    (name) => {
+      const { error } = envSchema.safeParse({ ...required, [name]: undefined });
+      expect(error?.issues).toMatchObject([{ path: [name] }]);
+    },
+  );
+
+  it.each(['', 'curta', 'k'.repeat(31)])(
+    'rejeita RETIRED_CODES_KEY com menos de 32 caracteres: "%s"',
+    (RETIRED_CODES_KEY) => {
+      const { error } = envSchema.safeParse({ ...required, RETIRED_CODES_KEY });
+      expect(error?.issues).toMatchObject([{ path: ['RETIRED_CODES_KEY'] }]);
+    },
+  );
 
   it.each(['outlook', ''])('rejeita MAIL_TRANSPORT "%s"', (MAIL_TRANSPORT) => {
     expect(envSchema.safeParse({ ...required, MAIL_TRANSPORT }).success).toBe(

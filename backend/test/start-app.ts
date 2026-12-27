@@ -41,7 +41,7 @@ export async function resetApp(app: NestExpressApplication): Promise<void> {
   await app
     .get(DataSource)
     .query(
-      'TRUNCATE users, sessions, links, clicks, click_failures, link_devices, email_tokens',
+      'TRUNCATE users, sessions, links, clicks, click_failures, link_devices, email_tokens, retired_codes',
     );
   app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
   mailbox.clear();

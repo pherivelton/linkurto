@@ -115,7 +115,7 @@ Levantadas com a skill `security-and-hardening`.
 - Alguém precisa ler as denúncias. Não há prazo nem aviso automático.
 - Uma conta bloqueada não consegue se excluir. A pessoa pede por e-mail, e quem administra a desbloqueia ou apaga os dados direto no banco.
 - O site que `show-link` mostra pode redirecionar para outro. Seguir o endereço faria o servidor abrir qualquer site. Por isso a denúncia pede o destino.
-- Quem criou um golpe pode excluir o link antes da análise, o que libera o código.
+- Quem criou um golpe pode excluir o link antes da análise. O código ficava livre, e o [PRD 0015](0015-codigo-que-nao-volta.md) mudou isso.
 - Se o link for desativado com a lista aberta, os botões continuam nela até a página ser recarregada. Tentar editar ou excluir mostra o motivo.
 - As telas foram conferidas com o axe, o teclado e os testes, mas não com um leitor de tela de verdade.
 - Não há registro de quem rodou cada comando. Com uma pessoa só administrando, a data basta.

@@ -51,4 +51,4 @@ Tela:
 | 409 no código próprio repetido, sem novo sorteio | a pessoa escolheu aquele nome, e trocar sem avisar seria pior que recusar |
 | 410 para link expirado, e não 404 | diz que o link existiu e acabou, e permite uma mensagem melhor |
 | A validade é conferida no mesmo comando que soma o clique | conferir antes permitiria contar um clique depois do prazo |
-| O link expirado mantém o código ocupado | reaproveitar um endereço já divulgado levaria as pessoas ao lugar errado; excluir o link libera o código |
+| O link expirado mantém o código ocupado | reaproveitar um endereço já divulgado levaria as pessoas ao lugar errado; excluir o link liberava o código, e o [PRD 0015](0015-codigo-que-nao-volta.md) mudou isso |

@@ -6,12 +6,14 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
 import {
   isForeignKeyViolation,
   isUniqueViolation,
 } from '../common/constraint-violation.js';
+import type { Env } from '../config/env.js';
 import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
 import { DevicesService, type Visitor } from './devices.service.js';
@@ -20,6 +22,7 @@ import { LinkDisabledException } from './link-disabled.exception.js';
 import { Link } from './link.entity.js';
 import { linkNotFound } from './link-not-found.js';
 import type { CreateLink, UpdateLink } from './links.schemas.js';
+import { deleteLinks, isRetired } from './retired-codes.js';
 
 const MAX_ATTEMPTS = 5;
 const MAX_LINKS = 1000;
@@ -31,6 +34,9 @@ const NOT_DISABLED = Raw(
     (SELECT 1 FROM users WHERE id = "userId" AND "disabledAt" IS NOT NULL)`,
 );
 
+/** O código já foi de um link excluído. */
+class RetiredCodeError extends Error {}
+
 @Injectable()
 export class LinksService {
   private readonly logger = new Logger(LinksService.name);
@@ -38,12 +44,17 @@ export class LinksService {
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
     private readonly devices: DevicesService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
-  /** Um código sorteado que já existe é trocado por outro; um escolhido, não. */
+  /**
+   * Um código sorteado que já foi usado é trocado por outro; um escolhido, não.
+   * `countCustomCode` lança se a conta já criou códigos próprios demais.
+   */
   async create(
     { url, code, expiresAt }: CreateLink,
     userId: number,
+    countCustomCode: () => Promise<void>,
   ): Promise<Link> {
     // shortcut: contar e gravar são dois passos, e pedidos simultâneos podem passar
     // até 29 do teto, pelo limite de 30 por hora. Use uma trava se ele precisar ser exato.
@@ -53,20 +64,29 @@ export class LinksService {
       );
     for (let attempt = 1; ; attempt++) {
       try {
-        const { userId: _, ...link } = await this.links.save(
-          this.links.create({
-            url,
-            code: code ?? generateCode(),
-            expiresAt: expiresAt ?? null,
-            userId,
-          }),
-        );
-        return link;
+        return await this.links.manager.transaction(async (manager) => {
+          const { userId: _, ...link } = await manager.save(
+            manager.create(Link, {
+              url,
+              code: code ?? generateCode(),
+              expiresAt: expiresAt ?? null,
+              userId,
+            }),
+          );
+          if (await isRetired(manager, link.code, this.retiredCodesKey))
+            throw new RetiredCodeError();
+          // Por último e antes de gravar: só conta um link que será criado.
+          if (code) await countCustomCode();
+          return link;
+        });
       } catch (error) {
         // A conta foi excluída depois de a sessão ser conferida.
         if (isForeignKeyViolation(error)) throw new UnauthorizedException();
-        if (!isUniqueViolation(error)) throw error;
-        if (code) throw new ConflictException('code: já está em uso');
+        if (!isUniqueViolation(error) && !(error instanceof RetiredCodeError))
+          throw error;
+        // A mesma mensagem nos dois casos: a API não diz qual deles é.
+        if (code)
+          throw new ConflictException('code: já está em uso ou já foi usado');
         if (attempt === MAX_ATTEMPTS) throw error;
       }
     }
@@ -103,12 +123,18 @@ export class LinksService {
 
   /** O link de outra pessoa dá o mesmo 404 de um que não existe. */
   async remove(id: number, userId: number): Promise<void> {
-    const { affected } = await this.links.delete({
-      id,
-      userId,
-      disabledAt: NOT_DISABLED,
+    const removed = await this.links.manager.transaction(async (manager) => {
+      const [linkCode] = await deleteLinks(
+        manager,
+        { id, userId, disabledAt: NOT_DISABLED },
+        this.retiredCodesKey,
+      );
+      if (!linkCode) return false;
+      // As falhas guardam o código, e dele só pode ficar a marca.
+      await manager.delete(ClickFailure, { linkCode });
+      return true;
     });
-    if (!affected) throw await this.notChanged(id, userId);
+    if (!removed) throw await this.notChanged(id, userId);
   }
 
   async getUrl(code: string): Promise<string> {
@@ -181,6 +207,10 @@ export class LinksService {
     } catch (error) {
       this.logger.error(`Falha não gravada: ${(error as Error).message}`);
     }
+  }
+
+  private get retiredCodesKey(): string {
+    return this.config.get('RETIRED_CODES_KEY', { infer: true });
   }
 
   /** Por que o link não pôde ser editado nem excluído. */

@@ -49,6 +49,11 @@ export const envSchema = z
       protocol: /^https?$/,
       error: 'deve ser o endereço da tela, como http://localhost:3000',
     }),
+    // A chave das marcas dos códigos excluídos. Trocá-la libera todos eles.
+    // Sem padrão: com uma chave conhecida, dá para descobrir quais eram.
+    RETIRED_CODES_KEY: z
+      .string('é obrigatória (veja o .env.example)')
+      .min(32, 'deve ter pelo menos 32 caracteres (veja o .env.example)'),
   })
   .superRefine((env, context) => {
     if (env.MAIL_TRANSPORT !== 'smtp') return;
