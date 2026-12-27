@@ -16,7 +16,7 @@ Teto:
 
 - [x] Uma conta tem no máximo 1.000 links, contando os expirados e os desativados. Criar mais um responde 409 e não grava nada.
 - [x] A tela mostra o motivo e mantém o que foi digitado. Excluir um link permite criar outro.
-- [x] Uma URL com caracteres de controle responde 400, ao criar e ao editar. Links que já os têm continuam abrindo e podem ser editados e excluídos.
+- [x] Uma URL com caracteres de controle responde 400, ao criar e ao editar. Tab e quebra de linha são a exceção: eles são removidos, e o link é gravado sem eles. Links que já os têm continuam abrindo e podem ser editados e excluídos.
 - [x] Quem já tem mais de 1.000 não perde nenhum: continua vendo, editando e excluindo todos, e só não cria.
 
 Limites por minuto:
@@ -40,7 +40,7 @@ Nenhuma rota, campo de entrada ou resposta de sucesso muda. Estes erros são nov
 | Rota | Quando | Resposta |
 | --- | --- | --- |
 | `POST /links` | a conta já tem 1.000 links | 409, `Você já tem 1.000 links, o máximo de cada conta. Exclua um para criar outro` |
-| `POST /links` e `PATCH /links/:id` | a URL tem caracteres de controle | 400, `url: não pode ter caracteres de controle` |
+| `POST /links` e `PATCH /links/:id` | a URL tem caracteres de controle, menos tab e quebra de linha | 400, `url: não pode ter caracteres de controle` |
 | `GET /links` | mais de 60 em 1 minuto | 429, `Muitas consultas em pouco tempo. Espere 1 minuto e tente de novo` |
 | `PATCH /links/:id` e `DELETE /links/:id` | mais de 60 em 1 minuto, somados | 429, `Muitas mudanças em pouco tempo. Espere 1 minuto e tente de novo` |
 
@@ -53,6 +53,7 @@ Nenhuma rota, campo de entrada ou resposta de sucesso muda. Estes erros são nov
 | Links expirados e desativados contam | eles também aparecem na lista, e é o tamanho dela que o teto limita |
 | O pedido recusado pelo teto gasta o limite de 30 por hora | já é assim com um código em uso, e evita consultas repetidas sem parar |
 | Recusar caracteres de controle na URL | muitos ocupam 6 bytes na resposta e dobrariam o tamanho máximo da lista. Um endereço de verdade não os tem |
+| Remover tab e quebra de linha, em vez de recusar | os navegadores fazem o mesmo, e uma URL colada com uma quebra de linha no fim continua funcionando |
 | 60 por minuto para listar | a tela recarrega a lista a cada link criado, editado ou excluído. É o número das estatísticas |
 | 60 por minuto para editar e excluir | cada um passa por uma janela de confirmação ou formulário, então ninguém chega perto disso à mão |
 | Contagens separadas | senão, excluir vários links impediria de ver a lista ou as estatísticas |

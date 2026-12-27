@@ -81,6 +81,17 @@ describe('Links (e2e)', () => {
     await ana.post('/links').send(body).expect(400);
   });
 
+  it('tira tab e quebra de linha da URL, ao criar e ao editar', async () => {
+    const { id, url } = await createLink('https://a.com/a\tb\r\nc\n');
+    expect(url).toBe('https://a.com/abc');
+
+    const { body } = await ana
+      .patch(`/links/${id}`)
+      .send({ url: 'https://a.com/d\te\n' })
+      .expect(200);
+    expect(body.url).toBe('https://a.com/de');
+  });
+
   describe('limite de criação', () => {
     const create = (body: object = { url: 'https://nestjs.com' }) =>
       ana.post('/links').send(body);
