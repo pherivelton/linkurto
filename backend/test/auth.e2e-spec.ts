@@ -1,4 +1,8 @@
-import { PasswordHasher, SignInService } from '@nestjs/authentication';
+import {
+  PasswordHasher,
+  SessionService,
+  SignInService,
+} from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -382,6 +386,7 @@ describe('Login (e2e)', () => {
       const response = await post('/auth/sign-in', ana).expect(401);
 
       expect(response.body).toEqual(wrong.body);
+      expect(response.get('Set-Cookie')).toBeUndefined();
       expect(await sessions()).toEqual([]);
     });
 
@@ -391,12 +396,13 @@ describe('Login (e2e)', () => {
       const token = mailbox.assertSent({ to: ana.email }).link().hash.slice(1);
       beforeSession(replacePassword);
 
-      const { body } = await post('/auth/confirm-email', {
+      const response = await post('/auth/confirm-email', {
         ...ana,
         token,
       }).expect(401);
 
-      expect(body.message).toBe('E-mail ou senha incorretos');
+      expect(response.body.message).toBe('E-mail ou senha incorretos');
+      expect(response.get('Set-Cookie')).toBeUndefined();
       expect(await sessions()).toEqual([]);
     });
 
@@ -404,13 +410,14 @@ describe('Login (e2e)', () => {
       const cookie = await signUp(app, ana.email);
       beforeSession(replacePassword);
 
-      await post('/auth/change-password', {
+      const response = await post('/auth/change-password', {
         currentPassword: ana.password,
         newPassword: 'Violino-verde-corre-8',
       })
         .set('Cookie', cookie)
         .expect(401);
 
+      expect(response.get('Set-Cookie')).toBeUndefined();
       expect(await sessions()).toEqual([]);
     });
 
@@ -425,6 +432,31 @@ describe('Login (e2e)', () => {
       await post('/auth/sign-in', ana).expect(401);
 
       expect(await sessions()).toEqual([]);
+    });
+
+    it('se o banco falhar ao conferir a senha, a sessão também não fica', async () => {
+      await signUp(app, ana.email);
+      await app.get(DataSource).query('DELETE FROM sessions');
+      vi.spyOn(app.get(UsersService), 'isCurrentHash').mockRejectedValueOnce(
+        new Error('falha de teste'),
+      );
+
+      const response = await post('/auth/sign-in', ana).expect(500);
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      expect(await sessions()).toEqual([]);
+    });
+
+    it('se nem der para apagar a sessão, o cookie dela não sai', async () => {
+      await signUp(app, ana.email);
+      beforeSession(replacePassword);
+      vi.spyOn(app.get(SessionService), 'revoke').mockRejectedValueOnce(
+        new Error('falha de teste'),
+      );
+
+      const response = await post('/auth/sign-in', ana).expect(500);
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
     });
 
     it('com a troca ainda aberta no banco, espera ela terminar', async () => {

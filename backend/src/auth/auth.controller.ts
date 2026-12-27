@@ -13,6 +13,7 @@ import {
   Inject,
   Ip,
   Post,
+  Res,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -23,6 +24,7 @@ import {
   ThrottlerGuard,
   ThrottlerStorage,
 } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { MailService } from '../mail/mail.service.js';
 import {
   changePasswordSchema,
@@ -88,9 +90,11 @@ export class AuthController {
   async confirmEmail(
     @Body({ schema: confirmEmailSchema })
     { email, password, token }: ConfirmEmail,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
     return this.startSession(
       await this.confirmation.confirm(email, password, token),
+      response,
       wrongPassword,
     );
   }
@@ -101,10 +105,11 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   async signIn(
     @Body({ schema: signInSchema }) { email, password }: SignIn,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
     const account = await this.users.verify(email, password);
     if (!account) throw signInRefused();
-    return this.startSession(account);
+    return this.startSession(account, response);
   }
 
   // A mesma resposta com ou sem conta, e antes de procurá-la.
@@ -147,6 +152,7 @@ export class AuthController {
     @Body({ schema: changePasswordSchema })
     { currentPassword, newPassword }: ChangePassword,
     @CurrentUser() account: Account,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     const { id, email } = account;
     await this.countAttempt(`new-password:${id}`, NEW_PASSWORD_ATTEMPTS);
@@ -168,7 +174,7 @@ export class AuthController {
     }
     // Todas as sessões acabaram, até a de quem trocou: alguém pode ter copiado o
     // cookie dela.
-    await this.startSession({ id, email, passwordHash });
+    await this.startSession({ id, email, passwordHash }, response);
   }
 
   // POST, e não DELETE: a senha vai no corpo, que alguns servidores descartam.
@@ -208,16 +214,21 @@ export class AuthController {
    */
   private async startSession(
     { id, email, passwordHash }: VerifiedAccount,
+    response: Response,
     refused = signInRefused,
   ): Promise<Account> {
     const userId = String(id);
     const { session } = await this.signInService.signIn(userId, {
       method: 'password',
     });
-    if (!(await this.users.isCurrentHash(id, passwordHash))) {
-      // O cookie ainda vai na resposta, mas não vale nada.
+    try {
+      if (!(await this.users.isCurrentHash(id, passwordHash))) throw refused();
+    } catch (error) {
+      // Antes de apagar a sessão, o que também pode falhar: sem o cookie, ela não
+      // serve a ninguém.
+      response.removeHeader('Set-Cookie');
       await this.sessions.revoke(session.id, { userId });
-      throw refused();
+      throw error;
     }
     return { id, email };
   }
