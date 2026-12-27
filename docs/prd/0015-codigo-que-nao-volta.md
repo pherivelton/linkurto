@@ -1,6 +1,6 @@
 # 0015 - Código que não volta
 
-**Status:** Entregue
+**Status:** Entregue ([PR #40](https://github.com/pherivelton/linkurto/pull/40))
 
 ## Problema
 
