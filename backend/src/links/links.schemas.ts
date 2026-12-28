@@ -82,6 +82,13 @@ export const statsPeriodSchema = z
   .default('30')
   .transform(Number);
 
+// O nextCursor da página anterior: o último acesso, em microssegundos, e o id.
+// Com até 16 dígitos, a data sempre cabe no PostgreSQL.
+export const devicesCursorSchema = z
+  .string()
+  .regex(/^\d{1,16}_\d{1,10}$/, 'deve ser o nextCursor da página anterior')
+  .optional();
+
 // Só dígitos: Number() também aceitaria "1e1" e "0x10".
 // O limite é o maior valor que cabe na coluna integer do PostgreSQL.
 export const linkIdSchema = z

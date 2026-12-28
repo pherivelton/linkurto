@@ -26,6 +26,10 @@ const DETAILS = [
 ] as const satisfies (keyof LinkDevice)[];
 const COLUMNS = DETAILS.map((name) => `"${name}"`);
 
+const PAGE_SIZE = 100;
+// Uma data depois de qualquer acesso: começa do aparelho mais recente.
+const FIRST_PAGE = '9999999999999999_0';
+
 type Device = Pick<LinkDevice, 'deviceId' | (typeof DETAILS)[number]>;
 
 export type LinkDevices = {
@@ -34,8 +38,10 @@ export type LinkDevices = {
   /** Todos os cliques do link, mesmo os de aparelhos que já foram apagados. */
   total: number;
   deviceCount: number;
-  /** Os 100 vistos por último, do mais recente para o mais antigo. */
+  /** Uma página de 100, do visto por último para o mais antigo. */
   devices: Omit<LinkDevice, 'linkId' | 'link' | 'deviceId'>[];
+  /** O `after` da próxima página. null: esta é a última. */
+  nextCursor: string | null;
 };
 
 @Injectable()
@@ -75,8 +81,14 @@ export class DevicesService {
   }
 
   /** O link de outra pessoa dá o mesmo 404 de um que não existe. */
-  async list(id: number, userId: number): Promise<LinkDevices> {
-    const [link] = await this.links.query<Omit<LinkDevices, 'devices'>[]>(
+  async list(
+    id: number,
+    userId: number,
+    after = FIRST_PAGE,
+  ): Promise<LinkDevices> {
+    const [link] = await this.links.query<
+      Omit<LinkDevices, 'devices' | 'nextCursor'>[]
+    >(
       `SELECT code, url, clicks AS total,
          (SELECT count(*) FROM link_devices WHERE "linkId" = links.id)::int AS "deviceCount"
        FROM links WHERE id = $1 AND "userId" = $2`,
@@ -85,12 +97,25 @@ export class DevicesService {
     if (!link) throw linkNotFound();
 
     // Colunas escolhidas uma a uma: o código do cookie não pode sair daqui.
-    const devices = await this.links.query<LinkDevices['devices']>(
-      `SELECT id, ${COLUMNS.join()}, clicks, "firstSeenAt", "lastSeenAt"
-       FROM link_devices WHERE "linkId" = $1
-       ORDER BY "lastSeenAt" DESC, id DESC LIMIT 100`,
-      [id],
+    // O cursor leva o último acesso em microssegundos, como o banco guarda: a data
+    // da resposta só tem milissegundos e pularia ou repetiria aparelhos.
+    const rows = await this.links.query<
+      (LinkDevices['devices'][number] & { cursor: string })[]
+    >(
+      `SELECT id, ${COLUMNS.join()}, clicks, "firstSeenAt", "lastSeenAt",
+         (extract(epoch FROM "lastSeenAt") * 1000000)::bigint || '_' || id AS cursor
+       FROM link_devices
+       WHERE "linkId" = $1 AND ("lastSeenAt", id) <
+         (timestamptz 'epoch' + $2::bigint * interval '1 microsecond', $3::bigint)
+       ORDER BY "lastSeenAt" DESC, id DESC LIMIT ${PAGE_SIZE + 1}`,
+      [id, ...after.split('_')],
     );
-    return { ...link, devices };
+    // A linha a mais só diz se há outra página.
+    const page = rows.slice(0, PAGE_SIZE);
+    return {
+      ...link,
+      devices: page.map(({ cursor: _, ...device }) => device),
+      nextCursor: rows.length > PAGE_SIZE ? page[PAGE_SIZE - 1].cursor : null,
+    };
   }
 }

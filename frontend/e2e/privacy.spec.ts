@@ -26,6 +26,9 @@ test("abre sem login, a partir da página de entrar", async ({ page }) => {
   await expect(main).toContainText(
     "também continua por até 24 horas depois de excluir a conta",
   );
+  await expect(main).toContainText(
+    "o seu IP também fica em uma contagem por até 24 horas, mesmo que o link seja excluído antes",
+  );
   await expect(main.getByRole("link", { name: "Minha conta" })).toHaveAttribute(
     "href",
     "/conta",

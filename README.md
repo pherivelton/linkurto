@@ -119,7 +119,7 @@ A DB-IP publica um arquivo novo por mês; para atualizar, repita os passos. O gi
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409, 429 |
 | `GET /links` | lista os próprios links com o total de cliques, a validade, a data da última troca de URL e a de desativação, do mais novo para o mais antigo | 200, 401 |
 | `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7 ou 30 | 200, 400, 401, 404, 429 |
-| `GET /links/:id/devices` | quantos aparelhos abriram um dos próprios links e os dados dos 100 vistos por último | 200, 400, 401, 404, 429 |
+| `GET /links/:id/devices` | quantos aparelhos abriram um dos próprios links e os dados deles, 100 por página, do visto por último para o mais antigo. Para a próxima página, envie em `?after=` o `nextCursor` da resposta; na última, ele é `null` | 200, 400, 401, 404, 429 |
 | `PATCH /links/:id` | muda a URL, a validade ou as duas; corpo: `{ "url": "https://...", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que o campo ausente não muda e `"expiresAt": null` tira a validade. Um link desativado responde 409 | 200, 400, 401, 404, 409 |
 | `DELETE /links/:id` | exclui um dos próprios links, com os cliques e os aparelhos dele. Um link desativado responde 409 | 204, 400, 401, 404, 409 |
 | `GET /:code` | redireciona para a URL original e conta um clique; não exige login. Um link expirado ou desativado responde 410 | 302, 404, 410 |
@@ -131,7 +131,7 @@ Um `POST` ou `DELETE` que o navegador faz a partir de outro site responde 403.
 - **`code`:** o final do link. Tem de 3 a 30 letras minúsculas sem acento, números ou hífens, sem hífen no começo ou no fim. Sem ele, a API sorteia um. Um código em uso, ou que já foi de um link excluído, responde 409.
 - **`expiresAt`:** data, hora e fuso em que o link deixa de funcionar. Depois disso, ele responde 410 e não conta cliques, mas continua na lista até ser excluído. Sem ela, o link não expira.
 - **Cliques:** de cada um ficam só a data e o domínio do site anterior. Muitos sites não informam a origem, e ela aparece como "Direto ou desconhecido". Do mesmo endereço, contam até 60 acessos por minuto a cada link e 300 no total; os outros abrem o link sem contar. Depois de 30 dias, a data e a origem são apagadas, e só o total do link fica. Um link usado como imagem em outra página também abre sem contar.
-- **Aparelhos:** cada um tem uma linha por link, atualizada a cada clique, com IP, sistema, navegador e local aproximado do último acesso. Um cookie com um código aleatório o reconhece, então outro navegador ou uma aba anônima contam como outro aparelho. Depois de 30 dias sem acesso, a linha é apagada.
+- **Aparelhos:** cada um tem uma linha por link, atualizada a cada clique, com IP, sistema, navegador e local aproximado do último acesso. Um cookie com um código aleatório o reconhece, então outro navegador ou uma aba anônima contam como outro aparelho. Depois de 30 dias sem acesso, a linha é apagada. Do mesmo endereço, entram até 20 aparelhos novos em cada link em 24 horas. Os outros abrem o link e contam o clique, mas ficam fora da lista.
 
 No `GET /:code`, o 404 e o 410 são uma página simples para quem abre o link no navegador e JSON para os demais.
 

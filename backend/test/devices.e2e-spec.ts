@@ -1,4 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -237,6 +238,82 @@ describe('Aparelhos (e2e)', () => {
       ]);
     });
 
+    describe('limite de aparelhos novos', () => {
+      const totalClicks = async () => {
+        const [{ clicks }] = await query<Link>(
+          'SELECT clicks FROM links WHERE id = $1',
+          [link.id],
+        );
+        return clicks;
+      };
+
+      const openMany = (count: number, ip?: string) =>
+        Promise.all(
+          Array.from({ length: count }, () =>
+            open(link.code, `__Host-device=${randomUUID()}`, ip).expect(302),
+          ),
+        );
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('de 25 ao mesmo tempo, entram 20 na lista, e todos os cliques contam', async () => {
+        await openMany(25);
+
+        expect(await savedDevices()).toHaveLength(20);
+        expect(await totalClicks()).toBe(25);
+        expect(await query('SELECT id FROM clicks')).toHaveLength(25);
+        expect(await query('SELECT id FROM click_failures')).toEqual([]);
+      });
+
+      it('sem cookie também para nos 20, e o link abre', async () => {
+        await openMany(20);
+
+        await open().expect(302).expect('Location', 'https://nestjs.com');
+
+        expect(await savedDevices()).toHaveLength(20);
+        expect(await totalClicks()).toBe(21);
+      });
+
+      it('o que já está na lista continua sendo atualizado, sem gastar o limite', async () => {
+        await open(link.code, DEVICE).expect(302);
+        await open(link.code, DEVICE).expect(302);
+        await openMany(20);
+
+        await open(link.code, DEVICE).expect(302);
+
+        const [first, ...others] = await savedDevices();
+        expect(first.clicks).toBe(3);
+        expect(others).toHaveLength(19);
+      });
+
+      it('vale para cada endereço em cada link, e um bloco IPv6 é um só', async () => {
+        const other = await createLink('https://nextjs.org');
+        for (let i = 1; i <= 21; i++)
+          await open(link.code, '', `2001:db8::${i}`).expect(302);
+        expect(await savedDevices()).toHaveLength(20);
+
+        await open(link.code, '', '2001:db8:0:1::1').expect(302);
+        await open(other.code, '', '2001:db8::1').expect(302);
+
+        expect(await savedDevices()).toHaveLength(22);
+      });
+
+      it('24 horas depois, o endereço pode acrescentar de novo', async () => {
+        await openMany(20);
+
+        const now = Date.now();
+        vi.useFakeTimers({ toFake: ['Date'], now: now + 23 * 60 * 60_000 });
+        await open(link.code, DEVICE).expect(302);
+        expect(await savedDevices()).toHaveLength(20);
+        vi.setSystemTime(now + 24 * 60 * 60_000);
+        await open(link.code, DEVICE).expect(302);
+
+        expect(await savedDevices()).toHaveLength(21);
+      });
+    });
+
     it('se o aparelho não puder ser gravado, o clique também não conta', async () => {
       await query('ALTER TABLE link_devices RENAME TO fora');
       try {
@@ -292,6 +369,7 @@ describe('Aparelhos (e2e)', () => {
         total: 0,
         deviceCount: 0,
         devices: [],
+        nextCursor: null,
       });
     });
 
@@ -323,6 +401,7 @@ describe('Aparelhos (e2e)', () => {
             lastSeenAt: expect.any(String),
           },
         ],
+        nextCursor: null,
       });
     });
 
@@ -341,6 +420,104 @@ describe('Aparelhos (e2e)', () => {
       expect(devices.map(({ clicks }) => clicks)).toEqual(
         Array.from({ length: 100 }, (_, index) => index + 1),
       );
+    });
+
+    describe('páginas', () => {
+      const page = async (after?: string) => {
+        const { body } = await ana
+          .get(`/links/${link.id}/devices`)
+          .query({ after })
+          .expect(200);
+        return body as LinkDevices;
+      };
+
+      it('passa por todos, 100 por vez, sem repetir nem pular', async () => {
+        // Grupos de 3 no mesmo microssegundo, a 1 microssegundo do próximo: a data
+        // com milissegundos da resposta não bastaria para separá-los.
+        await query(
+          `INSERT INTO link_devices ("linkId", "deviceId", clicks, "lastSeenAt")
+           SELECT $1, gen_random_uuid(), n,
+             now() - (n / 3) * interval '1 microsecond'
+           FROM generate_series(1, 250) AS n ORDER BY random()`,
+          [link.id],
+        );
+
+        const first = await page();
+        const second = await page(first.nextCursor!);
+        const third = await page(second.nextCursor!);
+
+        const pages = [first, second, third];
+        expect(pages.map(({ devices }) => devices.length)).toEqual([
+          100, 100, 50,
+        ]);
+        expect(pages.map(({ deviceCount }) => deviceCount)).toEqual([
+          250, 250, 250,
+        ]);
+        expect(third.nextCursor).toBeNull();
+        const saved = await query<LinkDevice>(
+          'SELECT id FROM link_devices ORDER BY "lastSeenAt" DESC, id DESC',
+        );
+        expect(
+          pages.flatMap(({ devices }) => devices.map(({ id }) => id)),
+        ).toEqual(saved.map(({ id }) => id));
+      });
+
+      it('com 100 exatos, não há outra página', async () => {
+        await query(
+          `INSERT INTO link_devices ("linkId", "deviceId")
+           SELECT $1, gen_random_uuid() FROM generate_series(1, 100)`,
+          [link.id],
+        );
+
+        const { devices, nextCursor } = await page();
+
+        expect(devices).toHaveLength(100);
+        expect(nextCursor).toBeNull();
+      });
+
+      it('um aparelho visto de novo no meio do caminho não volta a aparecer', async () => {
+        await query(
+          `INSERT INTO link_devices ("linkId", "deviceId", clicks, "lastSeenAt")
+           SELECT $1, gen_random_uuid(), n, now() - n * interval '1 minute'
+           FROM generate_series(1, 102) AS n`,
+          [link.id],
+        );
+        const { nextCursor } = await page();
+        await query(
+          'UPDATE link_devices SET "lastSeenAt" = now() WHERE clicks = 100',
+        );
+
+        const { devices } = await page(nextCursor!);
+
+        expect(devices.map(({ clicks }) => clicks)).toEqual([101, 102]);
+      });
+
+      it.each([
+        '',
+        'abc',
+        '1',
+        '1_',
+        '1_1_1',
+        '-1_1',
+        '1_1;--',
+        '1.5_1',
+        '99999999999999999_1',
+        '1_99999999999',
+      ])('recusa com 400 a página "%s"', async (after) => {
+        await ana.get(`/links/${link.id}/devices`).query({ after }).expect(400);
+      });
+
+      it('o maior valor aceito não falha no banco', async () => {
+        const { devices } = await page('9999999999999999_9999999999');
+
+        expect(devices).toEqual([]);
+      });
+
+      it('a página do link de outra pessoa dá 404', async () => {
+        const ze = await signIn('ze@exemplo.com');
+
+        await ze.get(`/links/${link.id}/devices?after=1_1`).expect(404);
+      });
     });
 
     it('não mistura os aparelhos de outro link', async () => {

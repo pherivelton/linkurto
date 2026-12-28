@@ -18,6 +18,7 @@ import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
 import { DevicesService, type Visitor } from './devices.service.js';
 import { CODE_PATTERN, generateCode } from './generate-code.js';
+import { LinkDevice } from './link-device.entity.js';
 import { LinkDisabledException } from './link-disabled.exception.js';
 import { Link } from './link.entity.js';
 import { linkNotFound } from './link-not-found.js';
@@ -146,16 +147,18 @@ export class LinksService {
 
   /**
    * Uma falha ao gravar não impede o link de abrir: ela fica registrada, e só o
-   * clique se perde.
+   * clique se perde. `countNewDevice` conta um aparelho que o link ainda não tem e
+   * diz se ele pode entrar na lista.
    */
   async registerClick(
     code: string,
     referrer: string | null,
     visitor: Visitor,
+    countNewDevice: () => Promise<boolean>,
   ): Promise<void> {
     let isActive: boolean;
     try {
-      isActive = await this.saveClick(code, referrer, visitor);
+      isActive = await this.saveClick(code, referrer, visitor, countNewDevice);
     } catch (error) {
       await this.saveFailure(code, error as Error & { code?: string });
       return;
@@ -172,6 +175,7 @@ export class LinksService {
     code: string,
     referrer: string | null,
     visitor: Visitor,
+    countNewDevice: () => Promise<boolean>,
   ): Promise<boolean> {
     const device = this.devices.describe(visitor);
     return this.links.manager.transaction(async (manager) => {
@@ -187,7 +191,14 @@ export class LinksService {
       const [link] = raw as Pick<Link, 'id'>[];
       if (!link) return false;
       await manager.insert(Click, { linkId: link.id, referrer });
-      await this.devices.save(manager, link.id, device);
+      // O UPDATE acima prende o link, então dois cliques do mesmo aparelho novo não
+      // chegam juntos aqui.
+      const { deviceId } = device;
+      if (
+        (await manager.existsBy(LinkDevice, { linkId: link.id, deviceId })) ||
+        (await countNewDevice())
+      )
+        await this.devices.save(manager, link.id, device);
       return true;
     });
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 type LoadErrorProps = {
@@ -11,6 +12,17 @@ type LoadErrorProps = {
 
 export function LoadError({ title, retry, focusSelector }: LoadErrorProps) {
   const retried = useRef(false);
+  const query = useSearchParams().toString();
+  const failedQuery = useRef(query);
+
+  // O Next.js só tira o erro da tela quando o caminho muda. Sem isto, voltar para
+  // outra página da mesma lista mudaria o endereço e deixaria o erro.
+  useEffect(() => {
+    if (failedQuery.current === query) return;
+    failedQuery.current = query;
+    retried.current = true;
+    retry();
+  }, [query, retry]);
 
   useEffect(
     () => () => {

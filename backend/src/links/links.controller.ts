@@ -24,6 +24,7 @@ import { DevicesService, type LinkDevices } from './devices.service.js';
 import type { Link } from './link.entity.js';
 import {
   createLinkSchema,
+  devicesCursorSchema,
   linkIdSchema,
   statsPeriodSchema,
   updateLinkSchema,
@@ -94,10 +95,11 @@ export class LinksController {
   @Get(':id/devices')
   async getDevices(
     @Param('id', { schema: linkIdSchema }) id: number,
+    @Query('after', { schema: devicesCursorSchema }) after: string | undefined,
     @CurrentUser('id') userId: number,
   ): Promise<LinkDevices> {
     await this.countQuery('query-link', userId);
-    return this.devices.list(id, userId);
+    return this.devices.list(id, userId, after);
   }
 
   @Patch(':id')
