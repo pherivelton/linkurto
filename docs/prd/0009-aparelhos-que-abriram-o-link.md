@@ -42,7 +42,7 @@ Registro:
 
 Consulta:
 
-- [x] `GET /links/:id/devices` devolve quantos aparelhos o link tem e os 100 vistos por último, do mais recente para o mais antigo.
+- [x] `GET /links/:id/devices` devolve quantos aparelhos o link tem e os 100 vistos por último, do mais recente para o mais antigo. Com `after`, devolve os 100 seguintes ([mudança depois da entrega](#mudanças-depois-da-entrega)).
 - [x] O código do cookie nunca aparece na resposta.
 - [x] Sem login responde 401, `id` inválido responde 400, e o link de outra pessoa responde 404.
 
@@ -60,6 +60,18 @@ Preparo para a internet:
 - [x] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
 - [x] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
 - [x] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
+
+## Mudanças depois da entrega
+
+Um só endereço conseguia encher a lista com aparelhos falsos em minutos, e os de verdade saíam dos 100 mostrados. Em 27/12/2026, a pessoa responsável aprovou duas mudanças:
+
+- [x] Um endereço acrescenta até 20 aparelhos novos por link em 24 horas. Do 21º em diante, o link abre e o clique conta, mas a lista não muda. Um aparelho que já está nela continua sendo atualizado.
+- [x] "Novo" é o aparelho que não está na tabela, com ou sem cookie, porque o cookie pode ser inventado.
+- [x] A lista passa a ter páginas de 100. A resposta traz `nextCursor`, que vai no parâmetro `after` da próxima consulta e é `null` na última página. Um `after` inválido responde 400.
+- [x] Nenhum aparelho se repete nem é pulado se nada mudar entre uma página e outra. O que for visto de novo nesse meio-tempo vai para o começo da lista.
+- [x] A tela tem "Próximos aparelhos" e "Ver os mais recentes", que funcionam com teclado. Ao trocar de página, o foco vai para o título.
+
+O cursor é a data do último acesso mais o `id`, e não um número de linhas a pular, porque a ordem muda a cada clique.
 
 ## Fora do escopo
 
@@ -139,6 +151,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | Ver os aparelhos do link de outra pessoa | a consulta filtra pela pessoa dona, e o 404 é igual ao de um link que não existe |
 | Falsificar o IP com um `X-Forwarded-For` inventado | a API só lê esse cabeçalho dos servidores em `TRUST_PROXY` |
 | Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP, em cada link e no total, e limpeza de 30 dias |
+| Esconder os aparelhos de verdade atrás de aparelhos falsos | até 20 aparelhos novos por IP em cada link em 24 horas, e páginas que chegam a todos |
 | Descobrir o código de outro aparelho e somar cliques nele | o código é aleatório, não aparece em nenhuma resposta e só serve para contar |
 | Texto malicioso no nome do navegador | é cortado antes da leitura, vai separado do comando SQL, e a tela o mostra só como texto |
 | Texto gigante feito para travar a leitura do navegador | só os primeiros 500 caracteres são lidos |
@@ -162,6 +175,9 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias.
 - O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só. Quem tem um bloco maior passa do limite.
 - Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.
+- O limite de 20 aparelhos novos atrasa quem quer encher a lista, mas não impede: um endereço ainda junta uns 100 em 5 dias e até uns 600 em 30, e muitos endereços fazem isso mais rápido. Por isso a lista tem páginas.
+- Em uma empresa ou rede de celular com um IP só, do 21º aparelho novo em 24 horas em diante ninguém entra na lista daquele link. O número de aparelhos da tela não conta esses.
+- O limite de aparelhos novos também fica na memória e zera ao reiniciar.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
 
 ## Testes
