@@ -97,6 +97,10 @@ export default function PrivacyPage() {
           para quem criar outra com o mesmo e-mail.
         </p>
         <p>
+          Para impedir abusos, quando você abre um link, o seu IP também fica em
+          uma contagem por até 24 horas, mesmo que o link seja excluído antes.
+        </p>
+        <p>
           Se você abriu um link de outra pessoa, ou não consegue entrar na sua
           conta, escreva para <ContactLink />. Diga qual foi o link curto e
           quando você o abriu, para ser possível achar os seus dados. Se for

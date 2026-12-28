@@ -50,9 +50,21 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
   if (!result) notFound();
   if ("error" in result) {
     return (
-      <p role="alert" className="text-red-700 dark:text-red-400">
-        {result.error}
-      </p>
+      <>
+        <div key="summary">
+          {/* Já na página, para a próxima página da lista ser anunciada. */}
+          <p key="page" role="status" className="sr-only" />
+          {/* Com o after na key, um aviso igual volta a ser anunciado. */}
+          <p
+            key={`error-${after}`}
+            role="alert"
+            className="text-red-700 dark:text-red-400"
+          >
+            {result.error}
+          </p>
+        </div>
+        <DevicePages id={id} isFirst={!after} nextCursor={null} />
+      </>
     );
   }
   const link = result.data;
@@ -69,50 +81,59 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
           {clicksLabel(link.total)} no total
         </p>
       </div>
-      {devices.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-          {emptyMessage(link)}
+      <div key="summary" className="flex flex-col gap-1">
+        {deviceCount > 0 && (
+          <p className="text-lg font-semibold">
+            {deviceCount.toLocaleString("pt-BR")}{" "}
+            {deviceCount === 1 ? "aparelho" : "aparelhos"} nos últimos 30 dias
+          </p>
+        )}
+        {/* Anuncia a troca de página: o título, que recebe o foco, não muda. */}
+        <p
+          key="page"
+          role="status"
+          className="text-sm text-zinc-600 empty:sr-only dark:text-zinc-400"
+        >
+          {pageMessage(link, after)}
         </p>
-      ) : (
-        <>
-          <div className="flex flex-col gap-1">
-            <p className="text-lg font-semibold">
-              {deviceCount.toLocaleString("pt-BR")}{" "}
-              {deviceCount === 1 ? "aparelho" : "aparelhos"} nos últimos 30 dias
-            </p>
-            {(after || nextCursor) && (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                {after
-                  ? "Continuação da lista, com os vistos há mais tempo."
-                  : `Aqui estão os ${devices.length} vistos por último.`}
-              </p>
-            )}
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              A cidade, o estado e a localização são estimados pelo IP e podem
-              estar errados, principalmente no celular ou com VPN. Fonte:{" "}
-              <a
-                href="https://db-ip.com"
-                lang="en"
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"
-              >
-                IP Geolocation by DB-IP
-              </a>
-              .
-            </p>
-          </div>
-          <DeviceList devices={devices} />
-        </>
-      )}
+        {deviceCount === 0 ? (
+          <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+            {link.total === 0
+              ? "Nenhum aparelho abriu este link ainda."
+              : "Nenhum aparelho para mostrar. Os cliques deste link são de antes deste registro ou de mais de 30 dias atrás."}
+          </p>
+        ) : (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A cidade, o estado e a localização são estimados pelo IP e podem
+            estar errados, principalmente no celular ou com VPN. Fonte:{" "}
+            <a
+              href="https://db-ip.com"
+              lang="en"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"
+            >
+              IP Geolocation by DB-IP
+            </a>
+            .
+          </p>
+        )}
+      </div>
+      {devices.length > 0 && <DeviceList devices={devices} />}
       <DevicePages id={id} isFirst={!after} nextCursor={nextCursor} />
     </>
   );
 }
 
-function emptyMessage({ total, deviceCount }: LinkDevices): string {
-  if (total === 0) return "Nenhum aparelho abriu este link ainda.";
+/** Vazio quando todos os aparelhos cabem em uma página. */
+function pageMessage(
+  { deviceCount, devices, nextCursor }: LinkDevices,
+  after?: string,
+): string {
+  if (deviceCount === 0) return "";
+  if (!after)
+    return nextCursor ? `Aqui estão os ${devices.length} vistos por último.` : "";
   // Os que faltavam foram vistos de novo ou apagados depois da página anterior.
-  if (deviceCount > 0) return "Não há mais aparelhos nesta página.";
-  return "Nenhum aparelho para mostrar. Os cliques deste link são de antes deste registro ou de mais de 30 dias atrás.";
+  if (devices.length === 0) return "Não há mais aparelhos nesta página.";
+  return "Continuação da lista, com os vistos há mais tempo.";
 }

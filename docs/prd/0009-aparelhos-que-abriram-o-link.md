@@ -63,13 +63,14 @@ Preparo para a internet:
 
 ## Mudanças depois da entrega
 
-Um só endereço conseguia encher a lista com aparelhos falsos em minutos, e os de verdade saíam dos 100 mostrados. Em 27/12/2026, a pessoa responsável aprovou duas mudanças:
+Um só endereço conseguia encher a lista com aparelhos falsos em minutos, e os de verdade saíam dos 100 mostrados. Em 27/12/2026, a pessoa responsável aprovou duas mudanças, entregues no [PR #41](https://github.com/pherivelton/linkurto/pull/41):
 
 - [x] Um endereço acrescenta até 20 aparelhos novos por link em 24 horas. Do 21º em diante, o link abre e o clique conta, mas a lista não muda. Um aparelho que já está nela continua sendo atualizado.
 - [x] "Novo" é o aparelho que não está na tabela, com ou sem cookie, porque o cookie pode ser inventado.
 - [x] A lista passa a ter páginas de 100. A resposta traz `nextCursor`, que vai no parâmetro `after` da próxima consulta e é `null` na última página. Um `after` inválido responde 400.
 - [x] Nenhum aparelho se repete nem é pulado se nada mudar entre uma página e outra. O que for visto de novo nesse meio-tempo vai para o começo da lista.
-- [x] A tela tem "Próximos aparelhos" e "Ver os mais recentes", que funcionam com teclado. Ao trocar de página, o foco vai para o título.
+- [x] A tela tem "Próximos aparelhos" e "Ver os mais recentes", que funcionam com teclado. Ao trocar de página, o foco vai para o título, e o leitor de tela anuncia a mudança.
+- [x] A página `/privacidade` diz que o IP fica em uma contagem por até 24 horas, mesmo que o link seja excluído antes.
 
 O cursor é a data do último acesso mais o `id`, e não um número de linhas a pular, porque a ordem muda a cada clique.
 

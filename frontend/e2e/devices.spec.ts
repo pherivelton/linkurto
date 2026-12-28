@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { createLink, fakeApi, openFromDevices, signIn } from "./api";
+import { api, createLink, fakeApi, openFromDevices, signIn } from "./api";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -98,13 +98,19 @@ test("com mais de 100 aparelhos, o teclado chega a todos", async ({ page }) => {
   await expect(main).toContainText("Aqui estão os 100 vistos por último.");
   await expect(latest).toHaveCount(0);
 
+  // O leitor de tela só anuncia a troca se o elemento continuar o mesmo.
+  const status = await main.getByRole("status").elementHandle();
+
   await next.press("Enter");
 
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(title).toBeFocused();
   await expect(title).toBeInViewport();
   await expect(main).toContainText("101 aparelhos nos últimos 30 dias");
-  await expect(main).toContainText("Continuação da lista");
+  await expect(main.getByRole("status")).toHaveText(
+    "Continuação da lista, com os vistos há mais tempo.",
+  );
+  expect(await status?.evaluate((element) => element.isConnected)).toBe(true);
   await expect(next).toHaveCount(0);
 
   await page.goBack();
@@ -127,9 +133,29 @@ test("uma página que ficou vazia leva de volta aos mais recentes", async ({
 
   await page.goto(`/links/${id}/aparelhos?after=1_1`);
 
-  await expect(page.getByText("Não há mais aparelhos nesta página.")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+    "Não há mais aparelhos nesta página.",
+  );
   await page.getByRole("link", { name: "Ver os mais recentes" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
+});
+
+test("acima do limite de consultas, avisa e mantém a volta aos mais recentes", async ({
+  page,
+}) => {
+  const { id } = await createLink(page, "https://nestjs.com/");
+  await Promise.all(
+    Array.from({ length: 60 }, () => api(page, `/links/${id}/devices`)),
+  );
+
+  await page.goto(`/links/${id}/aparelhos?after=1_1`);
+
+  await expect(
+    page.getByRole("main").getByRole("alert"),
+  ).toContainText("Muitas consultas em pouco tempo");
+  await expect(
+    page.getByRole("link", { name: "Ver os mais recentes" }),
+  ).toBeVisible();
 });
 
 test("uma página que não existe não quebra a tela", async ({ page }) => {
@@ -266,6 +292,32 @@ test("com a API fora do ar, avisa e permite tentar de novo", { tag: "@sem-api" }
   const fake = await fakeApi(reply({}));
   try {
     await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Aparelhos" }),
+    ).toBeFocused();
+  } finally {
+    fake.close();
+  }
+});
+
+test("se a próxima página falhar, voltar mostra a lista de novo", { tag: "@sem-api" }, async ({
+  page,
+}) => {
+  const fake = await fakeApi(({ url }) =>
+    url?.includes("after")
+      ? { status: 500, body: {} }
+      : reply({ total: 2, deviceCount: 2, devices: [DEVICE], nextCursor: "1_1" })(),
+  );
+  try {
+    await page.goto(`${WEB_SEM_API}/links/5/aparelhos`);
+    await page.getByRole("link", { name: "Próximos aparelhos" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar os aparelhos" }),
+    ).toBeVisible();
+
+    await page.goBack();
+
+    await expect(page.getByRole("listitem")).toHaveCount(1);
     await expect(
       page.getByRole("heading", { level: 1, name: "Aparelhos" }),
     ).toBeFocused();
