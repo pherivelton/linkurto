@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { createLink, fakeApi, signIn } from "./api";
+import { createLink, fakeApi, openFromDevices, signIn } from "./api";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -37,6 +37,7 @@ const reply = (overrides: object) => () => ({
     total: 0,
     deviceCount: 0,
     devices: [],
+    nextCursor: null,
     ...overrides,
   },
 });
@@ -84,6 +85,64 @@ test("sem cliques, mostra uma mensagem", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("com mais de 100 aparelhos, o teclado chega a todos", async ({ page }) => {
+  const { id, code } = await createLink(page, "https://nestjs.com/");
+  await openFromDevices(code, 101);
+  await page.goto(`/links/${id}/aparelhos`);
+  const main = page.getByRole("main");
+  const title = page.getByRole("heading", { level: 1, name: "Aparelhos" });
+  const pages = page.getByRole("navigation", { name: "Páginas" });
+  const next = pages.getByRole("link", { name: "Próximos aparelhos" });
+  const latest = pages.getByRole("link", { name: "Ver os mais recentes" });
+  await expect(page.getByRole("listitem")).toHaveCount(100);
+  await expect(main).toContainText("Aqui estão os 100 vistos por último.");
+  await expect(latest).toHaveCount(0);
+
+  await next.press("Enter");
+
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await expect(main).toContainText("101 aparelhos nos últimos 30 dias");
+  await expect(main).toContainText("Continuação da lista");
+  await expect(next).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page.getByRole("listitem")).toHaveCount(100);
+  await expect(title).toBeFocused();
+  await page.goForward();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+
+  await latest.press("Enter");
+  await expect(page.getByRole("listitem")).toHaveCount(100);
+  await expect(page).toHaveURL(`/links/${id}/aparelhos`);
+  await expect(title).toBeFocused();
+});
+
+test("uma página que ficou vazia leva de volta aos mais recentes", async ({
+  page,
+}) => {
+  const { id, code } = await createLink(page, "https://nestjs.com/");
+  await openFromDevices(code, 1);
+
+  await page.goto(`/links/${id}/aparelhos?after=1_1`);
+
+  await expect(page.getByText("Não há mais aparelhos nesta página.")).toBeVisible();
+  await page.getByRole("link", { name: "Ver os mais recentes" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+});
+
+test("uma página que não existe não quebra a tela", async ({ page }) => {
+  const { id } = await createLink(page, "https://nestjs.com/");
+
+  for (const after of ["after=abc", "after=1_1&after=2_2", "after=1_1%26x=1"]) {
+    await page.goto(`/links/${id}/aparelhos?${after}`);
+    await expect(
+      page.getByRole("heading", { name: "Link não encontrado" }),
+    ).toBeVisible();
+  }
+});
+
 test("o link de outra pessoa não mostra nada", async ({ page }) => {
   const { id, code } = await createLink(page, "https://segredo.exemplo.com/");
   await page.request.get(`${API}/${code}`, { maxRedirects: 0 });
@@ -117,6 +176,7 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
     return reply({
       total: 1300,
       deviceCount: 1234,
+      nextCursor: "1798126200000000_3",
       devices: [
         DEVICE,
         {

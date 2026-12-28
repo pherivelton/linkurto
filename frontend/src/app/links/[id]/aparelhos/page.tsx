@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getLinkDevices, shortUrl } from "@/lib/api";
+import { getLinkDevices, shortUrl, type LinkDevices } from "@/lib/api";
 import { clicksLabel } from "@/lib/clicks-label";
 import { BackLink } from "../../../back-link";
 import { DeviceList } from "./device-list";
+import { DevicePages } from "./device-pages";
 
 export const metadata: Metadata = { title: "Aparelhos" };
 
 type DevicesPageProps = PageProps<"/links/[id]/aparelhos">;
 
-export default function DevicesPage({ params }: DevicesPageProps) {
+export default function DevicesPage({
+  params,
+  searchParams,
+}: DevicesPageProps) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:py-16">
       {/* O endereço só é conhecido na visita; o espaço evita que a página pule. */}
@@ -27,7 +31,7 @@ export default function DevicesPage({ params }: DevicesPageProps) {
           </p>
         }
       >
-        <Devices params={params} />
+        <Devices params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
@@ -38,9 +42,11 @@ async function BackToStats({ params }: Pick<DevicesPageProps, "params">) {
   return <BackLink href={`/links/${id}`}>Voltar para as estatísticas</BackLink>;
 }
 
-async function Devices({ params }: Pick<DevicesPageProps, "params">) {
+async function Devices({ params, searchParams }: DevicesPageProps) {
   const { id } = await params;
-  const result = await getLinkDevices(id);
+  // Repetido no endereço, vira uma lista, que a API recusa como texto.
+  const after = (await searchParams).after?.toString();
+  const result = await getLinkDevices(id, after);
   if (!result) notFound();
   if ("error" in result) {
     return (
@@ -50,7 +56,7 @@ async function Devices({ params }: Pick<DevicesPageProps, "params">) {
     );
   }
   const link = result.data;
-  const { deviceCount, devices } = link;
+  const { deviceCount, devices, nextCursor } = link;
 
   return (
     <>
@@ -65,9 +71,7 @@ async function Devices({ params }: Pick<DevicesPageProps, "params">) {
       </div>
       {devices.length === 0 ? (
         <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-          {link.total === 0
-            ? "Nenhum aparelho abriu este link ainda."
-            : "Nenhum aparelho para mostrar. Os cliques deste link são de antes deste registro ou de mais de 30 dias atrás."}
+          {emptyMessage(link)}
         </p>
       ) : (
         <>
@@ -76,9 +80,11 @@ async function Devices({ params }: Pick<DevicesPageProps, "params">) {
               {deviceCount.toLocaleString("pt-BR")}{" "}
               {deviceCount === 1 ? "aparelho" : "aparelhos"} nos últimos 30 dias
             </p>
-            {deviceCount > devices.length && (
+            {(after || nextCursor) && (
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Aqui estão os {devices.length} vistos por último.
+                {after
+                  ? "Continuação da lista, com os vistos há mais tempo."
+                  : `Aqui estão os ${devices.length} vistos por último.`}
               </p>
             )}
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -99,6 +105,14 @@ async function Devices({ params }: Pick<DevicesPageProps, "params">) {
           <DeviceList devices={devices} />
         </>
       )}
+      <DevicePages id={id} isFirst={!after} nextCursor={nextCursor} />
     </>
   );
+}
+
+function emptyMessage({ total, deviceCount }: LinkDevices): string {
+  if (total === 0) return "Nenhum aparelho abriu este link ainda.";
+  // Os que faltavam foram vistos de novo ou apagados depois da página anterior.
+  if (deviceCount > 0) return "Não há mais aparelhos nesta página.";
+  return "Nenhum aparelho para mostrar. Os cliques deste link são de antes deste registro ou de mais de 30 dias atrás.";
 }

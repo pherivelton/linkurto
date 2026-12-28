@@ -12,6 +12,7 @@ import {
   moderate,
   newAddress,
   newEmail,
+  openFromDevices,
   PASSWORD,
   register,
   signIn,
@@ -336,6 +337,23 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.request.get(`${API}/${code}`, { maxRedirects: 0 });
       await page.reload();
       await expect(page.getByRole("listitem")).toHaveCount(1);
+      await expectAccessible(page);
+    });
+
+    test("aparelhos em páginas", async ({ page }) => {
+      const { id, code } = await createLink(page, "https://nestjs.com/");
+      await openFromDevices(code, 101);
+      await page.goto(`/links/${id}/aparelhos`);
+      const next = page.getByRole("link", { name: "Próximos aparelhos" });
+      await expect(next).toBeVisible();
+      await expectAccessible(page);
+
+      await next.click();
+      await expect(page.getByRole("listitem")).toHaveCount(1);
+      await expectAccessible(page);
+
+      await page.goto(`/links/${id}/aparelhos?after=1_1`);
+      await expect(page.getByText("Não há mais aparelhos")).toBeVisible();
       await expectAccessible(page);
     });
 

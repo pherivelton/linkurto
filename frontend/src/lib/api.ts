@@ -56,8 +56,10 @@ export type LinkDevices = {
   /** Todos os cliques do link, mesmo os de aparelhos que já foram apagados. */
   total: number;
   deviceCount: number;
-  /** Os 100 vistos por último, do mais recente para o mais antigo. */
+  /** Uma página de 100, do visto por último para o mais antigo. */
   devices: Device[];
+  /** O `after` da próxima página. null: esta é a última. */
+  nextCursor: string | null;
 };
 
 export type NewLink = { url: string; code?: string; expiresAt?: string };
@@ -185,10 +187,14 @@ export function getLinkStats(
   return getFromLink(id, "stats", `?days=${days}`);
 }
 
+/** Sem `after`, a primeira página. Uma página que não existe também devolve null. */
 export function getLinkDevices(
   id: string,
+  after?: string,
 ): Promise<Result<LinkDevices> | null> {
-  return getFromLink(id, "devices");
+  // O after vem do endereço da página e não pode criar outros parâmetros.
+  const query = after ? `?after=${encodeURIComponent(after)}` : "";
+  return getFromLink(id, "devices", query);
 }
 
 /**
@@ -205,7 +211,7 @@ async function getFromLink<T>(
   const path = `/links/${id}/${resource}`;
   const response = await request(`${path}${query}`);
   redirectIfSignedOut(response);
-  // 400: o número é maior do que um id pode ser.
+  // 400: o número é maior do que um id pode ser, ou a página não existe.
   if (response.status === 404 || response.status === 400) return null;
   if (!response.ok && response.status !== 429) {
     throw new Error(`GET ${path} respondeu ${response.status}`);

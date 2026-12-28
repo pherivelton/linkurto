@@ -369,6 +369,7 @@ describe('Aparelhos (e2e)', () => {
         total: 0,
         deviceCount: 0,
         devices: [],
+        nextCursor: null,
       });
     });
 
@@ -400,6 +401,7 @@ describe('Aparelhos (e2e)', () => {
             lastSeenAt: expect.any(String),
           },
         ],
+        nextCursor: null,
       });
     });
 
@@ -418,6 +420,104 @@ describe('Aparelhos (e2e)', () => {
       expect(devices.map(({ clicks }) => clicks)).toEqual(
         Array.from({ length: 100 }, (_, index) => index + 1),
       );
+    });
+
+    describe('páginas', () => {
+      const page = async (after?: string) => {
+        const { body } = await ana
+          .get(`/links/${link.id}/devices`)
+          .query({ after })
+          .expect(200);
+        return body as LinkDevices;
+      };
+
+      it('passa por todos, 100 por vez, sem repetir nem pular', async () => {
+        // Grupos de 3 no mesmo microssegundo, a 1 microssegundo do próximo: a data
+        // com milissegundos da resposta não bastaria para separá-los.
+        await query(
+          `INSERT INTO link_devices ("linkId", "deviceId", clicks, "lastSeenAt")
+           SELECT $1, gen_random_uuid(), n,
+             now() - (n / 3) * interval '1 microsecond'
+           FROM generate_series(1, 250) AS n ORDER BY random()`,
+          [link.id],
+        );
+
+        const first = await page();
+        const second = await page(first.nextCursor!);
+        const third = await page(second.nextCursor!);
+
+        const pages = [first, second, third];
+        expect(pages.map(({ devices }) => devices.length)).toEqual([
+          100, 100, 50,
+        ]);
+        expect(pages.map(({ deviceCount }) => deviceCount)).toEqual([
+          250, 250, 250,
+        ]);
+        expect(third.nextCursor).toBeNull();
+        const saved = await query<LinkDevice>(
+          'SELECT id FROM link_devices ORDER BY "lastSeenAt" DESC, id DESC',
+        );
+        expect(
+          pages.flatMap(({ devices }) => devices.map(({ id }) => id)),
+        ).toEqual(saved.map(({ id }) => id));
+      });
+
+      it('com 100 exatos, não há outra página', async () => {
+        await query(
+          `INSERT INTO link_devices ("linkId", "deviceId")
+           SELECT $1, gen_random_uuid() FROM generate_series(1, 100)`,
+          [link.id],
+        );
+
+        const { devices, nextCursor } = await page();
+
+        expect(devices).toHaveLength(100);
+        expect(nextCursor).toBeNull();
+      });
+
+      it('um aparelho visto de novo no meio do caminho não volta a aparecer', async () => {
+        await query(
+          `INSERT INTO link_devices ("linkId", "deviceId", clicks, "lastSeenAt")
+           SELECT $1, gen_random_uuid(), n, now() - n * interval '1 minute'
+           FROM generate_series(1, 102) AS n`,
+          [link.id],
+        );
+        const { nextCursor } = await page();
+        await query(
+          'UPDATE link_devices SET "lastSeenAt" = now() WHERE clicks = 100',
+        );
+
+        const { devices } = await page(nextCursor!);
+
+        expect(devices.map(({ clicks }) => clicks)).toEqual([101, 102]);
+      });
+
+      it.each([
+        '',
+        'abc',
+        '1',
+        '1_',
+        '1_1_1',
+        '-1_1',
+        '1_1;--',
+        '1.5_1',
+        '99999999999999999_1',
+        '1_99999999999',
+      ])('recusa com 400 a página "%s"', async (after) => {
+        await ana.get(`/links/${link.id}/devices`).query({ after }).expect(400);
+      });
+
+      it('o maior valor aceito não falha no banco', async () => {
+        const { devices } = await page('9999999999999999_9999999999');
+
+        expect(devices).toEqual([]);
+      });
+
+      it('a página do link de outra pessoa dá 404', async () => {
+        const ze = await signIn('ze@exemplo.com');
+
+        await ze.get(`/links/${link.id}/devices?after=1_1`).expect(404);
+      });
     });
 
     it('não mistura os aparelhos de outro link', async () => {
