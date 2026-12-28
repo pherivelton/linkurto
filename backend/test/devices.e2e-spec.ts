@@ -1,4 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -235,6 +236,82 @@ describe('Aparelhos (e2e)', () => {
       expect(await savedDevices()).toEqual([
         expect.objectContaining({ clicks: 60 }),
       ]);
+    });
+
+    describe('limite de aparelhos novos', () => {
+      const totalClicks = async () => {
+        const [{ clicks }] = await query<Link>(
+          'SELECT clicks FROM links WHERE id = $1',
+          [link.id],
+        );
+        return clicks;
+      };
+
+      const openMany = (count: number, ip?: string) =>
+        Promise.all(
+          Array.from({ length: count }, () =>
+            open(link.code, `__Host-device=${randomUUID()}`, ip).expect(302),
+          ),
+        );
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('de 25 ao mesmo tempo, entram 20 na lista, e todos os cliques contam', async () => {
+        await openMany(25);
+
+        expect(await savedDevices()).toHaveLength(20);
+        expect(await totalClicks()).toBe(25);
+        expect(await query('SELECT id FROM clicks')).toHaveLength(25);
+        expect(await query('SELECT id FROM click_failures')).toEqual([]);
+      });
+
+      it('sem cookie também para nos 20, e o link abre', async () => {
+        await openMany(20);
+
+        await open().expect(302).expect('Location', 'https://nestjs.com');
+
+        expect(await savedDevices()).toHaveLength(20);
+        expect(await totalClicks()).toBe(21);
+      });
+
+      it('o que já está na lista continua sendo atualizado, sem gastar o limite', async () => {
+        await open(link.code, DEVICE).expect(302);
+        await open(link.code, DEVICE).expect(302);
+        await openMany(20);
+
+        await open(link.code, DEVICE).expect(302);
+
+        const [first, ...others] = await savedDevices();
+        expect(first.clicks).toBe(3);
+        expect(others).toHaveLength(19);
+      });
+
+      it('vale para cada endereço em cada link, e um bloco IPv6 é um só', async () => {
+        const other = await createLink('https://nextjs.org');
+        for (let i = 1; i <= 21; i++)
+          await open(link.code, '', `2001:db8::${i}`).expect(302);
+        expect(await savedDevices()).toHaveLength(20);
+
+        await open(link.code, '', '2001:db8:0:1::1').expect(302);
+        await open(other.code, '', '2001:db8::1').expect(302);
+
+        expect(await savedDevices()).toHaveLength(22);
+      });
+
+      it('24 horas depois, o endereço pode acrescentar de novo', async () => {
+        await openMany(20);
+
+        const now = Date.now();
+        vi.useFakeTimers({ toFake: ['Date'], now: now + 23 * 60 * 60_000 });
+        await open(link.code, DEVICE).expect(302);
+        expect(await savedDevices()).toHaveLength(20);
+        vi.setSystemTime(now + 24 * 60 * 60_000);
+        await open(link.code, DEVICE).expect(302);
+
+        expect(await savedDevices()).toHaveLength(21);
+      });
     });
 
     it('se o aparelho não puder ser gravado, o clique também não conta', async () => {

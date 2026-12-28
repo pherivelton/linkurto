@@ -13,7 +13,12 @@ import {
   UseFilters,
   type HttpRedirectResponse,
 } from '@nestjs/common';
-import { minutes, normalizeIp, ThrottlerStorage } from '@nestjs/throttler';
+import {
+  days,
+  minutes,
+  normalizeIp,
+  ThrottlerStorage,
+} from '@nestjs/throttler';
 import type { Response } from 'express';
 import { clientAddress } from '../common/client-address.js';
 import {
@@ -29,6 +34,9 @@ import { referrerHost } from './referrer-host.js';
 // parar encheria o banco, porque o clique não exige login.
 const CLICKS_PER_LINK = 60;
 const CLICKS_PER_ADDRESS = 300;
+// Aparelhos que um endereço pode acrescentar a cada link por dia. O cookie é
+// fácil de inventar, e sem isto aparelhos falsos encheriam a lista em minutos.
+const NEW_DEVICES_PER_DAY = 20;
 
 // Fica na raiz para o link ser curto: /aB3xK9. Por aceitar qualquer caminho de
 // um nível, precisa ser registrado depois das rotas fixas, como /links.
@@ -67,33 +75,43 @@ export class RedirectController {
     // registrar daria ao dono do link os dados de quem só viu a página.
     if (destination !== 'document') return { url, statusCode: 302 };
     const address = clientAddress(ip);
+    // O que não é um IP conta junto, para um texto diferente a cada vez não
+    // escapar do limite.
+    const counted = address ? normalizeIp(address) : 'desconhecido';
     // Acima do limite, o link abre do mesmo jeito, mas não conta nem registra.
-    if (!(await this.isOverLimit(address, code))) {
+    if (!(await this.isOverLimit(counted, code))) {
       const deviceId = readDeviceId(cookies);
-      await this.links.registerClick(code, referrerHost(referer), {
-        deviceId,
-        ip: address,
-        userAgent,
-      });
+      await this.links.registerClick(
+        code,
+        referrerHost(referer),
+        { deviceId, ip: address, userAgent },
+        async () =>
+          !(await this.isBlocked(
+            `new-device:${counted}:${code}`,
+            NEW_DEVICES_PER_DAY,
+            days(1),
+          )),
+      );
       response.cookie(DEVICE_COOKIE, deviceId, deviceCookieOptions);
     }
     return { url, statusCode: 302 };
   }
 
-  private async isOverLimit(ip: string | null, code: string): Promise<boolean> {
-    // O que não é um IP conta junto, para um texto diferente a cada vez não
-    // escapar do limite.
-    const address = ip ? normalizeIp(ip) : 'desconhecido';
+  private async isOverLimit(address: string, code: string): Promise<boolean> {
     return (
       (await this.isBlocked(`click:${address}:${code}`, CLICKS_PER_LINK)) ||
       (await this.isBlocked(`click:${address}`, CLICKS_PER_ADDRESS))
     );
   }
 
-  private async isBlocked(key: string, limit: number): Promise<boolean> {
+  private async isBlocked(
+    key: string,
+    limit: number,
+    ttl = minutes(1),
+  ): Promise<boolean> {
     const { isBlocked } = await this.attempts.increment(
       key,
-      minutes(1),
+      ttl,
       limit,
       0,
       'click',

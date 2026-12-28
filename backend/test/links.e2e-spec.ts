@@ -1034,11 +1034,14 @@ describe('Links (e2e)', () => {
           .update(id, { expiresAt: new Date(Date.now() - 1000) });
         // Direto no serviço: a rota já recusaria antes de registrar.
         const click = (linkCode: string) =>
-          app.get(LinksService).registerClick(linkCode, null, {
-            deviceId: randomUUID(),
-            ip: null,
-            userAgent: undefined,
-          });
+          app
+            .get(LinksService)
+            .registerClick(
+              linkCode,
+              null,
+              { deviceId: randomUUID(), ip: null, userAgent: undefined },
+              () => Promise.resolve(true),
+            );
 
         await expect(click(code)).rejects.toThrow(GoneException);
         await expect(click('naoexiste')).rejects.toThrow(NotFoundException);
