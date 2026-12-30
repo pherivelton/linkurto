@@ -3,9 +3,9 @@
 # O repositório é público: na CI, o aviso chega depois que o segredo já vazou.
 # Instale uma cópia: cp .githooks/pre-push .git/hooks/pre-push
 # Não use core.hooksPath: o git rodaria qualquer hook que viesse no PR de outra pessoa.
-# Mantenha a versão igual à de .github/workflows/ci.yml.
+# Mantenha a versão e o digest iguais aos de .github/workflows/ci.yml.
 # shortcut: não lê arquivos em UTF-16 nem mensagens de commit; o gitleaks não os confere.
-image=ghcr.io/gitleaks/gitleaks:v8.30.1
+image=ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 remote=$1
 export MSYS_NO_PATHCONV=1 # o Git Bash trocaria /repo por um caminho do Windows
 # Só o .git principal: a pasta tem o .env e, em um worktree, não tem os commits.

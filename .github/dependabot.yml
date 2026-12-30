@@ -34,6 +34,9 @@ updates:
       frontend:
         patterns: ["*"]
 
+  # Atualiza o SHA de cada action e a versão no comentário ao lado.
+  # Não vê as imagens Docker do ci.yml (postgres, gitleaks e semgrep): troque à mão
+  # a versão e o digest, que sai de `docker buildx imagetools inspect <imagem>:<versão>`.
   - package-ecosystem: github-actions
     directory: /
     schedule:
