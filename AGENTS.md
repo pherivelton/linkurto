@@ -125,11 +125,12 @@ Só use a pedido da pessoa responsável pelo projeto:
 - A `main` só recebe código por PR, com a CI verde. Crie a branch a partir da `main` atualizada: `feat/`, `fix/`, `chore/` ou `docs/`.
 - Quem faz o merge é a pessoa responsável pelo projeto, nunca um agente.
 - Quando essa pessoa avisar que fez o merge, rode a skill `pos-merge`, de `.claude/skills/`, sem esperar que ela peça: ela atualiza a `main` local e apaga a branch. Rode também antes de criar uma branch, se a atual já entrou na `main`. O aviso do merge vale como OK para apagar a branch local.
-- O hook `.githooks/pre-push` procura segredos antes do push. Se ele barrar, tire o segredo do commit; um agente nunca usa `--no-verify`. A versão do gitleaks dele e a de `.github/workflows/ci.yml` mudam juntas. Cada clone usa uma cópia, em `.git/hooks/`: não ligue o `core.hooksPath`, que rodaria os hooks do PR de outra pessoa.
+- O hook `.githooks/pre-push` procura segredos antes do push. Se ele barrar, tire o segredo do commit; um agente nunca usa `--no-verify`. A versão e o digest do gitleaks dele e os de `.github/workflows/ci.yml` mudam juntos. Cada clone usa uma cópia, em `.git/hooks/`: não ligue o `core.hooksPath`, que rodaria os hooks do PR de outra pessoa.
 - Um agente só faz commit, push ou abre PR depois do OK dessa pessoa. A aprovação do PRD, ou o pedido de correção ou ajuste, vale como OK para os commits na branch. Push e abertura do PR pedem outro OK, um só para os dois. As correções dos achados dos agentes não precisam de OK: aplique, faça o commit e o push no mesmo PR e depois conte o que mudou. Afrouxar a régua, instalar dependência nova e mudar um comportamento definido no PRD continuam precisando de aprovação.
 - Textos, comentários, commits e PRs em português; nomes no código em inglês.
 - PR de outra pessoa, ou do Dependabot, precisa da aprovação de quem está em `.github/CODEOWNERS`.
 - A CI roda nos PRs e na `main`. Em uma branch sem PR, ela não roda sozinha: abra o PR ou use "Run workflow" na aba Actions.
+- Na CI, fixe toda action pelo SHA, com a versão em um comentário (`# v7.0.1`), e toda imagem pela versão e pelo digest. O Dependabot atualiza só as actions; as imagens, troque à mão, como explica o `.github/dependabot.yml`.
 - As regras da `main` ficam no GitHub e apontam para os nomes dos jobs em `.github/workflows/ci.yml`. Ao renomear um job, a regra precisa mudar junto, ou o merge fica travado.
 
 ## Manter este arquivo
