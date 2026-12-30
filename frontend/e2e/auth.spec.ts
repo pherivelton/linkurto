@@ -539,6 +539,52 @@ for (const [how, leave] of [
   });
 }
 
+/**
+ * O React espera até 300 ms para revelar cada <Suspense> da página, com a função
+ * $RV. Aqui, a espera do layout de /links/:id não acaba até revealLayout.
+ */
+const holdLayout = (page: Page) =>
+  page.addInitScript(() => {
+    if (!location.pathname.startsWith("/links/")) return;
+    type Reveal = (boundaries: Element[]) => void;
+    const target = window as unknown as { $RV: Reveal; reveal?: () => void };
+    let original: Reveal;
+    Object.defineProperty(target, "$RV", {
+      set: (reveal: Reveal) => (original = reveal),
+      get: () => (boundaries: Element[]) => {
+        target.reveal = () => original(boundaries);
+      },
+    });
+  });
+
+/** Falha se nada estava esperando: o teste não provaria nada. */
+const layoutHeld = (page: Page) =>
+  page.waitForFunction(() => "reveal" in window);
+
+test("sair da primeira página antes de o layout começar também não deixa os dados no botão voltar", async ({
+  page,
+}) => {
+  await holdLayout(page);
+  const { email } = await signIn(page);
+  const { id, code } = await createLink(page, "https://nestjs.com/");
+  await page.goto(`/links/${id}`);
+  await layoutHeld(page);
+  await page.getByRole("link", { name: /Voltar/ }).click();
+  await expect(page.getByRole("listitem")).toContainText(`/${code}`);
+  await api(page, "/auth/sign-out", { method: "POST" });
+
+  await openAccount(page, email);
+
+  await signInPageReloaded(page);
+  await page.goBack();
+  await signInPageReloaded(page);
+  await expect(
+    page.getByRole("heading", { name: "Entrar no linkurto" }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain(email);
+  expect(await page.content()).not.toContain(code);
+});
+
 test("quando a sessão acaba, /entrar recarrega uma vez só e o teclado segue no lugar", async ({
   page,
 }) => {
@@ -564,87 +610,103 @@ test("quando a sessão acaba, /entrar recarrega uma vez só e o teclado segue no
   expect(loads).toEqual(["/entrar"]);
 });
 
-test("sem sessão antes, /entrar não recarrega", async ({ page }) => {
-  const loads: string[] = [];
-  page.on("request", (request) => {
-    if (request.isNavigationRequest()) {
-      loads.push(new URL(request.url()).pathname);
-    }
-  });
-
-  await page.goto("/entrar");
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(page).toHaveURL("/criar-conta");
-  await page.getByRole("link", { name: "Entrar" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Entrar no linkurto" }),
-  ).toBeFocused();
-  // Mais uma troca: uma recarga indevida já teria aparecido.
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Criar conta no linkurto" }),
-  ).toBeFocused();
-
-  expect(loads).toEqual(["/entrar"]);
-});
-
-test("voltar antes de /entrar terminar de recarregar também não mostra os dados", async ({
-  page,
-}) => {
-  const { email } = await signIn(page);
-  await page.goto("/");
-  await expect(emptyList(page)).toBeVisible();
-  await api(page, "/auth/sign-out", { method: "POST" });
-  let release = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  let reloads = 0;
-  await page.route("**/entrar", async (route) => {
-    if (route.request().isNavigationRequest()) {
-      reloads++;
-      await held;
-    }
-    // O navegador pode já ter desistido deste pedido.
-    await route.continue().catch(() => undefined);
-  });
-  // Com uma recarga pendente, o Playwright não consegue ler a página. Então ela
-  // mesma confere, a cada quadro, o que mostra depois de sair de /entrar.
-  const shown: string[] = [];
-  page.on("console", (message) => {
-    if (message.text().startsWith("e-mail")) shown.push(message.text());
-  });
-  await page.evaluate((email) => {
-    let left = false;
-    let last: boolean | undefined;
-    const check = () => {
-      if (location.pathname === "/entrar") left = true;
-      else if (left) {
-        const visible = [...document.links].some(
-          (link) => link.textContent.includes(email) && link.checkVisibility(),
-        );
-        if (visible !== last) {
-          console.log(visible ? "e-mail visível" : "e-mail escondido");
-        }
-        last = visible;
+for (const [path, requests] of [
+  ["/entrar", ["/entrar"]],
+  // Sem o cookie, a resposta de "/" já manda para "/entrar".
+  ["/", ["/", "/entrar"]],
+] as const) {
+  test(`sem sessão antes, abrir ${path} não recarrega /entrar`, async ({ page }) => {
+    const loads: string[] = [];
+    page.on("request", (request) => {
+      if (request.isNavigationRequest()) {
+        loads.push(new URL(request.url()).pathname);
       }
-      requestAnimationFrame(check);
-    };
-    check();
-  }, email);
-  await openAccount(page, email);
-  await expect.poll(() => reloads).toBe(1);
+    });
 
-  // Como o botão do navegador: page.goBack() esperaria a recarga.
-  const browser = await page.context().newCDPSession(page);
-  const { currentIndex, entries } = await browser.send(
-    "Page.getNavigationHistory",
-  );
-  await browser.send("Page.navigateToHistoryEntry", {
-    entryId: entries[currentIndex - 1].id,
+    await page.goto(path);
+    await expect(page).toHaveURL("/entrar");
+    await page.getByRole("link", { name: "Criar conta" }).click();
+    await expect(page).toHaveURL("/criar-conta");
+    await page.getByRole("link", { name: "Entrar" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Entrar no linkurto" }),
+    ).toBeFocused();
+    // Mais uma troca: uma recarga indevida já teria aparecido.
+    await page.getByRole("link", { name: "Criar conta" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Criar conta no linkurto" }),
+    ).toBeFocused();
+
+    expect(loads).toEqual(requests);
   });
+}
 
-  await expect.poll(() => shown).toEqual(["e-mail escondido"]);
-  await expect.poll(() => reloads).toBe(2);
-  release();
-  await signInPageReloaded(page);
-  expect(await page.content()).not.toContain(email);
-});
+for (const [when, late] of [
+  ["", false],
+  [", mesmo sem o layout ter começado", true],
+] as const) {
+  test(`voltar antes de /entrar terminar de recarregar também não mostra os dados${when}`, async ({
+    page,
+  }) => {
+    if (late) await holdLayout(page);
+    const { email } = await signIn(page);
+    const { id } = await createLink(page, "https://nestjs.com/");
+    await page.goto(`/links/${id}`);
+    if (late) await layoutHeld(page);
+    await page.getByRole("link", { name: /Voltar/ }).click();
+    await expect(page.getByRole("listitem")).toHaveCount(1);
+    await api(page, "/auth/sign-out", { method: "POST" });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let reloads = 0;
+    await page.route("**/entrar", async (route) => {
+      if (route.request().isNavigationRequest()) {
+        reloads++;
+        await held;
+      }
+      // O navegador pode já ter desistido deste pedido.
+      await route.continue().catch(() => undefined);
+    });
+    // Com uma recarga pendente, o Playwright não consegue ler a página. Então ela
+    // mesma confere, a cada quadro, o que mostra depois de sair de /entrar.
+    const shown: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().startsWith("e-mail")) shown.push(message.text());
+    });
+    await page.evaluate((email) => {
+      let left = false;
+      let last: boolean | undefined;
+      const check = () => {
+        if (location.pathname === "/entrar") left = true;
+        else if (left) {
+          const visible = [...document.links].some(
+            (link) => link.textContent.includes(email) && link.checkVisibility(),
+          );
+          if (visible !== last) {
+            console.log(visible ? "e-mail visível" : "e-mail escondido");
+          }
+          last = visible;
+        }
+        requestAnimationFrame(check);
+      };
+      check();
+    }, email);
+    await openAccount(page, email);
+    await expect.poll(() => reloads).toBe(1);
+
+    // Como o botão do navegador: page.goBack() esperaria a recarga.
+    const browser = await page.context().newCDPSession(page);
+    const { currentIndex, entries } = await browser.send(
+      "Page.getNavigationHistory",
+    );
+    await browser.send("Page.navigateToHistoryEntry", {
+      entryId: entries[currentIndex - 1].id,
+    });
+
+    await expect.poll(() => shown).toEqual(["e-mail escondido"]);
+    await expect.poll(() => reloads).toBe(2);
+    release();
+    await signInPageReloaded(page);
+    expect(await page.content()).not.toContain(email);
+  });
+}
