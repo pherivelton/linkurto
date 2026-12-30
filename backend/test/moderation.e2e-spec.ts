@@ -33,6 +33,7 @@ describe('Controle de abuso (e2e)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   afterAll(async () => {
@@ -509,6 +510,122 @@ describe('Controle de abuso (e2e)', () => {
     });
   });
 
+  describe('conta excluída pelo comando', () => {
+    const TABLES = [
+      'users',
+      'sessions',
+      'links',
+      'clicks',
+      'link_devices',
+      'click_failures',
+      'email_tokens',
+      'retired_codes',
+    ];
+    const everything = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          TABLES.map(async (table) => [
+            table,
+            await sql(`SELECT * FROM ${table} ORDER BY 1`),
+          ]),
+        ),
+      ) as Record<string, Record<string, unknown>[]>;
+    /** Um clique, uma falha e um link de senha: uma linha em cada tabela. */
+    const use = async (code: string, email: string) => {
+      await open(code).expect(302);
+      await sql(
+        `INSERT INTO click_failures ("linkCode", message) VALUES ($1, 'falhou')`,
+        [code],
+      );
+      await sql(
+        `INSERT INTO email_tokens
+            (id, purpose, "userId", email, "createdAt", "expiresAt")
+          SELECT email, 'password-reset', id, email, now(), now() + interval '1 hour'
+          FROM users WHERE email = $1`,
+        [email],
+      );
+    };
+
+    it.each([
+      ['bloqueada', true],
+      ['em uso', false],
+    ])(
+      '%s, some com tudo o que é dela, e nenhum link volta ao ar',
+      async (_, blocked) => {
+        await resetApp(app);
+        const ze = await signUp(app, 'ze@exemplo.com');
+        await createLink('do-ze', ze);
+        await use('do-ze', 'ze@exemplo.com');
+        const others = await everything();
+        cookie = await signUp(app, ana.email);
+        await createLink('golpe');
+        await createLink('comum');
+        await use('comum', ana.email);
+        await open('golpe').expect(302);
+        await run('disable-link', 'golpe');
+        const [golpe] = await sql(`SELECT * FROM links WHERE code = 'golpe'`);
+        if (blocked) await run('disable-account', ana.email);
+
+        expect(await run('delete-account', 'ANA@exemplo.com')).toBe(
+          'A conta ANA@exemplo.com foi excluída. O e-mail está livre: a pessoa pode se cadastrar de novo.',
+        );
+
+        expect(await everything()).toEqual({
+          ...others,
+          links: [...others.links, { ...golpe, clicks: 0, userId: null }],
+          retired_codes: [{ hash: expect.any(Buffer) }],
+        });
+        await http().get('/auth/me').set('Cookie', cookie).expect(401);
+        await open('golpe').expect(410);
+        await open('comum').expect(404);
+        await open('do-ze').expect(302);
+        // Nem quem se cadastra de novo com o mesmo e-mail recupera os códigos.
+        const again = await signUp(app, ana.email);
+        expect(await links(again)).toEqual([]);
+        for (const code of ['golpe', 'comum']) {
+          const body = { url: 'https://a.com', code };
+          await post('/links', body, again).expect(409);
+        }
+      },
+    );
+
+    it('se uma parte falhar, nada é apagado', async () => {
+      await use(link.code, ana.email);
+      await run('disable-account', ana.email);
+      const before = await everything();
+      await sql(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'falha de teste'; END $$`);
+      try {
+        // A conta é a última a ser apagada.
+        await sql(`CREATE TRIGGER refuse BEFORE DELETE ON users
+          FOR EACH ROW EXECUTE FUNCTION refuse()`);
+
+        await expect(moderate('delete-account', ana.email)).rejects.toThrow(
+          'falha de teste',
+        );
+      } finally {
+        await sql('DROP FUNCTION refuse CASCADE');
+      }
+
+      expect(await everything()).toEqual(before);
+    });
+
+    it.each([
+      ['sem a chave', undefined, 'é obrigatória'],
+      ['com uma chave curta', 'curta', 'deve ter pelo menos 32 caracteres'],
+    ])('%s dos códigos, recusa e nada é apagado', async (_, key, reason) => {
+      vi.stubEnv('RETIRED_CODES_KEY', key);
+      const before = await everything();
+
+      expect(await moderate('delete-account', ana.email)).toEqual({
+        ok: false,
+        output: `RETIRED_CODES_KEY: ${reason} (veja o .env.example)`,
+      });
+
+      expect(await everything()).toEqual(before);
+    });
+  });
+
   describe('comandos', () => {
     const state = async () => [
       await sql('SELECT * FROM links ORDER BY id'),
@@ -621,6 +738,7 @@ describe('Controle de abuso (e2e)', () => {
       ['enable-link', 'nada', 'Não existe um link com o código nada.'],
       ['disable-account', 'x@a.com', 'Não existe uma conta com x@a.com.'],
       ['enable-account', 'x@a.com', 'Não existe uma conta com x@a.com.'],
+      ['delete-account', 'x@a.com', 'Não existe uma conta com x@a.com.'],
     ])('%s %s diz que não existe, e nada muda', async (...args) => {
       const before = await state();
 
@@ -645,6 +763,9 @@ describe('Controle de abuso (e2e)', () => {
 
       expect(ok).toBe(false);
       expect(output).toContain('npm run moderate -- show-link <código>');
+      expect(output).toContain(
+        'o e-mail fica livre, e a pessoa pode se cadastrar de novo',
+      );
       expect(await state()).toEqual(before);
     });
   });
