@@ -82,7 +82,7 @@ Dava para testar códigos sem parar e descobrir para onde levam os links dos out
 
 - [x] Um endereço que tenta mais de 30 códigos diferentes que não existem em 15 minutos recebe 429 em qualquer código, inclusive nos que existem, por até 15 minutos. `GET` e `HEAD` somam na mesma contagem.
 - [x] O mesmo código conta uma vez só, para um link excluído com muitos visitantes não bloquear uma empresa inteira. Um link expirado ou desativado e o que nunca seria um código, como `favicon.ico`, não contam.
-- [x] Pedidos simultâneos não passam do limite nem revelam quais códigos existem.
+- [x] Pedidos simultâneos não passam do limite nem revelam quais códigos existem, nem pela ordem das respostas. Um código recusado pelo limite conta se for tentado de novo.
 - [x] No navegador, o 429 mostra uma página que explica o que houve.
 
 ## Fora do escopo

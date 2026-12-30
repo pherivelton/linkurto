@@ -69,7 +69,7 @@ Correções da auditoria de segurança de 24/12/2026:
 ## Antes de publicar na internet
 
 - [x] **O cadastro revela quem tem conta:** ele respondia "Já existe uma conta com este e-mail". Resolvido no [PRD 0012](0012-confirmar-email-e-recuperar-senha.md).
-- [ ] Colocar um servidor na frente do Next.js e da API que informe o endereço verdadeiro em `X-Forwarded-For`, só o IP, sem a porta. Com a porta, o limite por endereço do login e do cadastro deixa de funcionar, e todos os cliques dividem o mesmo limite.
+- [ ] Colocar um servidor na frente do Next.js e da API que informe o endereço verdadeiro em `X-Forwarded-For`, só o IP, sem a porta. Com a porta, o limite por endereço do login e do cadastro deixa de funcionar, e todos os cliques dividem o mesmo limite: uma só pessoa tentando códigos que não existem deixaria todo mundo sem abrir links.
 - [ ] Usar HTTPS e enviar o cabeçalho `Strict-Transport-Security`.
 - [ ] Com mais de um backend, guardar a contagem em um lugar comum, como o Redis.
 - [ ] Separar o endereço interno da API do endereço público do link curto, que hoje são o mesmo `API_URL`, e configurar em `TRUST_PROXY`, criada no [PRD 0009](0009-aparelhos-que-abriram-o-link.md), em quem a API confia para ler `X-Forwarded-For`. Sem isso, o limite por endereço pode contar todo mundo como uma pessoa só, e o serviço inteiro registraria no máximo 300 cliques por minuto. Pior: uma só pessoa tentando códigos que não existem deixaria todo mundo sem abrir links. O servidor da frente também precisa cuidar desse cabeçalho na API.

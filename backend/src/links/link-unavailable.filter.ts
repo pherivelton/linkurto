@@ -23,9 +23,9 @@ const EXPIRED_PAGE = page(
   'O prazo definido por quem criou o link já acabou. Se você ainda precisa dele, peça um novo a quem o enviou.',
 );
 const TOO_MANY_MISSES_PAGE = page(
-  'Muitas tentativas',
-  'Muitas tentativas',
-  'A sua rede tentou abrir muitos links que não existem. Para proteger os links de todos, nenhum abre a partir dela agora. Espere 15 minutos e tente de novo.',
+  'Links bloqueados por enquanto',
+  'Não dá para abrir links agora',
+  'Espere 15 minutos e abra o link de novo. Ele pode estar certo: o bloqueio vale para todos os links. Isso acontece quando alguém na sua rede, ou você, tenta abrir muitos links que não existem.',
 );
 const disabledPage = (reportUrl: string) =>
   page(

@@ -381,7 +381,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const response = await page.goto(`${API}/naoexiste`);
       expect(response?.status()).toBe(429);
       await expect(
-        page.getByRole("heading", { name: "Muitas tentativas" }),
+        page.getByRole("heading", { name: "Não dá para abrir links agora" }),
       ).toBeVisible();
       await expectAccessible(page);
     });

@@ -1349,22 +1349,49 @@ describe('Links (e2e)', () => {
         expect(statuses.filter((status) => status === 429)).toHaveLength(30);
       });
 
-      it('em uma rajada, um código que existe não sai antes de os erros contarem', async () => {
+      // Direto no controller, para todos chegarem juntos e nesta ordem.
+      const check = (code: string) =>
+        app.get(RedirectController).check(code, ATTACKER);
+
+      it('em uma rajada, a resposta de um código que existe não se destaca', async () => {
         const { code } = await createLink('https://nestjs.com');
-        const redirect = app.get(RedirectController);
+        const codes = Array.from({ length: 100 }, (_, i) => `nada-${i}`);
+        codes[50] = code;
+        const answered: string[] = [];
 
-        // Direto no controller, para todos chegarem juntos e nesta ordem.
-        const results = await Promise.allSettled([
-          ...Array.from({ length: 100 }, (_, i) =>
-            redirect.check(`nada-${i}`, ATTACKER),
-          ),
-          redirect.check(code, ATTACKER),
-        ]);
+        const results = await Promise.allSettled(
+          codes.map((code) => check(code).finally(() => answered.push(code))),
+        );
 
-        expect(results.at(-1)).toMatchObject({
+        expect(results[50]).toMatchObject({
           status: 'rejected',
           reason: expect.any(ThrottlerException) as unknown,
         });
+        // Chegar por último, depois de mais consultas, mostraria que ele existe.
+        expect(answered.indexOf(code)).toBeLessThan(90);
+      });
+
+      it('um código recusado em uma rajada conta quando é repetido', async () => {
+        const burst = Array.from({ length: 100 }, (_, i) => `rajada-${i}`);
+        const now = Date.now();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+
+        try {
+          await miss(30);
+          clock.mockReturnValue(now + 14 * 60_000);
+          await Promise.allSettled(burst.map(check));
+          // Os 30 primeiros deixam de contar, e os da rajada ainda não.
+          clock.mockReturnValue(now + 15 * 60_000);
+          const missing = [];
+          for (const code of burst) {
+            const error: unknown = await check(code).catch((e: unknown) => e);
+            if (error instanceof NotFoundException) missing.push(code);
+          }
+
+          expect(missing.length).toBeLessThanOrEqual(30);
+        } finally {
+          clock.mockRestore();
+        }
       });
 
       it('mostra uma página em português para o navegador', async () => {
@@ -1376,7 +1403,7 @@ describe('Links (e2e)', () => {
           .expect('Content-Type', /^text\/html; charset=utf-8/)
           .expect('Cache-Control', 'no-store');
 
-        expect(response.text).toContain('Muitas tentativas');
+        expect(response.text).toContain('Não dá para abrir links agora');
       });
     });
   });

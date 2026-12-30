@@ -119,10 +119,12 @@ export class RedirectController {
   private async findUrl(code: string, address: string): Promise<string> {
     await this.refuseGuessing(address);
     try {
-      return await this.links.getUrl(code);
+      return await this.links.getUrl(code, () => this.refuseGuessing(address));
     } catch (error) {
       // favicon.ico e parecidos nunca seriam um código e não contam.
       if (error instanceof NotFoundException && CODE_PATTERN.test(code)) {
+        // Antes, porque um código marcado sem somar no total sairia de graça depois.
+        await this.refuseGuessing(address);
         await this.countMiss(address, code);
       }
       throw error;
