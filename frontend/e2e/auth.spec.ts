@@ -539,6 +539,43 @@ for (const [how, leave] of [
   });
 }
 
+test("trocar de página antes de o React começar o layout também não deixa os dados no botão voltar", async ({
+  page,
+}) => {
+  // O React espera até 300 ms para revelar cada <Suspense>, com a função $RV, e o
+  // DiscardPages está em um. Aqui a espera dura até a tela chegar a "/entrar".
+  await page.addInitScript(() => {
+    type Reveal = (boundaries: Element[]) => void;
+    const page = window as unknown as { $RV: Reveal; reveal?: () => void };
+    let original: Reveal;
+    Object.defineProperty(page, "$RV", {
+      set: (reveal: Reveal) => (original = reveal),
+      get: () => (boundaries: Element[]) => {
+        page.reveal = () => original(boundaries);
+      },
+    });
+  });
+  const { email } = await signIn(page);
+  const { id, code } = await createLink(page, "https://nestjs.com/");
+  await page.goto(`/links/${id}`);
+  await page.getByRole("link", { name: /Voltar/ }).click();
+  await expect(page.getByRole("listitem")).toContainText(`/${code}`);
+  await api(page, "/auth/sign-out", { method: "POST" });
+  await openAccount(page, email);
+  await expect(page).toHaveURL("/entrar");
+
+  // Falha se o React mudar o nome da função: sem a espera, o teste não prova nada.
+  await page.evaluate(() =>
+    (window as unknown as { reveal: () => void }).reveal(),
+  );
+
+  await signInPageReloaded(page);
+  await page.goBack();
+  await signInPageReloaded(page);
+  expect(await page.content()).not.toContain(email);
+  expect(await page.content()).not.toContain(code);
+});
+
 test("quando a sessão acaba, /entrar recarrega uma vez só e o teclado segue no lugar", async ({
   page,
 }) => {
@@ -564,29 +601,36 @@ test("quando a sessão acaba, /entrar recarrega uma vez só e o teclado segue no
   expect(loads).toEqual(["/entrar"]);
 });
 
-test("sem sessão antes, /entrar não recarrega", async ({ page }) => {
-  const loads: string[] = [];
-  page.on("request", (request) => {
-    if (request.isNavigationRequest()) {
-      loads.push(new URL(request.url()).pathname);
-    }
+for (const [path, requests] of [
+  ["/entrar", ["/entrar"]],
+  // Sem o cookie, a resposta de "/" já manda para "/entrar".
+  ["/", ["/", "/entrar"]],
+] as const) {
+  test(`sem sessão antes, abrir ${path} não recarrega /entrar`, async ({ page }) => {
+    const loads: string[] = [];
+    page.on("request", (request) => {
+      if (request.isNavigationRequest()) {
+        loads.push(new URL(request.url()).pathname);
+      }
+    });
+
+    await page.goto(path);
+    await expect(page).toHaveURL("/entrar");
+    await page.getByRole("link", { name: "Criar conta" }).click();
+    await expect(page).toHaveURL("/criar-conta");
+    await page.getByRole("link", { name: "Entrar" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Entrar no linkurto" }),
+    ).toBeFocused();
+    // Mais uma troca: uma recarga indevida já teria aparecido.
+    await page.getByRole("link", { name: "Criar conta" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Criar conta no linkurto" }),
+    ).toBeFocused();
+
+    expect(loads).toEqual(requests);
   });
-
-  await page.goto("/entrar");
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(page).toHaveURL("/criar-conta");
-  await page.getByRole("link", { name: "Entrar" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Entrar no linkurto" }),
-  ).toBeFocused();
-  // Mais uma troca: uma recarga indevida já teria aparecido.
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Criar conta no linkurto" }),
-  ).toBeFocused();
-
-  expect(loads).toEqual(["/entrar"]);
-});
+}
 
 test("voltar antes de /entrar terminar de recarregar também não mostra os dados", async ({
   page,

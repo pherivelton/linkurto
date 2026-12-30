@@ -14,6 +14,15 @@ export function DiscardPages() {
   const seen = useRef(false);
   const ended = useRef(false);
 
+  // O React pode começar este componente só depois de a pessoa trocar de página.
+  // As que ela viu antes disso não passam pelo efeito de baixo.
+  useLayoutEffect(() => {
+    const [opened] = performance.getEntriesByType("navigation");
+    if (opened) {
+      seen.current = new URL(opened.name).pathname !== window.location.pathname;
+    }
+  }, []);
+
   useLayoutEffect(() => {
     if (requiresSignIn(pathname)) {
       seen.current = true;
