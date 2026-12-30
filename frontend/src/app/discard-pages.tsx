@@ -12,12 +12,19 @@ import { requiresSignIn } from "@/lib/requires-sign-in";
 export function DiscardPages() {
   const pathname = usePathname();
   const seen = useRef(false);
+  const ended = useRef(false);
 
   useLayoutEffect(() => {
-    if (requiresSignIn(pathname)) seen.current = true;
-    else if (seen.current && pathname === "/entrar") {
-      window.location.replace("/entrar");
+    if (requiresSignIn(pathname)) {
+      seen.current = true;
+      if (!ended.current) return;
+      // Voltou antes de a recarga terminar: esconde os dados até a próxima.
+      document.body.hidden = true;
+    } else if (!seen.current || pathname !== "/entrar") {
+      return;
     }
+    ended.current = true;
+    window.location.replace("/entrar");
   }, [pathname]);
 
   return null;

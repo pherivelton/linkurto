@@ -579,7 +579,72 @@ test("sem sessão antes, /entrar não recarrega", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Entrar no linkurto" }),
   ).toBeFocused();
-  await page.waitForLoadState("networkidle");
+  // Mais uma troca: uma recarga indevida já teria aparecido.
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Criar conta no linkurto" }),
+  ).toBeFocused();
 
   expect(loads).toEqual(["/entrar"]);
+});
+
+test("voltar antes de /entrar terminar de recarregar também não mostra os dados", async ({
+  page,
+}) => {
+  const { email } = await signIn(page);
+  await page.goto("/");
+  await expect(emptyList(page)).toBeVisible();
+  await api(page, "/auth/sign-out", { method: "POST" });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let reloads = 0;
+  await page.route("**/entrar", async (route) => {
+    if (route.request().isNavigationRequest()) {
+      reloads++;
+      await held;
+    }
+    // O navegador pode já ter desistido deste pedido.
+    await route.continue().catch(() => undefined);
+  });
+  // Com uma recarga pendente, o Playwright não consegue ler a página. Então ela
+  // mesma confere, a cada quadro, o que mostra depois de sair de /entrar.
+  const shown: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().startsWith("e-mail")) shown.push(message.text());
+  });
+  await page.evaluate((email) => {
+    let left = false;
+    let last: boolean | undefined;
+    const check = () => {
+      if (location.pathname === "/entrar") left = true;
+      else if (left) {
+        const visible = [...document.links].some(
+          (link) => link.textContent.includes(email) && link.checkVisibility(),
+        );
+        if (visible !== last) {
+          console.log(visible ? "e-mail visível" : "e-mail escondido");
+        }
+        last = visible;
+      }
+      requestAnimationFrame(check);
+    };
+    check();
+  }, email);
+  await openAccount(page, email);
+  await expect.poll(() => reloads).toBe(1);
+
+  // Como o botão do navegador: page.goBack() esperaria a recarga.
+  const browser = await page.context().newCDPSession(page);
+  const { currentIndex, entries } = await browser.send(
+    "Page.getNavigationHistory",
+  );
+  await browser.send("Page.navigateToHistoryEntry", {
+    entryId: entries[currentIndex - 1].id,
+  });
+
+  await expect.poll(() => shown).toEqual(["e-mail escondido"]);
+  await expect.poll(() => reloads).toBe(2);
+  release();
+  await signInPageReloaded(page);
+  expect(await page.content()).not.toContain(email);
 });
