@@ -138,8 +138,18 @@ export class LinksService {
     if (!removed) throw await this.notChanged(id, userId);
   }
 
-  async getUrl(code: string): Promise<string> {
+  /**
+   * `refuseGuessing` lança se quem pergunta já tentou códigos demais. Vem depois de
+   * uma consulta só, exista o código ou não: em uma rajada, a resposta que
+   * demorasse mais mostraria quais existem.
+   */
+  async getUrl(
+    code: string,
+    refuseGuessing: () => Promise<void>,
+  ): Promise<string> {
     assertCode(code);
+    if (!(await this.links.existsBy({ code }))) throw linkNotFound();
+    await refuseGuessing();
     const link = await this.links.findOneBy(activeLink(code));
     if (!link) throw await this.unavailable(code);
     return link.url;

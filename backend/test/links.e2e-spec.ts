@@ -1,11 +1,13 @@
 import { GoneException, Logger, NotFoundException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ThrottlerException } from '@nestjs/throttler';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { createHmac, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource, type Repository } from 'typeorm';
 import { Link } from '../src/links/link.entity.js';
 import { LinksService } from '../src/links/links.service.js';
+import { RedirectController } from '../src/links/redirect.controller.js';
 import { resetApp, signUp, startApp } from './start-app.js';
 
 describe('Links (e2e)', () => {
@@ -1240,6 +1242,169 @@ describe('Links (e2e)', () => {
         .set('Accept', BROWSER_ACCEPT)
         .expect(302)
         .expect('Location', 'https://nestjs.com');
+    });
+
+    describe('limite de códigos que não existem', () => {
+      const ATTACKER = '203.0.113.1';
+      const visit = (
+        code: string,
+        ip = ATTACKER,
+        method: 'get' | 'head' = 'get',
+      ) =>
+        request(app.getHttpServer())
+          [method](`/${code}`)
+          .set('X-Forwarded-For', ip);
+      const miss = async (times: number, ip = ATTACKER) => {
+        for (let i = 0; i < times; i++) {
+          await visit(`nada-${i}`, ip).expect(404);
+        }
+      };
+
+      it('depois de 30 em 15 minutos, nenhum código abre, nem os que existem', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        // GET e HEAD somam na mesma contagem.
+        await miss(15);
+        for (let i = 15; i < 30; i++) {
+          await visit(`nada-${i}`, ATTACKER, 'head').expect(404);
+        }
+        await visit(code).expect(302);
+
+        await visit('nada-30').expect(429);
+
+        const existing = await visit(code).expect(429);
+        const missing = await visit('nada-31').expect(429);
+        expect(existing.body).toEqual(missing.body);
+        expect(existing.get('Location')).toBeUndefined();
+        expect(existing.get('Cache-Control')).toBe('no-store');
+        await visit(code, ATTACKER, 'head').expect(429);
+        // O único clique é o de antes do bloqueio.
+        expect(await clicksByCode()).toEqual({ [code]: 1 });
+
+        await visit(code, '203.0.113.2').expect(302);
+      });
+
+      it('volta a abrir depois de 15 minutos', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        await miss(30);
+        await visit('nada-30').expect(429);
+        const now = Date.now();
+        const clock = vi.spyOn(Date, 'now');
+
+        try {
+          clock.mockReturnValue(now + 14 * 60_000);
+          await visit(code).expect(429);
+          clock.mockReturnValue(now + 15 * 60_000);
+          await visit(code).expect(302);
+        } finally {
+          clock.mockRestore();
+        }
+      });
+
+      it('o mesmo código repetido conta uma vez só', async () => {
+        const { code } = await createLink('https://nestjs.com');
+
+        for (let i = 0; i < 40; i++) await visit('excluido').expect(404);
+
+        await visit(code).expect(302);
+      });
+
+      it('o que nunca seria um código não conta', async () => {
+        const { code } = await createLink('https://nestjs.com');
+
+        for (let i = 0; i < 40; i++) {
+          await visit(`favicon-${i}.ico`).expect(404);
+          await visit(`${i}`.padStart(31, 'a')).expect(404);
+        }
+
+        await visit(code).expect(302);
+      });
+
+      it('um link expirado não conta', async () => {
+        const links = app.get<Repository<Link>>(getRepositoryToken(Link));
+        await links.save(
+          Array.from({ length: 31 }, (_, i) => ({
+            code: `velho-${i}`,
+            url: 'https://nestjs.com',
+            expiresAt: new Date(Date.now() - 1000),
+          })),
+        );
+
+        for (let i = 0; i < 31; i++) await visit(`velho-${i}`).expect(410);
+      });
+
+      it('um bloco IPv6, que é de uma pessoa só, conta como um endereço', async () => {
+        await miss(30, '2001:db8::1');
+
+        await visit('nada-30', '2001:db8::2').expect(429);
+        await visit('nada-30', '2001:db8:0:1::1').expect(404);
+      });
+
+      it('pedidos simultâneos não passam do limite', async () => {
+        const responses = await Promise.all(
+          Array.from({ length: 60 }, (_, i) => visit(`nada-${i}`)),
+        );
+
+        const statuses = responses.map(({ status }) => status);
+        expect(statuses.filter((status) => status === 404)).toHaveLength(30);
+        expect(statuses.filter((status) => status === 429)).toHaveLength(30);
+      });
+
+      // Direto no controller, para todos chegarem juntos e nesta ordem.
+      const check = (code: string) =>
+        app.get(RedirectController).check(code, ATTACKER);
+
+      it('em uma rajada, a resposta de um código que existe não se destaca', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        const codes = Array.from({ length: 100 }, (_, i) => `nada-${i}`);
+        codes[50] = code;
+        const answered: string[] = [];
+
+        const results = await Promise.allSettled(
+          codes.map((code) => check(code).finally(() => answered.push(code))),
+        );
+
+        expect(results[50]).toMatchObject({
+          status: 'rejected',
+          reason: expect.any(ThrottlerException) as unknown,
+        });
+        // Chegar por último, depois de mais consultas, mostraria que ele existe.
+        expect(answered.indexOf(code)).toBeLessThan(90);
+      });
+
+      it('um código recusado em uma rajada conta quando é repetido', async () => {
+        const burst = Array.from({ length: 100 }, (_, i) => `rajada-${i}`);
+        const now = Date.now();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+
+        try {
+          await miss(30);
+          clock.mockReturnValue(now + 14 * 60_000);
+          await Promise.allSettled(burst.map(check));
+          // Os 30 primeiros deixam de contar, e os da rajada ainda não.
+          clock.mockReturnValue(now + 15 * 60_000);
+          const missing = [];
+          for (const code of burst) {
+            const error: unknown = await check(code).catch((e: unknown) => e);
+            if (error instanceof NotFoundException) missing.push(code);
+          }
+
+          expect(missing.length).toBeLessThanOrEqual(30);
+        } finally {
+          clock.mockRestore();
+        }
+      });
+
+      it('mostra uma página em português para o navegador', async () => {
+        await miss(30);
+
+        const response = await visit('nada-30')
+          .set('Accept', BROWSER_ACCEPT)
+          .expect(429)
+          .expect('Content-Type', /^text\/html; charset=utf-8/)
+          .expect('Cache-Control', 'no-store');
+
+        expect(response.text).toContain('Não dá para abrir links agora');
+      });
     });
   });
 
