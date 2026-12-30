@@ -52,6 +52,17 @@ export async function signIn(page: Page) {
   return { email, cookie };
 }
 
+/**
+ * Quando a sessão acaba, "/entrar" recarrega logo depois de abrir. Espera a
+ * página nova, porque a primeira some com o que o teste digitar nela.
+ */
+export async function signInPageReloaded(page: Page) {
+  await expect(page).toHaveURL("/entrar");
+  await page.waitForFunction(() =>
+    performance.getEntriesByType("navigation")[0]?.name.endsWith("/entrar"),
+  );
+}
+
 /** O código de um link de e-mail. */
 export const codeOf = (link: string) => new URL(link).hash.slice(1);
 
