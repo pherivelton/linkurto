@@ -23,20 +23,6 @@ jobs:
     name: Backend (NestJS)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-        env:
-          POSTGRES_USER: encurtador
-          POSTGRES_PASSWORD: encurtador
-          POSTGRES_DB: encurtador_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U encurtador -d encurtador_test"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 15
     defaults:
       run:
         working-directory: backend
@@ -64,6 +50,9 @@ jobs:
       # O build só compila src/; esta etapa também confere os tipos dos testes.
       - name: Tipos (TypeScript)
         run: npm run typecheck
+
+      - name: Banco
+        run: docker compose up -d --wait
 
       - name: Testes unitários e e2e, com cobertura
         run: npm run test:cov
@@ -125,20 +114,6 @@ jobs:
     name: Tela (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-        env:
-          POSTGRES_USER: encurtador
-          POSTGRES_PASSWORD: encurtador
-          POSTGRES_DB: encurtador_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U encurtador -d encurtador_test"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 15
     defaults:
       run:
         working-directory: frontend
@@ -164,6 +139,9 @@ jobs:
       # Sem --with-deps: as bibliotecas já vêm no ubuntu-latest, e baixá-las leva minutos.
       - name: Instalar o navegador
         run: npx playwright install --only-shell chromium
+
+      - name: Banco
+        run: docker compose up -d --wait
 
       # Compila os dois lados e sobe backend e frontend (playwright.config.ts).
       - name: Testes no navegador
@@ -198,10 +176,17 @@ jobs:
       - name: Piso
         run: node scripts/floor-guard.mjs
 
+      # O Dependabot não atualiza o hook.
+      - name: Mesmo gitleaks no hook e na CI
+        if: ${{ !cancelled() }}
+        run: |
+          image=$(docker compose config --images gitleaks)
+          grep -qxF "image=$image" .githooks/pre-push || { echo "Em .githooks/pre-push, use image=$image"; exit 1; }
+
       # --redact: o segredo encontrado nunca aparece no log.
       - name: Segredos (gitleaks)
         if: ${{ !cancelled() }}
-        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir /repo --redact --no-banner
+        run: docker compose run --rm -v "$PWD:/repo:ro" gitleaks dir /repo --redact --no-banner
 
       # O repositório é público: um segredo apagado depois continua no commit.
       # -m: sem ele, o git não mostra o que foi escrito em um commit de merge.
@@ -209,16 +194,16 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         shell: bash # com pipefail, para a falha do gitleaks não se perder no tee
         run: |
-          docker run --rm -v "$PWD:/repo:ro" \
+          docker compose run --rm -v "$PWD:/repo:ro" \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
-            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --log-opts="-m origin/main..HEAD" --redact --no-banner --no-color 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
+            gitleaks git /repo --log-opts="-m origin/main..HEAD" --redact --no-banner --no-color 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
           # Se o git falhar, o gitleaks não confere nada e mesmo assim termina bem.
           if grep -q ' ERR ' "$RUNNER_TEMP/gitleaks.log"; then exit 1; fi
 
       - name: Falhas no código (Semgrep)
         if: ${{ !cancelled() }}
         run: |
-          docker run --rm -v "$PWD:/src:ro" semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402 \
+          docker compose run --rm -v "$PWD:/src:ro" semgrep \
             semgrep scan --config p/default --metrics=off --strict --json --quiet \
             backend/src frontend/src scripts .github docker docker-compose.yml > semgrep.json
           node scripts/semgrep-gate.mjs semgrep.json
