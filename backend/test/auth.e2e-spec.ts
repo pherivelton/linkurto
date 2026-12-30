@@ -925,6 +925,94 @@ describe('Login (e2e)', () => {
     });
   });
 
+  describe('nenhum cache guarda a resposta que depende de login', () => {
+    const PRIVATE = 'private, no-store';
+    const send = (method: string, path: string, cookie = '') =>
+      request(app.getHttpServer())
+        [method as 'get' | 'post' | 'patch' | 'delete'](path)
+        .set('Cookie', cookie);
+
+    it.each([
+      ['get', '/auth/me'],
+      ['post', '/auth/sign-out'],
+      ['post', '/auth/change-password'],
+      ['post', '/auth/delete-account'],
+      ['get', '/links'],
+      ['post', '/links'],
+      ['get', '/links/1/stats'],
+      ['get', '/links/1/devices'],
+      ['patch', '/links/1'],
+      ['delete', '/links/1'],
+    ])('sem login: %s %s', async (method, path) => {
+      await send(method, path).expect(401).expect('Cache-Control', PRIVATE);
+    });
+
+    it.each([
+      ['get', '/auth/me', 200],
+      ['get', '/links', 200],
+      ['post', '/auth/sign-out', 204],
+      ['post', '/links', 400],
+      ['get', '/links/1/stats', 404],
+    ])('com login: %s %s responde %i', async (method, path, status) => {
+      const cookie = await signUp(app, ana.email);
+
+      await send(method, path, cookie)
+        .expect(status)
+        .expect('Cache-Control', PRIVATE);
+    });
+
+    it('acima do limite de consultas', async () => {
+      const cookie = await signUp(app, ana.email);
+      for (let i = 0; i < 60; i++) {
+        await send('get', '/links', cookie).expect(200);
+      }
+
+      await send('get', '/links', cookie)
+        .expect(429)
+        .expect('Cache-Control', PRIVATE);
+    });
+
+    it('se o banco falhar ao conferir a sessão', async () => {
+      const cookie = await signUp(app, ana.email);
+      vi.spyOn(app.get(UsersService), 'findById').mockRejectedValueOnce(
+        new Error('banco fora do ar'),
+      );
+
+      await me(cookie).expect(500).expect('Cache-Control', PRIVATE);
+    });
+
+    it('as rotas públicas continuam como estavam, mesmo com o cookie', async () => {
+      const cookie = await signUp(app, ana.email);
+      await app
+        .get(DataSource)
+        .query(`INSERT INTO links (code, url) VALUES ('abc', 'https://a.com')`);
+
+      for (const [method, path, status] of [
+        ['get', '/abc', 302],
+        ['head', '/abc', 302],
+        ['get', '/naoexiste', 404],
+      ] as const) {
+        await send(method, path, cookie)
+          .expect(status)
+          .expect('Cache-Control', 'no-store');
+      }
+      for (const path of [
+        'sign-up',
+        'confirm-email',
+        'sign-in',
+        'forgot-password',
+        'reset-password',
+      ]) {
+        const response = await send('post', `/auth/${path}`, cookie).expect(
+          400,
+        );
+        expect(response.get('Cache-Control')).toBeUndefined();
+      }
+      const signedIn = await post('/auth/sign-in', ana).expect(200);
+      expect(signedIn.get('Cache-Control')).toBeUndefined();
+    });
+  });
+
   it('os links curtos continuam públicos', async () => {
     await app
       .get(DataSource)

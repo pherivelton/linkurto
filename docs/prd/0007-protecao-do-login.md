@@ -85,7 +85,7 @@ Correções da auditoria de segurança de 24/12/2026:
 - [x] Limitar os pedidos por conta a `/links/:id/stats` e `/links/:id/devices`. Com 500 mil aparelhos em um link, a consulta leva 0,1 s, e dava para repeti-la sem parar. Feito no [PRD 0013](0013-controle-de-abuso.md): 60 por minuto em cada conta.
 - [ ] Decidir por quanto tempo o servidor da frente guarda os logs de acesso, que terão o IP e o código do link, para a página `/privacidade` continuar verdadeira.
 - [ ] Ao ligar o NestJS Observe, deixar `capture` e `forwardLogs` desligados, como hoje. Assim, ele recebe o código do link e os erros, com trechos do código em volta deles, mas não o IP nem o navegador. Citá-lo na página `/privacidade`.
-- [ ] Enviar `Cache-Control: private, no-store` nas respostas da API que dependem de login, para um cache no caminho não guardá-las.
+- [x] Enviar `Cache-Control: private, no-store` nas respostas da API que dependem de login, para um cache no caminho não guardá-las. Feito em toda rota que exige login, inclusive nas respostas de erro.
 - [x] Fixar as actions da CI e as imagens Docker pelo código exato (SHA), e não pela versão. Feito na CI, no `docker-compose.yml` e no `.githooks/pre-push`.
 - [ ] Usar TLS na conexão com o banco, conferindo o certificado, e não abrir a porta dele para a internet.
 - [ ] Fazer backup cifrado do banco, com prazo para apagar, e testar a restauração. A `RETIRED_CODES_KEY` fica guardada em outro lugar, como pede o [PRD 0015](0015-codigo-que-nao-volta.md).

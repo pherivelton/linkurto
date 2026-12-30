@@ -3,7 +3,8 @@ import {
   SessionCookieProvider,
   type SessionRecord,
 } from '@nestjs/authentication';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type ExecutionContext } from '@nestjs/common';
+import type { Response } from 'express';
 import { UsersService, type Account } from './users.service.js';
 
 declare module '@nestjs/authentication' {
@@ -21,6 +22,16 @@ export class SessionAuth extends SessionCookieProvider<Account> {
   ) {
     super();
     registry.registerProvider(this);
+  }
+
+  // O guard só passa aqui nas rotas sem @Public(). O cabeçalho vai antes de
+  // conferir a sessão, para valer também nas respostas de erro.
+  override authenticate(context: ExecutionContext) {
+    context
+      .switchToHttp()
+      .getResponse<Response>()
+      .set('Cache-Control', 'private, no-store');
+    return super.authenticate(context);
   }
 
   protected validate(session: SessionRecord): Promise<Account | null> {
