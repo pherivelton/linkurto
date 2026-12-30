@@ -13,7 +13,7 @@ Abrir um link curto leva à URL original, e cada acesso é contado.
 ## Requisitos
 
 - [x] `GET /:code` redireciona para a URL original (302) e soma 1 aos cliques do link.
-- [x] Código que não existe responde 404 e não altera nenhum contador.
+- [x] Código que não existe responde 404 e não altera nenhum contador. Quem tenta códigos demais que não existem passa a receber 429 ([PRD 0009](0009-aparelhos-que-abriram-o-link.md#mudanças-depois-da-entrega)).
 - [x] Maiúsculas e minúsculas são diferentes: `aB3xK9` e `ab3xk9` são links distintos.
 - [x] Acessos simultâneos são todos contados.
 - [x] Requisições `HEAD`, usadas por ferramentas que só verificam o link, redirecionam sem contar.

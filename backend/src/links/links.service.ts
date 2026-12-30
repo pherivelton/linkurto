@@ -140,6 +140,9 @@ export class LinksService {
 
   async getUrl(code: string): Promise<string> {
     assertCode(code);
+    // À parte e antes, para o código que não existe ser a resposta mais rápida: em
+    // uma rajada, os erros são contados antes de um acerto sair.
+    if (!(await this.links.existsBy({ code }))) throw linkNotFound();
     const link = await this.links.findOneBy(activeLink(code));
     if (!link) throw await this.unavailable(code);
     return link.url;

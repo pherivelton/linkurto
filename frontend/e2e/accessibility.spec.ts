@@ -372,6 +372,20 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("muitos links inexistentes", async ({ page }) => {
+      const headers = newAddress();
+      await page.setExtraHTTPHeaders(headers);
+      for (let i = 0; i <= 30; i++) {
+        await fetch(`${API}/nada-${i}`, { headers });
+      }
+      const response = await page.goto(`${API}/naoexiste`);
+      expect(response?.status()).toBe(429);
+      await expect(
+        page.getByRole("heading", { name: "Muitas tentativas" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("link expirado", async ({ page }) => {
       const { code } = await createExpiredLink(page);
       const response = await page.goto(`${API}/${code}`);

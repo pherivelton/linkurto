@@ -78,6 +78,13 @@ Uma página pode pedir ao navegador que carregue os links dela antes do clique (
 
 - [x] Um acesso com `prefetch` no cabeçalho `Sec-Purpose` redireciona como os outros, mas não conta o clique, não registra o aparelho e não envia o cookie. Vale também para `prefetch;prerender`, quando o navegador já monta a página de destino.
 
+Dava para testar códigos sem parar e descobrir para onde levam os links dos outros. São só 47.952 códigos próprios de 3 caracteres. Em 30/12/2026, a pessoa responsável aprovou esta mudança:
+
+- [x] Um endereço que tenta mais de 30 códigos diferentes que não existem em 15 minutos recebe 429 em qualquer código, inclusive nos que existem, por até 15 minutos. `GET` e `HEAD` somam na mesma contagem.
+- [x] O mesmo código conta uma vez só, para um link excluído com muitos visitantes não bloquear uma empresa inteira. Um link expirado ou desativado e o que nunca seria um código, como `favicon.ico`, não contam.
+- [x] Pedidos simultâneos não passam do limite nem revelam quais códigos existem.
+- [x] No navegador, o 429 mostra uma página que explica o que houve.
+
 ## Fora do escopo
 
 - Posição exata pelo GPS.
@@ -133,7 +140,8 @@ A gravação é um `INSERT ... ON CONFLICT ("linkId", "deviceId") DO UPDATE`: é
 | Abrir o link mesmo sem conseguir gravar o clique | para quem clica, chegar ao site importa mais do que a estatística |
 | Descobrir a cidade em um arquivo local, o DB-IP City Lite | o IP não vai para outra empresa, e o redirecionamento não espera outro site. É gratuito, sem cadastro, com atualização mensal e licença CC BY 4.0. O GeoLite2, da MaxMind, exige conta e chave |
 | O arquivo fica fora do git, no caminho da variável `GEOIP_DB` | é grande e muda todo mês. O README explica como baixar |
-| Passar do limite não responde 429 | o link precisa abrir sempre, e uma empresa inteira pode usar o mesmo IP |
+| Passar do limite de cliques não responde 429 | o link precisa abrir sempre, e uma empresa inteira pode usar o mesmo IP |
+| Passar do limite de códigos que não existem responde 429 até nos que existem | se eles continuassem abrindo, daria para descobri-los do mesmo jeito. Com 30 em 15 minutos, um endereço leva uns 16 dias para testar todos os códigos de 3 caracteres |
 | Limpeza com um temporizador do próprio Node | é um único comando por dia e não justifica o `@nestjs/schedule` |
 
 Este PRD muda três decisões do [PRD 0006](0006-estatisticas-de-cliques.md): não guardar IP nem navegador, não apagar cliques antigos e oferecer o período de 90 dias. Muda também a do [PRD 0002](0002-redirecionamento-e-cliques.md) de não identificar cliques repetidos.
@@ -157,6 +165,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | Falsificar o IP com um `X-Forwarded-For` inventado | a API só lê esse cabeçalho dos servidores em `TRUST_PROXY` |
 | Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP, em cada link e no total, e limpeza de 30 dias |
 | Esconder os aparelhos de verdade atrás de aparelhos falsos | até 20 aparelhos novos por IP em cada link em 24 horas, e páginas que chegam a todos |
+| Testar códigos até achar os links dos outros | até 30 códigos diferentes que não existem por IP em 15 minutos; depois, nenhum abre |
 | Descobrir o código de outro aparelho e somar cliques nele | o código é aleatório, não aparece em nenhuma resposta e só serve para contar |
 | Texto malicioso no nome do navegador | é cortado antes da leitura, vai separado do comando SQL, e a tela o mostra só como texto |
 | Texto gigante feito para travar a leitura do navegador | só os primeiros 500 caracteres são lidos |
@@ -184,7 +193,9 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.
 - O limite de 20 aparelhos novos atrasa quem quer encher a lista, mas não impede: um endereço ainda junta uns 100 em 5 dias e até uns 600 em 30, e muitos endereços fazem isso mais rápido. Por isso a lista tem páginas.
 - Em uma empresa ou rede de celular com um IP só, do 21º aparelho novo em 24 horas em diante ninguém entra na lista daquele link. O número de aparelhos da tela não conta esses.
-- O limite de aparelhos novos também fica na memória e zera ao reiniciar.
+- O limite de aparelhos novos também fica na memória e zera ao reiniciar. O de códigos que não existem também.
+- Quem divide o IP com alguém que testa códigos, como em uma empresa ou rede de celular, também fica até 15 minutos sem abrir links. Uma página maliciosa com muitos links inexistentes embutidos faz o mesmo com quem a abre.
+- Muitos endereços testam códigos mais rápido. Quem precisa de um link difícil de achar deve usar o código sorteado, e não um curto.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
 
 ## Testes

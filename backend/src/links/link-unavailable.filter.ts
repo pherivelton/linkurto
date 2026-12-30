@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BaseExceptionFilter } from '@nestjs/core';
+import { ThrottlerException } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { Env } from '../config/env.js';
 import { LinkDisabledException } from './link-disabled.exception.js';
@@ -20,6 +21,11 @@ const EXPIRED_PAGE = page(
   'Link expirado',
   'Este link expirou',
   'O prazo definido por quem criou o link já acabou. Se você ainda precisa dele, peça um novo a quem o enviou.',
+);
+const TOO_MANY_MISSES_PAGE = page(
+  'Muitas tentativas',
+  'Muitas tentativas',
+  'A sua rede tentou abrir muitos links que não existem. Para proteger os links de todos, nenhum abre a partir dela agora. Espere 15 minutos e tente de novo.',
 );
 const disabledPage = (reportUrl: string) =>
   page(
@@ -51,14 +57,14 @@ function page(title: string, heading: string, text: string): string {
 }
 
 /** Mostra uma página a quem abre o link no navegador; os demais recebem JSON. */
-@Catch(NotFoundException, GoneException)
+@Catch(NotFoundException, GoneException, ThrottlerException)
 export class LinkUnavailableFilter extends BaseExceptionFilter {
   constructor(private readonly config: ConfigService<Env, true>) {
     super();
   }
 
   override catch(
-    exception: NotFoundException | GoneException,
+    exception: NotFoundException | GoneException | ThrottlerException,
     host: ArgumentsHost,
   ): void {
     const http = host.switchToHttp();
@@ -76,7 +82,10 @@ export class LinkUnavailableFilter extends BaseExceptionFilter {
     }
   }
 
-  private pageFor(exception: NotFoundException | GoneException): string {
+  private pageFor(
+    exception: NotFoundException | GoneException | ThrottlerException,
+  ): string {
+    if (exception instanceof ThrottlerException) return TOO_MANY_MISSES_PAGE;
     if (exception instanceof LinkDisabledException) {
       const webUrl = this.config.get('WEB_URL', { infer: true });
       return disabledPage(new URL('/denunciar', webUrl).href);

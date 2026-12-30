@@ -41,7 +41,7 @@ Correções da auditoria de segurança de 24/12/2026:
 ## Fora do escopo
 
 - Captcha e aviso por e-mail quando houver muitas tentativas.
-- Limite para criar links e para abrir links curtos.
+- Limite para criar links e para abrir links curtos. O primeiro veio no [PRD 0013](0013-controle-de-abuso.md), e o segundo, só para códigos que não existem, no [PRD 0009](0009-aparelhos-que-abriram-o-link.md#mudanças-depois-da-entrega).
 
 ## Decisões
 
@@ -72,7 +72,7 @@ Correções da auditoria de segurança de 24/12/2026:
 - [ ] Colocar um servidor na frente do Next.js e da API que informe o endereço verdadeiro em `X-Forwarded-For`, só o IP, sem a porta. Com a porta, o limite por endereço do login e do cadastro deixa de funcionar, e todos os cliques dividem o mesmo limite.
 - [ ] Usar HTTPS e enviar o cabeçalho `Strict-Transport-Security`.
 - [ ] Com mais de um backend, guardar a contagem em um lugar comum, como o Redis.
-- [ ] Separar o endereço interno da API do endereço público do link curto, que hoje são o mesmo `API_URL`, e configurar em `TRUST_PROXY`, criada no [PRD 0009](0009-aparelhos-que-abriram-o-link.md), em quem a API confia para ler `X-Forwarded-For`. Sem isso, o limite por endereço pode contar todo mundo como uma pessoa só, e o serviço inteiro registraria no máximo 300 cliques por minuto. O servidor da frente também precisa cuidar desse cabeçalho na API.
+- [ ] Separar o endereço interno da API do endereço público do link curto, que hoje são o mesmo `API_URL`, e configurar em `TRUST_PROXY`, criada no [PRD 0009](0009-aparelhos-que-abriram-o-link.md), em quem a API confia para ler `X-Forwarded-For`. Sem isso, o limite por endereço pode contar todo mundo como uma pessoa só, e o serviço inteiro registraria no máximo 300 cliques por minuto. Pior: uma só pessoa tentando códigos que não existem deixaria todo mundo sem abrir links. O servidor da frente também precisa cuidar desse cabeçalho na API.
 - [ ] Tornar configurável o endereço em que a tela e a API atendem, hoje fixo em `127.0.0.1`.
 - [x] Permitir trocar a senha, encerrando as sessões abertas em todos os aparelhos. Feito no [PRD 0010](0010-minha-conta.md).
 - [x] Permitir que a pessoa exclua a própria conta e os dados dela, o que a LGPD provavelmente exige. Feito no [PRD 0010](0010-minha-conta.md).
