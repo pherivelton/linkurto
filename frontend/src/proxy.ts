@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSignedIn, SESSION_COOKIE } from "@/lib/api";
+import { requiresSignIn } from "@/lib/requires-sign-in";
 
 /**
  * Leva cada pessoa para a página certa antes de a outra ser enviada; senão,
@@ -12,11 +13,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (
-    pathname === "/" ||
-    pathname === "/conta" ||
-    pathname.startsWith("/links/")
-  ) {
+  if (requiresSignIn(pathname)) {
     if (!hasCookie) return NextResponse.redirect(new URL("/entrar", request.url));
     return;
   }

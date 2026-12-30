@@ -11,6 +11,7 @@ import {
   newEmail,
   PASSWORD,
   signIn,
+  signInPageReloaded,
 } from "./api";
 
 // A mesma para senha errada, conta que não existe ou não confirmada.
@@ -482,3 +483,103 @@ for (const [action, act] of [
     ).toBeVisible();
   });
 }
+
+const openAccount = (page: Page, email: string) =>
+  page.getByRole("link", { name: email }).click();
+
+for (const [how, leave] of [
+  [
+    "a sessão foi encerrada e a pessoa troca de página",
+    async (page: Page, email: string) => {
+      await api(page, "/auth/sign-out", { method: "POST" });
+      await openAccount(page, email);
+    },
+  ],
+  [
+    "o cookie venceu e a pessoa troca de página",
+    async (page: Page, email: string) => {
+      await page.context().clearCookies();
+      await openAccount(page, email);
+    },
+  ],
+  [
+    "a sessão foi encerrada e a pessoa exclui um link",
+    async (page: Page) => {
+      await api(page, "/auth/sign-out", { method: "POST" });
+      await page.getByRole("button", { name: /^Excluir/ }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Excluir" })
+        .click();
+    },
+  ],
+] as const) {
+  test(`o botão voltar não mostra os dados quando ${how}`, async ({ page }) => {
+    const { email } = await signIn(page);
+    const { id, code } = await createLink(page, "https://nestjs.com/");
+    await page.goto(`/links/${id}`);
+    await page.getByRole("link", { name: /Voltar/ }).click();
+    await expect(page.getByRole("listitem")).toContainText(`/${code}`);
+
+    await leave(page, email);
+
+    await signInPageReloaded(page);
+    await expect(
+      page.getByRole("heading", { name: "Entrar no linkurto" }),
+    ).toBeVisible();
+    // O Next.js guarda escondidas as páginas visitadas.
+    expect(await page.content()).not.toContain(email);
+    await page.goBack();
+    await signInPageReloaded(page);
+    await expect(
+      page.getByRole("heading", { name: "Entrar no linkurto" }),
+    ).toBeVisible();
+    expect(await page.content()).not.toContain(email);
+    expect(await page.content()).not.toContain(code);
+  });
+}
+
+test("quando a sessão acaba, /entrar recarrega uma vez só e o teclado segue no lugar", async ({
+  page,
+}) => {
+  const { email } = await signIn(page);
+  await page.goto("/");
+  await expect(emptyList(page)).toBeVisible();
+  await api(page, "/auth/sign-out", { method: "POST" });
+  const loads: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) {
+      loads.push(new URL(request.url()).pathname);
+    }
+  });
+
+  await openAccount(page, email);
+  await signInPageReloaded(page);
+  await page.waitForLoadState("networkidle");
+
+  await expect(page).toHaveTitle("Entrar · linkurto");
+  // O foco começa no topo, como em qualquer página aberta do zero.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("textbox", { name: "E-mail" })).toBeFocused();
+  expect(loads).toEqual(["/entrar"]);
+});
+
+test("sem sessão antes, /entrar não recarrega", async ({ page }) => {
+  const loads: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) {
+      loads.push(new URL(request.url()).pathname);
+    }
+  });
+
+  await page.goto("/entrar");
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL("/criar-conta");
+  await page.getByRole("link", { name: "Entrar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Entrar no linkurto" }),
+  ).toBeFocused();
+  await page.waitForLoadState("networkidle");
+
+  expect(loads).toEqual(["/entrar"]);
+});

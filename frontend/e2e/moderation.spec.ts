@@ -1,6 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { api, createAccount, createLink, fakeApi, moderate, PASSWORD, signIn } from "./api";
+import {
+  api,
+  createAccount,
+  createLink,
+  fakeApi,
+  moderate,
+  PASSWORD,
+  signIn,
+  signInPageReloaded,
+} from "./api";
 
 const MAIL = /^\S+@\S+$/;
 
@@ -98,6 +107,7 @@ test("uma conta bloqueada sai na hora, e a entrada mostra o contato", async ({
 
   await page.reload();
   await expect(page).toHaveURL("/entrar");
+  await signInPageReloaded(page);
   const emailField = page.getByRole("textbox", { name: "E-mail" });
   await emailField.fill(email);
   await page.getByRole("textbox", { name: "Senha" }).fill(PASSWORD);
