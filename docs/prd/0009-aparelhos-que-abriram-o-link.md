@@ -78,7 +78,7 @@ Uma página pode pedir ao navegador que carregue os links dela antes do clique (
 
 - [x] Um acesso com `prefetch` no cabeçalho `Sec-Purpose` redireciona como os outros, mas não conta o clique, não registra o aparelho e não envia o cookie. Vale também para `prefetch;prerender`, quando o navegador já monta a página de destino.
 
-Dava para testar códigos sem parar e descobrir para onde levam os links dos outros. São só 47.952 códigos próprios de 3 caracteres. Em 30/12/2026, a pessoa responsável aprovou esta mudança:
+Dava para testar códigos sem parar e descobrir para onde levam os links dos outros. São só 47.952 códigos próprios de 3 caracteres. Em 30/12/2026, a pessoa responsável aprovou esta mudança, entregue no [PR #52](https://github.com/pherivelton/linkurto/pull/52):
 
 - [x] Um endereço que tenta mais de 30 códigos diferentes que não existem em 15 minutos recebe 429 em qualquer código, inclusive nos que existem, por até 15 minutos. `GET` e `HEAD` somam na mesma contagem.
 - [x] O mesmo código conta uma vez só, para um link excluído com muitos visitantes não bloquear uma empresa inteira. Um link expirado ou desativado e o que nunca seria um código, como `favicon.ico`, não contam.
