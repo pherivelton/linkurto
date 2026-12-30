@@ -950,24 +950,42 @@ describe('Links (e2e)', () => {
       expect(await savedClicks()).toHaveLength(61);
     });
 
-    it('um bloco IPv6 /48 inteiro conta 3.000 acessos por minuto', async () => {
-      const { code } = await createLink('https://nestjs.com');
-      // 3.000 acessos de verdade demorariam: aqui só a contagem é de verdade.
+    /** Conta sem gravar: milhares de acessos de verdade demorariam. */
+    const countOnly = async (
+      openLinks: (openFrom: (ip: string) => Promise<unknown>) => Promise<void>,
+    ) => {
       const service = app.get(LinksService);
       const getUrl = vi.spyOn(service, 'getUrl').mockResolvedValue('');
       const register = vi.spyOn(service, 'registerClick').mockResolvedValue();
       const response = { cookie: vi.fn() } as unknown as Response;
-      const controller = app.get(RedirectController);
       try {
-        for (let i = 0; i < 3000; i++) {
-          const ip = `2001:db8:0:${(i % 100).toString(16)}::1`;
-          await controller.open(code, ip, response);
-        }
-        expect(register).toHaveBeenCalledTimes(3000);
+        await openLinks((ip) =>
+          app.get(RedirectController).open('codigo', ip, response),
+        );
+        return register.mock.calls.length;
       } finally {
         getUrl.mockRestore();
         register.mockRestore();
       }
+    };
+
+    it('pedidos que chegam no mesmo instante não passam do limite', async () => {
+      const accepted = await countOnly(async (openFrom) => {
+        await Promise.all(
+          Array.from({ length: 100 }, () => openFrom('203.0.113.1')),
+        );
+      });
+
+      expect(accepted).toBe(60);
+    });
+
+    it('um bloco IPv6 /48 inteiro conta 3.000 acessos por minuto', async () => {
+      const { code } = await createLink('https://nestjs.com');
+      const accepted = await countOnly(async (openFrom) => {
+        for (let i = 0; i < 3000; i++)
+          await openFrom(`2001:db8:0:${(i % 100).toString(16)}::1`);
+      });
+      expect(accepted).toBe(3000);
       const openFrom = (ip: string) =>
         open(code).set('X-Forwarded-For', ip).expect(302);
 
