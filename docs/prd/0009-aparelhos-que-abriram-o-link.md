@@ -74,6 +74,10 @@ Um só endereço conseguia encher a lista com aparelhos falsos em minutos, e os 
 
 O cursor é a data do último acesso mais o `id`, e não um número de linhas a pular, porque a ordem muda a cada clique.
 
+Uma página pode pedir ao navegador que carregue os links dela antes do clique (`speculationrules`), e o dono do link via os dados de quem só abriu a página. Em 30/12/2026, a pessoa responsável pediu esta mudança:
+
+- [x] Um acesso com `prefetch` no cabeçalho `Sec-Purpose` redireciona como os outros, mas não conta o clique, não registra o aparelho e não envia o cookie. Vale também para `prefetch;prerender`, quando o navegador já monta a página de destino.
+
 ## Fora do escopo
 
 - Posição exata pelo GPS.
@@ -160,6 +164,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | Provocar falhas para encher `click_failures` | só um acesso dentro do limite por IP chega a gravar, e as falhas também são apagadas depois de 30 dias |
 | Dados de quem clicou irem parar na tabela de falhas | dela fazem parte só o código e a mensagem do erro. O PostgreSQL põe os valores da linha em outro campo, que não é guardado |
 | Pôr o link como imagem em um site ou e-mail e ver os dados de quem só abriu a página | o navegador avisa, em `Sec-Fetch-Dest`, que não é um clique, e nada é registrado |
+| Fazer o navegador carregar o link antes do clique e ver os dados de quem só abriu a página | o navegador avisa em `Sec-Purpose`, e nada é registrado |
 | Vazar os dados do banco | só fica o necessário para a tela, por até 30 dias. IPs não vão para os logs |
 | Criar um link só para descobrir o IP e a cidade de alguém | **risco que permanece**, porque é o que a funcionalidade faz. A página `/privacidade` avisa, mas quem clica não a vê antes |
 
@@ -168,7 +173,8 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
 - Navegadores e leitores de e-mail que não enviam `Sec-Fetch-Dest` contam também o link usado como imagem. Sem HTTPS, nenhum envia, a não ser em `localhost`.
 - Um clique de verdade em um link que abre dentro de um `iframe` não conta: o navegador não o distingue de um `iframe` que só carregou o link.
-- Um site pode pedir ao Chrome que carregue o link antes do clique (`speculationrules`), e esse acesso talvez conte. Não foi testado. Se acontecer, a saída é ler o cabeçalho `Sec-Purpose`.
+- Se a pessoa clica em um link que o navegador já tinha carregado, o clique não conta: o Chromium 161 usa a resposta guardada, mesmo com `no-store`, e não chama a API de novo. Contar menos foi preferido a registrar quem não clicou.
+- Um navegador que carregue o link antes do clique sem enviar `Sec-Purpose` ainda conta. Só o Chromium foi testado.
 - Outro navegador, uma aba anônima ou cookies apagados contam como um aparelho novo.
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.

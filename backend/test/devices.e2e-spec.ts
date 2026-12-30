@@ -205,6 +205,24 @@ describe('Aparelhos (e2e)', () => {
       },
     );
 
+    it.each(['prefetch', 'prefetch;prerender', 'prefetch;anonymous-client-ip'])(
+      'um link carregado antes do clique abre sem registrar: %s',
+      async (purpose) => {
+        const response = await open(link.code, DEVICE)
+          .set('Sec-Fetch-Dest', 'document')
+          .set('Sec-Purpose', purpose)
+          .expect(302)
+          .expect('Location', 'https://nestjs.com');
+
+        expect(response.get('Set-Cookie')).toBeUndefined();
+        expect(await savedDevices()).toEqual([]);
+        expect(await query('SELECT id FROM clicks')).toEqual([]);
+        expect(await query('SELECT clicks FROM links')).toEqual([
+          { clicks: 0 },
+        ]);
+      },
+    );
+
     it('aberto em um navegador, registra', async () => {
       await open().set('Sec-Fetch-Dest', 'document').expect(302);
 

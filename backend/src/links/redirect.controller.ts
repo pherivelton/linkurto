@@ -68,12 +68,16 @@ export class RedirectController {
     @Headers('cookie') cookies?: string,
     @Headers('user-agent') userAgent?: string,
     @Headers('sec-fetch-dest') destination = 'document',
+    @Headers('sec-purpose') purpose = '',
   ): Promise<HttpRedirectResponse> {
     // Antes da contagem, para um código inventado não ocupar memória.
     const url = await this.links.getUrl(code);
-    // O link em uma imagem ou em outro pedaço de uma página: ninguém clicou, e
-    // registrar daria ao dono do link os dados de quem só viu a página.
-    if (destination !== 'document') return { url, statusCode: 302 };
+    // O link em uma imagem ou em outro pedaço de uma página, ou carregado pelo
+    // navegador antes do clique: ninguém clicou, e registrar daria ao dono do
+    // link os dados de quem só viu a página.
+    if (destination !== 'document' || purpose.includes('prefetch')) {
+      return { url, statusCode: 302 };
+    }
     const address = clientAddress(ip);
     // O que não é um IP conta junto, para um texto diferente a cada vez não
     // escapar do limite.
