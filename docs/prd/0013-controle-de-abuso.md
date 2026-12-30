@@ -40,8 +40,9 @@ Comandos, na pasta `backend`:
 
 - [x] `npm run moderate -- show-link <código>` mostra a URL, o site que ela abre, as datas de criação e de troca da URL, o total de cliques, o e-mail da conta e se algo está bloqueado. Caracteres de controle na URL aparecem escritos, sem agir no terminal.
 - [x] `disable-link`, `enable-link`, `disable-account` e `enable-account` fazem a mudança e dizem o resultado. Os de link recebem o código, e os de conta, o e-mail.
+- [x] `delete-account` exclui a conta do e-mail, mesmo bloqueada, com o mesmo resultado da exclusão pela tela: os links desativados um a um ficam, sem dono, e os códigos dos outros são aposentados. Se uma parte falhar, ou sem a chave dos códigos, nada é apagado. Acrescentado depois da entrega.
 - [x] Código ou e-mail que não existe, ou comando errado, mostra uma mensagem clara, não muda nada e termina com erro.
-- [x] Repetir um comando não dá erro nem muda a data do bloqueio.
+- [x] Repetir um comando não dá erro nem muda a data do bloqueio. A exceção é `delete-account`: sem a conta, ele termina com erro, e, se a pessoa já se cadastrou de novo, exclui a conta nova.
 
 Denúncia:
 
@@ -79,6 +80,7 @@ Uma migration acrescenta `disabledAt` (`timestamptz`, pode ficar vazia) às tabe
 | 30 links por hora | sobra para quem cria à mão e barra um programa |
 | Contagem na memória, com o `@nestjs/throttler` | já é usada no login e nos cliques |
 | Desbloquear também apaga as sessões | uma entrada que já tinha passado pela senha no instante do bloqueio pode gravar a sessão sem que ele a veja, e ela voltaria a valer |
+| Excluir uma conta bloqueada libera o e-mail dela | guardar o e-mail de quem pediu para ser excluído seria manter um dado pessoal. A pessoa pode se cadastrar de novo, e a ajuda do comando avisa |
 | Os comandos usam o banco direto, sem subir a API | subi-la começaria também a limpeza diária |
 | O contato fica na tela, e não na resposta da API | ele já está em `PRIVACY_EMAIL`, do frontend, e uma cópia no backend poderia ficar diferente |
 | A própria consulta que abre, muda ou apaga o link confere os dois bloqueios | conferir antes deixaria um bloqueio passar no meio |
@@ -102,6 +104,7 @@ Levantadas com a skill `security-and-hardening`.
 | Reativar o link no meio da exclusão da conta | a exclusão mantém desativado todo link que sobra |
 | Voltar à versão anterior do sistema devolver o link ao golpista | desfazer a migration deixa os links bloqueados expirados e sem dono, de vez. As contas bloqueadas voltam a entrar, então é preciso anotar quais são antes |
 | Usar os comandos sem permissão | eles só rodam no servidor, com acesso ao banco. A API não tem nenhuma rota para isso |
+| Pedir por e-mail a exclusão da conta de outra pessoa | o comando não confere quem pediu. O README manda confirmar antes, pelo e-mail da conta |
 | Denúncias falsas para derrubar o link de alguém | nada é automático: uma pessoa decide, e dá para reativar |
 | O e-mail da conta aparecer onde não deve | só `show-link` o mostra, no terminal de quem administra |
 | Descobrir pela entrada que uma conta está bloqueada | só quem acerta a senha vê o aviso |
@@ -113,7 +116,8 @@ Levantadas com a skill `security-and-hardening`.
 - Várias contas somam vários limites.
 - Quem clica vai direto ao destino e não vê o linkurto, então pode não saber onde denunciar.
 - Alguém precisa ler as denúncias. Não há prazo nem aviso automático.
-- Uma conta bloqueada não consegue se excluir. A pessoa pede por e-mail. Quem administra desativa os links de abuso, um por um, e desbloqueia a conta para a própria pessoa a excluir. Apagar direto no banco liberaria os códigos, como diz o [PRD 0015](0015-codigo-que-nao-volta.md).
+- Uma conta bloqueada não consegue se excluir. A pessoa pede por e-mail, e quem administra usa `delete-account`. Apagar direto no banco liberaria os códigos, como diz o [PRD 0015](0015-codigo-que-nao-volta.md).
+- Excluir uma conta bloqueada apaga os links que não foram desativados um a um. Eles não voltam ao ar, mas respondem 404, sem o aviso de link desativado.
 - O site que `show-link` mostra pode redirecionar para outro. Seguir o endereço faria o servidor abrir qualquer site. Por isso a denúncia pede o destino.
 - Quem criou um golpe pode excluir o link antes da análise. O código ficava livre, e o [PRD 0015](0015-codigo-que-nao-volta.md) mudou isso.
 - Se o link for desativado com a lista aberta, os botões continuam nela até a página ser recarregada. Tentar editar ou excluir mostra o motivo.

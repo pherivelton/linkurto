@@ -1,4 +1,10 @@
+import { deleteAccount } from './auth/delete-account.js';
+import { Session } from './auth/session.entity.js';
+import { User } from './auth/user.entity.js';
+import { envSchema } from './config/env.js';
 import db from './database/data-source.js';
+import { Link } from './links/link.entity.js';
+import { RetiredCode } from './links/retired-code.entity.js';
 
 // Os comandos de quem administra: npm run moderate. Usam o banco direto, porque
 // subir a API inteira começaria também a limpeza diária.
@@ -7,7 +13,13 @@ const USAGE = `Como usar, na pasta backend:
   npm run moderate -- disable-link <código>
   npm run moderate -- enable-link <código>
   npm run moderate -- disable-account <e-mail>
-  npm run moderate -- enable-account <e-mail>`;
+  npm run moderate -- enable-account <e-mail>
+  npm run moderate -- delete-account <e-mail>
+
+delete-account não tem volta, e vale também para uma conta bloqueada:
+- os links desativados um a um ficam, sem dono, e mostram que foram desativados;
+- os outros são apagados. Para um link de abuso ficar, use disable-link antes;
+- o e-mail fica livre, e a pessoa pode se cadastrar de novo.`;
 
 /** Um pedido que não dá para atender. A mensagem vai para o terminal. */
 class Refusal extends Error {}
@@ -111,6 +123,25 @@ async function enableAccount(email: string): Promise<string> {
   return `A conta ${email} não está bloqueada. A pessoa precisa entrar de novo.`;
 }
 
+async function removeAccount(email: string): Promise<string> {
+  // Antes de apagar: sem a chave certa, os códigos dos links ficariam livres.
+  const key = envSchema.shape.RETIRED_CODES_KEY.safeParse(
+    process.env.RETIRED_CODES_KEY,
+  );
+  if (!key.success)
+    throw new Refusal(`RETIRED_CODES_KEY: ${key.error.issues[0].message}`);
+  await db.transaction(async (manager) => {
+    const user = await manager.findOne(User, {
+      where: { email: email.toLowerCase() },
+      select: { id: true },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!user) throw new Refusal(`Não existe uma conta com ${visible(email)}.`);
+    await deleteAccount(manager, user.id, key.data);
+  });
+  return `A conta ${email} foi excluída. O e-mail está livre: a pessoa pode se cadastrar de novo.`;
+}
+
 const format = (date: Date) =>
   date.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
@@ -130,12 +161,15 @@ const COMMANDS = new Map([
   ['enable-link', enableLink],
   ['disable-account', disableAccount],
   ['enable-account', enableAccount],
+  ['delete-account', removeAccount],
 ]);
 
 const [name, target, ...extra] = process.argv.slice(2);
 const command = COMMANDS.get(name);
 try {
   if (!command || !target || extra.length > 0) throw new Refusal(USAGE);
+  // As que `deleteAccount` usa. O padrão do data-source.ts só acha as compiladas.
+  db.setOptions({ entities: [Link, RetiredCode, Session, User] });
   await db.initialize();
   console.log(await command(target));
 } catch (error) {
