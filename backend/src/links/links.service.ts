@@ -8,7 +8,13 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Raw, Repository, type FindOptionsWhere } from 'typeorm';
+import {
+  IsNull,
+  Raw,
+  Repository,
+  type EntityManager,
+  type FindOptionsWhere,
+} from 'typeorm';
 import {
   isForeignKeyViolation,
   isUniqueViolation,
@@ -27,6 +33,9 @@ import { deleteLinks, isRetired } from './retired-codes.js';
 
 const MAX_ATTEMPTS = 5;
 const MAX_LINKS = 1000;
+// Cliques com data e origem de cada link em 24 horas. O limite por endereço não
+// basta: muitos endereços juntos encheriam o disco.
+const MAX_SAVED_CLICKS = 10_000;
 
 // Vai no próprio comando que abre, muda ou apaga o link: conferir antes deixaria
 // um bloqueio passar no meio. "id" e o segundo "disabledAt" são da conta.
@@ -157,8 +166,9 @@ export class LinksService {
 
   /**
    * Uma falha ao gravar não impede o link de abrir: ela fica registrada, e só o
-   * clique se perde. `countNewDevice` conta um aparelho que o link ainda não tem e
-   * diz se ele pode entrar na lista.
+   * clique se perde. Acima do teto de cliques gravados, o link só soma no total e
+   * atualiza os aparelhos que já tem. `countNewDevice` conta um aparelho que o link
+   * ainda não tem e diz se ele pode entrar na lista.
    */
   async registerClick(
     code: string,
@@ -200,13 +210,14 @@ export class LinksService {
         .execute();
       const [link] = raw as Pick<Link, 'id'>[];
       if (!link) return false;
-      await manager.insert(Click, { linkId: link.id, referrer });
-      // O UPDATE acima prende o link, então dois cliques do mesmo aparelho novo não
-      // chegam juntos aqui.
+      // O UPDATE acima prende o link, então dois cliques nele não chegam juntos aqui:
+      // nem passam do teto, nem criam duas vezes o mesmo aparelho.
+      const isFull = await hasMaxSavedClicks(manager, link.id);
+      if (!isFull) await manager.insert(Click, { linkId: link.id, referrer });
       const { deviceId } = device;
       if (
         (await manager.existsBy(LinkDevice, { linkId: link.id, deviceId })) ||
-        (await countNewDevice())
+        (!isFull && (await countNewDevice()))
       )
         await this.devices.save(manager, link.id, device);
       return true;
@@ -251,6 +262,20 @@ export class LinksService {
       ? new LinkDisabledException()
       : linkNotFound();
   }
+}
+
+/** Pelo índice, leva uns 4 ms em um link no teto e quase nada nos outros. */
+async function hasMaxSavedClicks(
+  manager: EntityManager,
+  linkId: number,
+): Promise<boolean> {
+  const rows = await manager.query<unknown[]>(
+    `SELECT 1 FROM clicks
+     WHERE "linkId" = $1 AND "createdAt" > now() - interval '24 hours'
+     OFFSET $2 LIMIT 1`,
+    [linkId, MAX_SAVED_CLICKS - 1],
+  );
+  return rows.length > 0;
 }
 
 /** O prazo é sempre comparado com o relógio do banco, e não com o da API. */

@@ -14,7 +14,7 @@ Ver, para cada link, os cliques por dia e os sites de onde eles vieram.
 
 Registro:
 
-- [x] Cada `GET /:code` que redireciona registra a data e a origem do clique, além de somar no total. O [PRD 0009](0009-aparelhos-que-abriram-o-link.md) criou exceções, como o link usado em uma imagem ou carregado antes do clique.
+- [x] Cada `GET /:code` que redireciona registra a data e a origem do clique, além de somar no total. O [PRD 0009](0009-aparelhos-que-abriram-o-link.md) criou exceções, como o link usado em uma imagem ou carregado antes do clique, e um teto de cliques registrados por link.
 - [x] O registro e a soma acontecem juntos: se um falhar, o outro também não acontece. Acessos simultâneos são todos registrados.
 - [x] `HEAD`, link inexistente e link expirado não registram nada.
 - [x] A origem é só o domínio do site anterior, como `github.com`. Sem essa informação, ou com um valor inválido, o clique entra como "Direto ou desconhecido", e o redirecionamento funciona igual.

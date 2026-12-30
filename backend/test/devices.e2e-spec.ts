@@ -1,4 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,6 +9,7 @@ import { DataSource } from 'typeorm';
 import type { LinkDevices } from '../src/links/devices.service.js';
 import type { LinkDevice } from '../src/links/link-device.entity.js';
 import type { Link } from '../src/links/link.entity.js';
+import { LinksService } from '../src/links/links.service.js';
 import { cityFile } from './city-file.js';
 import { resetApp, signUp, startApp } from './start-app.js';
 
@@ -265,12 +267,28 @@ describe('Aparelhos (e2e)', () => {
         return clicks;
       };
 
-      const openMany = (count: number, ip?: string) =>
+      const openMany = (count: number, ip?: string, code = link.code) =>
         Promise.all(
           Array.from({ length: count }, () =>
-            open(link.code, `__Host-device=${randomUUID()}`, ip).expect(302),
+            open(code, `__Host-device=${randomUUID()}`, ip).expect(302),
           ),
         );
+
+      /** Conta os aparelhos aceitos sem gravar: 200 gravações demorariam. */
+      const countOnly = async (openLinks: () => Promise<void>) => {
+        let accepted = 0;
+        const register = vi
+          .spyOn(app.get(LinksService), 'registerClick')
+          .mockImplementation(async (_code, _referrer, _visitor, count) => {
+            if (await count()) accepted++;
+          });
+        try {
+          await openLinks();
+        } finally {
+          register.mockRestore();
+        }
+        return accepted;
+      };
 
       afterEach(() => {
         vi.useRealTimers();
@@ -316,6 +334,56 @@ describe('Aparelhos (e2e)', () => {
         await open(other.code, '', '2001:db8::1').expect(302);
 
         expect(await savedDevices()).toHaveLength(22);
+      });
+
+      it('um bloco IPv6 /48 inteiro acrescenta 200, somando os links', async () => {
+        const other = await createLink('https://nextjs.org');
+        const accepted = await countOnly(async () => {
+          for (let i = 0; i < 10; i++) await openMany(20, `2001:db8:0:${i}::1`);
+        });
+        expect(accepted).toBe(200);
+        // Recusado, um endereço novo não pode ocupar a memória por 24 horas.
+        const { storage } = app.get<ThrottlerStorageService>(ThrottlerStorage);
+        const counts = () =>
+          [...storage.keys()].filter((key) => key.startsWith('new-device:'));
+        const before = counts();
+
+        await open(other.code, '', '2001:db8:0:ffff::1').expect(302);
+
+        expect(await savedDevices()).toHaveLength(0);
+        expect(counts()).toEqual(before);
+        await open(other.code, '', '2001:db8:1::1').expect(302);
+        expect(await savedDevices()).toHaveLength(1);
+      });
+
+      it('quem passa do próprio limite não gasta o do bloco /48', async () => {
+        const links = [link];
+        for (const path of ['a', 'b', 'c'])
+          links.push(await createLink(`https://nextjs.org/${path}`));
+        const accepted = await countOnly(async () => {
+          for (const { code } of links) await openMany(51, '2001:db8::1', code);
+        });
+        expect(accepted).toBe(80); // De 204 tentativas.
+
+        await open(link.code, '', '2001:db8:0:1::1').expect(302);
+
+        expect(await savedDevices()).toHaveLength(1);
+      });
+
+      it('com 10.000 cliques gravados em 24 horas, só atualiza os que já estão', async () => {
+        await open(link.code, DEVICE).expect(302);
+        await query(
+          'INSERT INTO clicks ("linkId") SELECT $1 FROM generate_series(1, 9999)',
+          [link.id],
+        );
+
+        await open(link.code, DEVICE).expect(302);
+        await open().expect(302);
+
+        expect(await savedDevices()).toEqual([
+          expect.objectContaining({ clicks: 2 }),
+        ]);
+        expect(await totalClicks()).toBe(3);
       });
 
       it('24 horas depois, o endereço pode acrescentar de novo', async () => {

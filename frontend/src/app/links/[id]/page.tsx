@@ -74,7 +74,8 @@ async function Stats({ params, searchParams }: PageProps<"/links/[id]">) {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {clicksLabel(stats.withoutHistory)}{" "}
             {stats.withoutHistory === 1 ? "conta" : "contam"} só no total: a data
-            e a origem ficam guardadas por 30 dias.
+            e a origem ficam guardadas por 30 dias, de até 10.000 cliques a cada
+            24 horas.
           </p>
         )}
         <Link

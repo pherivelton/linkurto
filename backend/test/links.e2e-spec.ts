@@ -2,6 +2,7 @@ import { GoneException, Logger, NotFoundException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ThrottlerException } from '@nestjs/throttler';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import type { Response } from 'express';
 import { createHmac, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource, type Repository } from 'typeorm';
@@ -949,6 +950,71 @@ describe('Links (e2e)', () => {
       expect(await savedClicks()).toHaveLength(61);
     });
 
+    it('um bloco IPv6 /48 inteiro conta 3.000 acessos por minuto', async () => {
+      const { code } = await createLink('https://nestjs.com');
+      // 3.000 acessos de verdade demorariam: aqui só a contagem é de verdade.
+      const service = app.get(LinksService);
+      const getUrl = vi.spyOn(service, 'getUrl').mockResolvedValue('');
+      const register = vi.spyOn(service, 'registerClick').mockResolvedValue();
+      const response = { cookie: vi.fn() } as unknown as Response;
+      const controller = app.get(RedirectController);
+      try {
+        for (let i = 0; i < 3000; i++) {
+          const ip = `2001:db8:0:${(i % 100).toString(16)}::1`;
+          await controller.open(code, ip, response);
+        }
+        expect(register).toHaveBeenCalledTimes(3000);
+      } finally {
+        getUrl.mockRestore();
+        register.mockRestore();
+      }
+      const openFrom = (ip: string) =>
+        open(code).set('X-Forwarded-For', ip).expect(302);
+
+      await openFrom('2001:db8:0:ffff::1');
+      expect(await savedClicks()).toHaveLength(0);
+
+      await openFrom('2001:db8:1::1');
+      await openFrom('203.0.113.1');
+      expect(await savedClicks()).toHaveLength(2);
+    });
+
+    describe('teto de cliques gravados por link', () => {
+      const saveClicks = (linkId: number, count: number, age: string) =>
+        app.get(DataSource).query(
+          `INSERT INTO clicks ("linkId", "createdAt")
+           SELECT $1, now() - $3::interval FROM generate_series(1, $2)`,
+          [linkId, count, age],
+        );
+
+      it('com 10.000 em 24 horas, os outros abrem e só somam no total', async () => {
+        const link = await createLink('https://nestjs.com');
+        await saveClicks(link.id, 9_995, '23 hours');
+
+        await Promise.all(
+          Array.from({ length: 10 }, () =>
+            open(link.code)
+              .expect(302)
+              .expect('Location', 'https://nestjs.com'),
+          ),
+        );
+
+        expect(await savedClicks()).toHaveLength(10_000);
+        expect(await total()).toBe(10);
+      });
+
+      it('não conta os de outro link nem os de mais de 24 horas', async () => {
+        const other = await createLink('https://nextjs.org');
+        const link = await createLink('https://nestjs.com');
+        await saveClicks(other.id, 10_000, '1 hour');
+        await saveClicks(link.id, 10_000, '25 hours');
+
+        await open(link.code).expect(302);
+
+        expect(await savedClicks()).toHaveLength(20_001);
+      });
+    });
+
     describe('se o registro falhar', () => {
       const savedFailures = () =>
         app
@@ -1337,6 +1403,39 @@ describe('Links (e2e)', () => {
 
         await visit('nada-30', '2001:db8::2').expect(429);
         await visit('nada-30', '2001:db8:0:1::1').expect(404);
+      });
+
+      it('um bloco IPv6 /48 inteiro tenta 300 códigos diferentes', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        for (let network = 0; network < 10; network++) {
+          await Promise.all(
+            Array.from({ length: 30 }, (_, i) =>
+              visit(`nada-${network}-${i}`, `2001:db8:0:${network}::1`).expect(
+                404,
+              ),
+            ),
+          );
+        }
+        await visit(code, '2001:db8:0:ffff::1').expect(302);
+
+        await visit('nada-300', '2001:db8:0:ffff::1').expect(429);
+
+        await visit(code, '2001:db8:0:fffe::1').expect(429);
+        await visit(code, '2001:db8:1::1').expect(302);
+      });
+
+      it('no bloco /48, um link excluído e muito aberto conta uma vez só', async () => {
+        const { code } = await createLink('https://nestjs.com');
+
+        for (let batch = 0; batch < 10; batch++) {
+          await Promise.all(
+            Array.from({ length: 31 }, (_, i) =>
+              visit('excluido', `2001:db8:0:${batch}${i}::1`).expect(404),
+            ),
+          );
+        }
+
+        await visit(code, '2001:db8:0:ffff::1').expect(302);
       });
 
       it('pedidos simultâneos não passam do limite', async () => {

@@ -79,7 +79,7 @@ Correções da auditoria de segurança de 24/12/2026:
 - [x] Ter como desativar um link malicioso criado por outra pessoa e um contato para denúncias. Feito no [PRD 0013](0013-controle-de-abuso.md).
 - [ ] Rever a senha do banco, que hoje é a do exemplo, e trocar o usuário, que hoje tem poder total sobre o servidor de banco, por um comum.
 - [x] Limitar a criação de links. Uma conta criou 300 em 5 segundos, e poderia ocupar todos os códigos bons. Feito no [PRD 0013](0013-controle-de-abuso.md): 30 por hora em cada conta.
-- [ ] Se o serviço atender em IPv6, limitar também os cliques de um bloco `/48`. Hoje cada `/64` tem o próprio limite, e um `/48` tem 65.536 deles.
+- [x] Se o serviço atender em IPv6, limitar também os cliques de um bloco `/48`. Cada `/64` tinha só o próprio limite, e um `/48` tem 65.536 deles. Feito no [PRD 0009](0009-aparelhos-que-abriram-o-link.md#mudanças-depois-da-entrega).
 - [x] Limitar os cliques que viram registro e decidir por quanto tempo guardá-los. Cada acesso grava uma linha, sem exigir login. Feito no [PRD 0009](0009-aparelhos-que-abriram-o-link.md).
 - [ ] Trocar o e-mail de `PRIVACY_EMAIL` pelo definitivo e tirar a dúvida jurídica do [PRD 0009](0009-aparelhos-que-abriram-o-link.md#limites-conhecidos) sobre o consentimento.
 - [x] Limitar os pedidos por conta a `/links/:id/stats` e `/links/:id/devices`. Com 500 mil aparelhos em um link, a consulta leva 0,1 s, e dava para repeti-la sem parar. Feito no [PRD 0013](0013-controle-de-abuso.md): 60 por minuto em cada conta.
