@@ -610,6 +610,35 @@ describe('Controle de abuso (e2e)', () => {
       expect(await everything()).toEqual(before);
     });
 
+    it('um link criado no meio da exclusão não sobra', async () => {
+      const waiting = (count: number) =>
+        vi.waitFor(async () => {
+          const rows = await sql(`SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`);
+          expect(rows).toHaveLength(count);
+        }, 5000);
+      // Prende o link da Ana: a exclusão começa e para no meio.
+      const blocker = app.get(DataSource).createQueryRunner();
+      await blocker.startTransaction();
+      let deletion: ReturnType<typeof moderate>;
+      let creation: Promise<request.Response>;
+      try {
+        await blocker.query('SELECT 1 FROM links FOR UPDATE');
+        deletion = moderate('delete-account', ana.email);
+        await waiting(1);
+        const body = { url: 'https://a.com', code: 'novo' };
+        creation = post('/links', body, cookie).then((response) => response);
+        await waiting(2);
+      } finally {
+        await blocker.rollbackTransaction();
+        await blocker.release();
+      }
+
+      expect((await deletion).ok).toBe(true);
+      expect((await creation).status).toBe(401);
+      expect(await sql('SELECT code FROM links')).toEqual([]);
+    });
+
     it.each([
       ['sem a chave', undefined, 'é obrigatória'],
       ['com uma chave curta', 'curta', 'deve ter pelo menos 32 caracteres'],

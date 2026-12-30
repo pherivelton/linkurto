@@ -16,9 +16,10 @@ const USAGE = `Como usar, na pasta backend:
   npm run moderate -- enable-account <e-mail>
   npm run moderate -- delete-account <e-mail>
 
-delete-account não tem volta. Os links desativados um a um ficam, sem dono, e os
-outros são apagados. Mesmo que a conta esteja bloqueada,
-o e-mail fica livre, e a pessoa pode se cadastrar de novo.`;
+delete-account não tem volta, e vale também para uma conta bloqueada:
+- os links desativados um a um ficam, sem dono, e mostram que foram desativados;
+- os outros são apagados. Para um link de abuso ficar, use disable-link antes;
+- o e-mail fica livre, e a pessoa pode se cadastrar de novo.`;
 
 /** Um pedido que não dá para atender. A mensagem vai para o terminal. */
 class Refusal extends Error {}

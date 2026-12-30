@@ -60,7 +60,8 @@ export default function PrivacyPage() {
         <p>
           Se ninguém confirmar o e-mail, a conta é apagada em até 8 dias depois
           de criada, ou em até 2 dias depois do último link enviado, o que vier
-          por último. Uma conta bloqueada por abuso continua guardada.
+          por último. Uma conta bloqueada por abuso continua guardada até você
+          pedir para excluí-la.
         </p>
       </section>
       <section>

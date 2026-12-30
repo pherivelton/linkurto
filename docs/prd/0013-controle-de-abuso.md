@@ -42,7 +42,7 @@ Comandos, na pasta `backend`:
 - [x] `disable-link`, `enable-link`, `disable-account` e `enable-account` fazem a mudança e dizem o resultado. Os de link recebem o código, e os de conta, o e-mail.
 - [x] `delete-account` exclui a conta do e-mail, mesmo bloqueada, com o mesmo resultado da exclusão pela tela: os links desativados um a um ficam, sem dono, e os códigos dos outros são aposentados. Se uma parte falhar, ou sem a chave dos códigos, nada é apagado. Acrescentado depois da entrega.
 - [x] Código ou e-mail que não existe, ou comando errado, mostra uma mensagem clara, não muda nada e termina com erro.
-- [x] Repetir um comando não dá erro nem muda a data do bloqueio.
+- [x] Repetir um comando não dá erro nem muda a data do bloqueio. A exceção é `delete-account`: sem a conta, ele termina com erro, e, se a pessoa já se cadastrou de novo, exclui a conta nova.
 
 Denúncia:
 
