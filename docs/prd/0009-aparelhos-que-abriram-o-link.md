@@ -74,7 +74,7 @@ Um só endereço conseguia encher a lista com aparelhos falsos em minutos, e os 
 
 O cursor é a data do último acesso mais o `id`, e não um número de linhas a pular, porque a ordem muda a cada clique.
 
-Uma página pode pedir ao navegador que carregue os links dela antes do clique (`speculationrules`), e o dono do link via os dados de quem só abriu a página. Em 30/12/2026, a pessoa responsável pediu esta mudança:
+Uma página pode pedir ao navegador que carregue os links dela antes do clique (`speculationrules`), e o dono do link via os dados de quem só abriu a página. Em 30/12/2026, a pessoa responsável pediu esta mudança, entregue no [PR #51](https://github.com/pherivelton/linkurto/pull/51):
 
 - [x] Um acesso com `prefetch` no cabeçalho `Sec-Purpose` redireciona como os outros, mas não conta o clique, não registra o aparelho e não envia o cookie. Vale também para `prefetch;prerender`, quando o navegador já monta a página de destino.
 
