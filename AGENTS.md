@@ -23,6 +23,11 @@ Leia o [CONSTRAINTS.md](CONSTRAINTS.md) antes de codar. Não afrouxe a régua pa
 
 **Mudança sensível** é a que mexe com login, senha, sessão, permissão, segredos, dados pessoais, criação ou validação de URL, redirecionamento, geração de código, limite de requisições ou rota pública, ou que tem um risco relevante na lista do passo 3. Mudar só a aparência de uma tela dessas não conta.
 
+**Upload de arquivo e área de admin** ainda não existem e também são mudanças sensíveis. O PRD deles inclui, como requisitos com teste:
+
+- Upload: tamanho máximo, lista de tipos aceitos e conferência do conteúdo, e não só da extensão.
+- Admin: permissão conferida na API em cada rota, registro de quem fez o quê e segundo fator.
+
 Correções de bugs, dependências e ajustes de configuração não precisam de PRD. Siga os passos 4 a 9. Se a mudança for sensível, liste as ameaças na conversa antes de codar.
 
 ## Quando chamar agentes
