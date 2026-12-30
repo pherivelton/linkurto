@@ -1,6 +1,10 @@
 import { GoneException, Logger, NotFoundException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ThrottlerException } from '@nestjs/throttler';
+import {
+  ThrottlerException,
+  ThrottlerStorage,
+  ThrottlerStorageService,
+} from '@nestjs/throttler';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import type { Response } from 'express';
 import { createHmac, randomUUID } from 'node:crypto';
@@ -1344,6 +1348,11 @@ describe('Links (e2e)', () => {
         }
       };
 
+      const missCounts = () =>
+        [
+          ...app.get<ThrottlerStorageService>(ThrottlerStorage).storage.keys(),
+        ].filter((key) => key.startsWith('miss:'));
+
       it('depois de 30 em 15 minutos, nenhum código abre, nem os que existem', async () => {
         const { code } = await createLink('https://nestjs.com');
         // GET e HEAD somam na mesma contagem.
@@ -1439,16 +1448,28 @@ describe('Links (e2e)', () => {
         await visit('nada-300', '2001:db8:0:ffff::1').expect(429);
 
         await visit(code, '2001:db8:0:fffe::1').expect(429);
+        expect(missCounts()).not.toContain('miss:2001:db8:0:fffe::/64');
         await visit(code, '2001:db8:1::1').expect(302);
+      });
+
+      it('quem não erra nenhum código não ocupa memória', async () => {
+        const { code } = await createLink('https://nestjs.com');
+
+        await visit(code, '2001:db8::1').expect(302);
+        await visit(code, '2001:db8:0:1::1', 'head').expect(302);
+        await visit('favicon.ico', '203.0.113.1').expect(404);
+
+        expect(missCounts()).toEqual([]);
       });
 
       it('no bloco /48, um link excluído e muito aberto conta uma vez só', async () => {
         const { code } = await createLink('https://nestjs.com');
 
-        for (let batch = 0; batch < 10; batch++) {
+        // De 1000 a 1309, cada um é um /64 diferente.
+        for (let first = 1000; first < 1310; first += 31) {
           await Promise.all(
             Array.from({ length: 31 }, (_, i) =>
-              visit('excluido', `2001:db8:0:${batch}${i}::1`).expect(404),
+              visit('excluido', `2001:db8:0:${first + i}::1`).expect(404),
             ),
           );
         }

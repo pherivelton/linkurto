@@ -264,7 +264,7 @@ export class LinksService {
   }
 }
 
-/** Pelo índice, leva uns 4 ms em um link no teto e quase nada nos outros. */
+/** Usa o índice. O custo cresce com os cliques de 24 horas, até uns 4 ms no teto. */
 async function hasMaxSavedClicks(
   manager: EntityManager,
   linkId: number,

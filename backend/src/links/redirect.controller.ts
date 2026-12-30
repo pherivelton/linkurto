@@ -20,6 +20,7 @@ import {
   normalizeIp,
   ThrottlerException,
   ThrottlerStorage,
+  ThrottlerStorageService,
 } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { clientAddress } from '../common/client-address.js';
@@ -63,7 +64,8 @@ type Limits = Record<string, number>;
 export class RedirectController {
   constructor(
     private readonly links: LinksService,
-    @Inject(ThrottlerStorage) private readonly attempts: ThrottlerStorage,
+    @Inject(ThrottlerStorage)
+    private readonly attempts: ThrottlerStorageService,
   ) {}
 
   // Sem esta rota, o Express atenderia HEAD com o @Get abaixo e contaria o clique.
@@ -179,6 +181,8 @@ export class RedirectController {
 
   /** Com o limite 0, só lê: devolve o total mais 1, sem somar. */
   private async hits(key: string, ttl: number): Promise<number> {
+    // Mesmo só para ler, `increment` cria o registro, e cada endereço teria um.
+    if (!this.attempts.storage.has(key)) return 0;
     return (await this.count(key, 0, ttl)).totalHits - 1;
   }
 

@@ -91,7 +91,7 @@ O limite por endereço não bastava: muitos endereços juntos enchiam o banco co
 - [x] Um bloco `/48` inteiro conta até 3.000 acessos por minuto, acrescenta até 200 aparelhos novos em 24 horas e tenta até 300 códigos diferentes que não existem em 15 minutos, sempre somando todos os links. Os limites de cada endereço continuam valendo.
 - [x] Um clique ou aparelho recusado pelo limite do próprio endereço não gasta o do bloco.
 - [x] O mesmo código que não existe conta uma vez só no bloco inteiro, para um link excluído com muitos visitantes não bloquear uma rede de celular.
-- [x] Com o limite de aparelhos ou de códigos do bloco cheio, um endereço novo dele não ocupa mais memória.
+- [x] Com o limite do bloco cheio, um endereço novo dele não ocupa mais memória. Quem abre links sem errar nenhum código também não ocupa memória na contagem de códigos.
 - [x] As estatísticas dizem que a data e a origem ficam guardadas de até 10.000 cliques a cada 24 horas.
 
 ## Fora do escopo
@@ -150,7 +150,7 @@ A gravação é um `INSERT ... ON CONFLICT ("linkId", "deviceId") DO UPDATE`: é
 | Descobrir a cidade em um arquivo local, o DB-IP City Lite | o IP não vai para outra empresa, e o redirecionamento não espera outro site. É gratuito, sem cadastro, com atualização mensal e licença CC BY 4.0. O GeoLite2, da MaxMind, exige conta e chave |
 | O arquivo fica fora do git, no caminho da variável `GEOIP_DB` | é grande e muda todo mês. O README explica como baixar |
 | Passar do limite de cliques não responde 429 | o link precisa abrir sempre, e uma empresa inteira pode usar o mesmo IP |
-| Passar do limite de códigos que não existem responde 429 até nos que existem | se eles continuassem abrindo, daria para descobri-los do mesmo jeito. Com 30 em 15 minutos, um endereço leva uns 16 dias para testar todos os códigos de 3 caracteres |
+| Passar do limite de códigos que não existem responde 429 até nos que existem | se eles continuassem abrindo, daria para descobri-los do mesmo jeito. Com 30 em 15 minutos, um endereço leva uns 16 dias para testar todos os códigos de 3 caracteres, e um bloco `/48`, quase 2 |
 | Teto de 10.000 cliques gravados por link em 24 horas | um link comum não chega perto, e um atacado ocupa no máximo 300 mil linhas em 30 dias. A contagem é feita no banco, e não na memória, onde cada clique ocuparia espaço por 24 horas |
 | Um bloco `/48` tem 10 vezes o limite de um endereço | é o que uma empresa costuma receber, mas em uma rede de celular pode ter muita gente. Nos aparelhos novos, o limite soma todos os links, para a memória não crescer com o número de links |
 | Limpeza com um temporizador do próprio Node | é um único comando por dia e não justifica o `@nestjs/schedule` |
@@ -176,7 +176,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | Falsificar o IP com um `X-Forwarded-For` inventado | a API só lê esse cabeçalho dos servidores em `TRUST_PROXY` |
 | Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP, em cada link e no total, limite por bloco `/48`, até 10.000 cliques gravados por link em 24 horas e limpeza de 30 dias |
 | Usar os milhares de endereços de um bloco IPv6 para multiplicar os limites ou encher a memória | o bloco `/48` inteiro também tem limite, conferido antes de criar a contagem de um endereço |
-| Abrir um link sem parar para esconder das estatísticas os cliques de verdade | **risco que permanece**: depois de 10.000 em 24 horas, os outros só somam no total. Um endereço sozinho leva quase 3 horas para chegar lá |
+| Abrir um link sem parar para esconder das estatísticas os cliques de verdade | **risco que permanece**: depois de 10.000 em 24 horas, os outros só somam no total. Um endereço sozinho leva quase 3 horas para chegar lá, e um bloco `/48`, uns 4 minutos |
 | Esconder os aparelhos de verdade atrás de aparelhos falsos | até 20 aparelhos novos por IP em cada link em 24 horas, e páginas que chegam a todos |
 | Testar códigos até achar os links dos outros | até 30 códigos diferentes que não existem por IP em 15 minutos; depois, nenhum abre |
 | Descobrir o código de outro aparelho e somar cliques nele | o código é aleatório, não aparece em nenhuma resposta e só serve para contar |
@@ -209,6 +209,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - O limite de aparelhos novos também fica na memória e zera ao reiniciar. O de códigos que não existem também.
 - Quem divide o IP com alguém que testa códigos, como em uma empresa ou rede de celular, também fica até 15 minutos sem abrir links. Uma página maliciosa com muitos links inexistentes embutidos faz o mesmo com quem a abre.
 - Em IPv6, isso exige 10 blocos `/64` do mesmo `/48`, mas atinge o `/48` inteiro, que em uma rede de celular pode ter muita gente.
+- O limite de 200 aparelhos novos de um `/48` soma os links de todas as contas. Depois dele, ninguém novo do bloco entra na lista de nenhum link por até 24 horas, e uma pessoa com 10 blocos `/64` consegue provocar isso. Os cliques continuam contando.
 - O teto de cliques gravados é por link. Quem usa muitos links e muitos endereços ainda grava muito.
 - Muitos endereços testam códigos mais rápido. Quem precisa de um link difícil de achar deve usar o código sorteado, e não um curto.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.

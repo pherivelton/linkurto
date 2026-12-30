@@ -100,7 +100,7 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
           <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
             {link.total === 0
               ? "Nenhum aparelho abriu este link ainda."
-              : "Nenhum aparelho para mostrar. Os cliques deste link são de antes deste registro ou de mais de 30 dias atrás."}
+              : "Nenhum aparelho para mostrar. Os cliques deste link são de antes deste registro, de mais de 30 dias atrás ou de aparelhos acima do limite de novos por dia."}
           </p>
         ) : (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
