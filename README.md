@@ -71,8 +71,11 @@ Em `backend/.env`, estas variáveis são obrigatórias. Sem elas, o backend não
 | `WEB_URL` | o endereço da tela, usado nos links dos e-mails, como `http://localhost:3000`. Com `smtp`, precisa ser `https`, a não ser neste computador |
 | `SMTP_URL` | só com `smtp`: o servidor, com usuário e senha, como `smtp://usuario:senha@smtp.exemplo.com:587` |
 | `MAIL_FROM` | só com `smtp`: o remetente, como `linkurto <nao-responda@exemplo.com>` |
+| `MAIL_DAILY_LIMIT` | só com `smtp`: quantos e-mails enviar em 24 horas, no máximo. Use a cota diária do seu serviço de e-mail. Com `file`, o padrão é 300 |
 
-Por hora, cada e-mail recebe no máximo 3 mensagens de cadastro e 3 de recuperação de senha. Cada endereço IP faz no máximo 10 pedidos, somando os dois.
+Por hora, cada e-mail recebe no máximo 3 mensagens de cadastro e 3 de recuperação de senha. Cada endereço IP faz no máximo 10 pedidos, somando os dois. Em 24 horas, são até 10 de cada tipo por endereço e 30 por bloco IPv6 `/48` inteiro.
+
+Do `MAIL_DAILY_LIMIT`, um terço é só para recuperar a senha, e o resto, para os cadastros. Quando uma das partes acaba, o pedido responde 429, com ou sem conta, e o backend escreve um aviso no log. Um pedido de recuperação conta mesmo se o e-mail não tiver conta, para o limite não revelar quem tem. As contagens ficam na memória e zeram ao reiniciar.
 
 ### Controle de abuso
 

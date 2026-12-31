@@ -20,6 +20,7 @@ export default defineConfig({
     env: {
       DATABASE_URL,
       MAIL_TRANSPORT: 'file',
+      MAIL_DAILY_LIMIT: '300',
       WEB_URL: 'http://localhost:3000',
       RETIRED_CODES_KEY: 'chave-de-teste-'.repeat(3),
     },

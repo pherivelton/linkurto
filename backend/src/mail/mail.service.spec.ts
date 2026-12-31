@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   html,
   InMemoryMailTransport,
@@ -14,9 +15,11 @@ import { MailService } from './mail.service.js';
 describe('MailService', () => {
   const mailbox = new InMemoryMailTransport();
   let mail: MailService;
+  let config: ConfigService;
 
   beforeEach(async () => {
     mailbox.clear();
+    config = new ConfigService({ MAIL_DAILY_LIMIT: 30 });
     const moduleRef = await Test.createTestingModule({
       imports: [
         NestMailModule.forRoot({
@@ -26,7 +29,7 @@ describe('MailService', () => {
         }),
         ThrottlerModule.forRoot([]),
       ],
-      providers: [MailService],
+      providers: [MailService, { provide: ConfigService, useValue: config }],
     }).compile();
     mail = moduleRef.get(MailService);
   });
@@ -96,6 +99,93 @@ describe('MailService', () => {
       mail.countRequest('recovery', next(), second),
     ).rejects.toMatchObject(blocked);
     await mail.countRequest('recovery', next(), '198.51.100.1');
+  });
+
+  describe('em 24 horas', () => {
+    const HOUR = 60 * 60 * 1000;
+    const today = { status: 429, message: expect.stringContaining('amanhã') };
+    let person = 0;
+    /** Cada pedido é de outro e-mail, para só o limite do endereço contar. */
+    const from = (ip: string, kind: 'recovery' | 'sign-up' = 'recovery') =>
+      mail.countRequest(kind, `conta${person++}@exemplo.com`, ip);
+
+    beforeEach(() => {
+      config.set('MAIL_DAILY_LIMIT', 300); // Para o geral não acabar antes.
+      vi.useFakeTimers({ toFake: ['Date'] });
+    });
+
+    it('um endereço faz 10 pedidos de cada tipo', async () => {
+      const ip = '203.0.113.1';
+      await times(10, () => from(ip));
+      vi.setSystemTime(Date.now() + HOUR + 1);
+
+      await expect(from(ip)).rejects.toMatchObject(today);
+      // O recusado não gasta os 10 por hora, que somam os dois tipos.
+      await times(10, () => from(ip, 'sign-up'));
+      await from('203.0.113.2');
+
+      vi.setSystemTime(Date.now() + 23 * HOUR);
+      await from(ip);
+    });
+
+    it('um bloco IPv6 /48 faz 30 de cada tipo, sem contar os recusados', async () => {
+      await times(10, () => from('2001:db8:0:1::1'));
+      // Recusados pelo limite do endereço: não gastam o do bloco.
+      await times(20, () =>
+        expect(from('2001:db8:0:1::1')).rejects.toMatchObject({ status: 429 }),
+      );
+      await times(10, () => from('2001:db8:0:2::1'));
+      await times(10, () => from('2001:db8:0:3::1'));
+
+      await expect(from('2001:db8:0:4::1')).rejects.toMatchObject(today);
+      // Os pedidos de um tipo não impedem os do outro.
+      await from('2001:db8:0:4::1', 'sign-up');
+      await from('2001:db8:1::1');
+    });
+  });
+
+  describe('limite geral de 30 em 24 horas', () => {
+    let person = 0;
+    const ask = (kind: 'recovery' | 'sign-up', n = person++) =>
+      mail.countRequest(kind, `p${n}@exemplo.com`, `198.51.100.${n}`);
+    const full = { status: 429, message: expect.stringContaining('amanhã') };
+
+    beforeEach(() => {
+      person = 0;
+    });
+
+    it.each([
+      ['sign-up', 20, 'recovery', 'e-mails de cadastro'],
+      ['recovery', 10, 'sign-up', 'e-mails de recuperação'],
+    ] as const)(
+      '%s para em %i, e %s continua',
+      async (kind, limit, other, name) => {
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+        vi.useFakeTimers({ toFake: ['Date'] });
+        await times(limit, () => ask(kind));
+
+        await expect(ask(kind)).rejects.toMatchObject(full);
+        await expect(ask(kind)).rejects.toMatchObject(full);
+        await ask(other);
+        // Uma vez só: um ataque não pode encher o log.
+        expect(warn.mock.calls).toEqual([[expect.stringContaining(name)]]);
+
+        vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 1);
+        await ask(kind);
+      },
+    );
+
+    it('um pedido recusado pelo limite do e-mail não gasta o geral', async () => {
+      vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+      await times(3, () => ask('sign-up', 0));
+      await times(5, () =>
+        expect(ask('sign-up', 0)).rejects.toMatchObject(blocked),
+      );
+
+      person = 1;
+      await times(17, () => ask('sign-up'));
+      await expect(ask('sign-up')).rejects.toMatchObject(full);
+    });
   });
 
   it('uma falha no envio sai no log, sem o e-mail nem o link', async () => {
