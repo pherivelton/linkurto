@@ -3,6 +3,9 @@ import type { EntityManager, FindOptionsWhere } from 'typeorm';
 import { Link } from './link.entity.js';
 import { RetiredCode } from './retired-code.entity.js';
 
+// O código vazio, que nenhum link pode ter.
+const KEY_MARK = '';
+
 /**
  * Apaga os links e aposenta os códigos deles, na transação de quem chama. Todo
  * link é apagado por aqui: de outro jeito, o código ficaria livre para outra
@@ -21,17 +24,24 @@ export async function deleteLinks(
     .returning('code')
     .execute();
   const codes = (raw as Pick<Link, 'code'>[]).map(({ code }) => code);
-  if (codes.length > 0) {
-    await manager
-      .createQueryBuilder()
-      .insert()
-      .into(RetiredCode)
-      .values(codes.map((code) => ({ hash: hashOf(code, key) })))
-      // A marca pode já existir, se a chave foi trocada e depois voltou.
-      .orIgnore()
-      .execute();
-  }
+  if (codes.length > 0) await retire(manager, codes, key);
   return codes;
+}
+
+/**
+ * Deixa no banco a marca da chave da API, para o comando que exclui contas saber
+ * se a dele é a mesma: com outra, os códigos ficariam livres, sem nenhum aviso.
+ */
+export function markKey(manager: EntityManager, key: string): Promise<void> {
+  return retire(manager, [KEY_MARK], key);
+}
+
+/** Se a API já iniciou neste banco com esta chave. */
+export function isKeyMarked(
+  manager: EntityManager,
+  key: string,
+): Promise<boolean> {
+  return isRetired(manager, KEY_MARK, key);
 }
 
 /**
@@ -45,6 +55,22 @@ export function isRetired(
   key: string,
 ): Promise<boolean> {
   return manager.existsBy(RetiredCode, { hash: hashOf(code, key) });
+}
+
+async function retire(
+  manager: EntityManager,
+  codes: string[],
+  key: string,
+): Promise<void> {
+  await manager
+    .createQueryBuilder()
+    .insert()
+    .into(RetiredCode)
+    .values(codes.map((code) => ({ hash: hashOf(code, key) })))
+    // A marca pode já existir: a da chave, a cada início, e a de um código, se a
+    // chave foi trocada e depois voltou.
+    .orIgnore()
+    .execute();
 }
 
 /** Um hash sem chave não bastaria: testar todos os códigos curtos é rápido. */

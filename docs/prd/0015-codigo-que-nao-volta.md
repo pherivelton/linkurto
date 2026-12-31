@@ -20,6 +20,7 @@ Código aposentado:
 - [x] Excluir e criar ao mesmo tempo nunca entrega o código. Se uma parte da exclusão falhar, nada é apagado nem aposentado.
 - [x] No banco fica só uma marca do código, sem o código, a conta nem a data. Excluir um link apaga também as falhas de clique dele, que guardam o código, como a exclusão da conta já faz.
 - [x] Sem a chave das marcas, ou com uma de menos de 32 caracteres, a API não inicia e diz qual variável falta.
+- [x] O comando `delete-account`, do [PRD 0013](0013-controle-de-abuso.md), recusa uma chave que a API nunca usou naquele banco, e nada é apagado. Acrescentado depois da entrega.
 
 Limite de códigos próprios:
 
@@ -57,6 +58,8 @@ O limite de 30 links por hora, do [PRD 0013](0013-controle-de-abuso.md), continu
 ## Banco de dados
 
 Uma migration cria a tabela `retired_codes`, com uma coluna só: o HMAC-SHA-256 do código, que é a chave primária. Nenhuma tabela existente muda.
+
+Ao iniciar, a API grava nela também a marca de um código vazio, que nenhum link pode ter. É com ela que o `delete-account` confere a chave.
 
 ## Configuração
 
@@ -96,6 +99,7 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 ## Limites conhecidos
 
 - **Perder ou trocar a chave libera todos os códigos aposentados, sem nenhum aviso.** As marcas antigas deixam de bater, e não há como refazê-las. Voltar a chave antiga as recupera.
+- Se a chave da API for trocada, `delete-account` ainda aceita a antiga, porque a marca dela continua no banco. As marcas não dizem qual é a atual.
 - Desfazer a migration apaga as marcas e também libera os códigos. Voltar uma cópia antiga do banco perde as que vieram depois dela.
 - Apagar um link direto no banco, sem passar pela API, não deixa marca e libera o código.
 - Quem tem a chave e o banco consegue testar se um código já foi usado.
@@ -110,4 +114,5 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 | --- | --- |
 | Código aposentado ao excluir o link e a conta, exclusão e criação simultâneas, falha no meio, sorteio repetido, limite e contas separadas | `backend/test/`, com banco de verdade |
 | Chave ausente ou curta | `backend/src/config/env.spec.ts` |
+| Chave diferente da API no `delete-account` | `backend/test/moderation.e2e-spec.ts` |
 | Avisos de exclusão, aviso do limite no campo e acessibilidade | `frontend/e2e/` |

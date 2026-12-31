@@ -40,7 +40,7 @@ Comandos, na pasta `backend`:
 
 - [x] `npm run moderate -- show-link <código>` mostra a URL, o site que ela abre, as datas de criação e de troca da URL, o total de cliques, o e-mail da conta e se algo está bloqueado. Caracteres de controle na URL aparecem escritos, sem agir no terminal.
 - [x] `disable-link`, `enable-link`, `disable-account` e `enable-account` fazem a mudança e dizem o resultado. Os de link recebem o código, e os de conta, o e-mail.
-- [x] `delete-account` exclui a conta do e-mail, mesmo bloqueada, com o mesmo resultado da exclusão pela tela: os links desativados um a um ficam, sem dono, e os códigos dos outros são aposentados. Se uma parte falhar, ou sem a chave dos códigos, nada é apagado. Acrescentado depois da entrega.
+- [x] `delete-account` exclui a conta do e-mail, mesmo bloqueada, com o mesmo resultado da exclusão pela tela: os links desativados um a um ficam, sem dono, e os códigos dos outros são aposentados. Se uma parte falhar, ou sem a chave dos códigos que a API usa, nada é apagado. Acrescentado depois da entrega.
 - [x] Código ou e-mail que não existe, ou comando errado, mostra uma mensagem clara, não muda nada e termina com erro.
 - [x] Repetir um comando não dá erro nem muda a data do bloqueio. A exceção é `delete-account`: sem a conta, ele termina com erro, e, se a pessoa já se cadastrou de novo, exclui a conta nova.
 

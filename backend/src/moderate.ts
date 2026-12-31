@@ -5,6 +5,7 @@ import { envSchema } from './config/env.js';
 import db from './database/data-source.js';
 import { Link } from './links/link.entity.js';
 import { RetiredCode } from './links/retired-code.entity.js';
+import { isKeyMarked } from './links/retired-codes.js';
 
 // Os comandos de quem administra: npm run moderate. Usam o banco direto, porque
 // subir a API inteira começaria também a limpeza.
@@ -130,6 +131,10 @@ async function removeAccount(email: string): Promise<string> {
   );
   if (!key.success)
     throw new Refusal(`RETIRED_CODES_KEY: ${key.error.issues[0].message}`);
+  if (!(await isKeyMarked(db.manager, key.data)))
+    throw new Refusal(
+      'RETIRED_CODES_KEY: não é a chave que a API usa neste banco. Confira o backend/.env. Se você acabou de atualizar, inicie a API uma vez antes.',
+    );
   await db.transaction(async (manager) => {
     const user = await manager.findOne(User, {
       where: { email: email.toLowerCase() },
