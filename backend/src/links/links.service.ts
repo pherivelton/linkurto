@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   type OnApplicationShutdown,
+  type OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -31,7 +32,7 @@ import { LinkDisabledException } from './link-disabled.exception.js';
 import { Link } from './link.entity.js';
 import { linkNotFound } from './link-not-found.js';
 import type { CreateLink, UpdateLink } from './links.schemas.js';
-import { deleteLinks, isRetired } from './retired-codes.js';
+import { deleteLinks, isRetired, markKey } from './retired-codes.js';
 import { WorkQueue } from './work-queue.js';
 
 const MAX_ATTEMPTS = 5;
@@ -61,7 +62,7 @@ const NOT_DISABLED = Raw(
 class RetiredCodeError extends Error {}
 
 @Injectable()
-export class LinksService implements OnApplicationShutdown {
+export class LinksService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(LinksService.name);
   private readonly saving = new WorkQueue(MAX_SAVING, MAX_WAITING, MAX_WAIT);
   private readonly discarded = new RepeatedLog((message, count) =>
@@ -73,6 +74,11 @@ export class LinksService implements OnApplicationShutdown {
     private readonly devices: DevicesService,
     private readonly config: ConfigService<Env, true>,
   ) {}
+
+  // Antes de atender: se falhar, a API não inicia.
+  onModuleInit(): Promise<void> {
+    return markKey(this.links.manager, this.retiredCodesKey);
+  }
 
   // Só depois de a API responder os pedidos em andamento, que ainda somam.
   onApplicationShutdown(): void {

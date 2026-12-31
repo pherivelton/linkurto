@@ -4,6 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { UsersService } from '../src/auth/users.service.js';
 import type { Link } from '../src/links/link.entity.js';
+import { LinksService } from '../src/links/links.service.js';
 import {
   cookieOf,
   mailbox,
@@ -25,8 +26,14 @@ describe('Controle de abuso (e2e)', () => {
     app = await startApp({ WEB_URL: 'https://linkurto.exemplo' });
   });
 
-  beforeEach(async () => {
+  /** Esvazia o banco e repõe a marca da chave, que a API grava ao iniciar. */
+  const reset = async () => {
     await resetApp(app);
+    await app.get(LinksService).onModuleInit();
+  };
+
+  beforeEach(async () => {
+    await reset();
     cookie = await signUp(app, ana.email);
     link = await createLink('golpe');
   });
@@ -552,7 +559,7 @@ describe('Controle de abuso (e2e)', () => {
     ])(
       '%s, some com tudo o que é dela, e nenhum link volta ao ar',
       async (_, blocked) => {
-        await resetApp(app);
+        await reset();
         const ze = await signUp(app, 'ze@exemplo.com');
         await createLink('do-ze', ze);
         await use('do-ze', 'ze@exemplo.com');
@@ -573,8 +580,10 @@ describe('Controle de abuso (e2e)', () => {
         expect(await everything()).toEqual({
           ...others,
           links: [...others.links, { ...golpe, clicks: 0, userId: null }],
-          retired_codes: [{ hash: expect.any(Buffer) }],
+          retired_codes: expect.arrayContaining(others.retired_codes),
         });
+        // A marca da chave e a de "comum".
+        expect(await sql('SELECT * FROM retired_codes')).toHaveLength(2);
         await http().get('/auth/me').set('Cookie', cookie).expect(401);
         await open('golpe').expect(410);
         await open('comum').expect(404);
@@ -652,6 +661,37 @@ describe('Controle de abuso (e2e)', () => {
       });
 
       expect(await everything()).toEqual(before);
+    });
+
+    const WRONG_KEY =
+      'RETIRED_CODES_KEY: não é a chave que a API usa neste banco. Confira o backend/.env. Se você acabou de atualizar, reinicie antes a API que já está em uso, com a chave dela.';
+
+    it('com uma chave diferente da API, recusa e nada é apagado', async () => {
+      vi.stubEnv('RETIRED_CODES_KEY', 'outra-chave-'.repeat(3));
+      const before = await everything();
+
+      expect(await moderate('delete-account', ana.email)).toEqual({
+        ok: false,
+        output: WRONG_KEY,
+      });
+
+      expect(await everything()).toEqual(before);
+    });
+
+    it('só funciona depois que a API iniciou com a chave, uma ou mais vezes', async () => {
+      await sql('TRUNCATE retired_codes');
+      expect(await moderate('delete-account', ana.email)).toEqual({
+        ok: false,
+        output: WRONG_KEY,
+      });
+
+      for (let start = 1; start <= 2; start++) {
+        const other = await startApp();
+        await other.close();
+      }
+
+      expect(await sql('SELECT * FROM retired_codes')).toHaveLength(1);
+      expect((await moderate('delete-account', ana.email)).ok).toBe(true);
     });
   });
 
