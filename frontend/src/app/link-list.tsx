@@ -18,10 +18,16 @@ export async function LinkList() {
     );
   }
   // Um objeto só para o texto e os botões: o React o escreve uma vez na página.
-  // Com 1.000 URLs longas, cada cópia a mais pesaria cerca de 12 MB.
+  // Com 1.000 URLs longas, cada cópia a mais pesaria até uns 12 MB. Os campos são
+  // escolhidos, para um campo novo da API não ir ao navegador sem querer.
   const links = result.data.map((link) => ({
     ...link,
-    shortUrl: shortUrl(link.code),
+    forBrowser: {
+      id: link.id,
+      shortUrl: shortUrl(link.code),
+      url: link.url,
+      expiresAt: link.expiresAt,
+    },
   }));
 
   if (links.length === 0) {
@@ -39,14 +45,14 @@ export async function LinkList() {
       {links.map((link) => (
         <li key={link.id} className="flex flex-col gap-1 py-4">
           <a
-            href={link.shortUrl}
+            href={shortUrl(link.code)}
             target="_blank"
             rel="noreferrer"
             className="self-start font-medium break-all text-blue-700 underline-offset-4 hover:underline dark:text-blue-400"
           >
-            {link.shortUrl}
+            {shortUrl(link.code)}
           </a>
-          <LinkUrl link={link} />
+          <LinkUrl link={link.forBrowser} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {clicksLabel(link.clicks)} · criado em{" "}
             <LocalTime date={link.createdAt} />
@@ -65,10 +71,10 @@ export async function LinkList() {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <CopyButton text={link.shortUrl} />
+            <CopyButton text={shortUrl(link.code)} />
             <Link
               href={`/links/${link.id}`}
-              aria-label={`Estatísticas de ${link.shortUrl}`}
+              aria-label={`Estatísticas de ${shortUrl(link.code)}`}
               className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
               Estatísticas
@@ -76,8 +82,8 @@ export async function LinkList() {
             {/* A API os recusaria. */}
             {!link.disabledAt && (
               <>
-                <EditButton link={link} />
-                <DeleteButton link={link} />
+                <EditButton link={link.forBrowser} />
+                <DeleteButton link={link.forBrowser} />
               </>
             )}
           </div>
