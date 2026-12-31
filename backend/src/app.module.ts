@@ -18,6 +18,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       useFactory: (config: ConfigService<Env, true>) => ({
         type: 'postgres',
         url: config.get('DATABASE_URL', { infer: true }),
+        // Os cliques usam até metade: veja MAX_SAVING, em links.service.ts.
+        poolSize: 10,
+        // Quanto um pedido espera por uma conexão. Depois, responde 500: sem um
+        // prazo, os pedidos se acumulariam sem fim.
+        connectTimeoutMS: 3000,
+        // Quanto um comando espera outro soltar uma linha, já com a conexão. Sem
+        // isto, excluir uma conta grande prenderia as que tentassem mudá-la.
+        extra: { lock_timeout: 2000 },
         autoLoadEntities: true,
         // A estrutura do banco muda só por migrations, aplicadas ao iniciar.
         synchronize: false,

@@ -1140,6 +1140,132 @@ describe('Links (e2e)', () => {
       });
     });
 
+    describe('com muitos cliques esperando', () => {
+      /** Prende os links, abre cada um 5 vezes e espera os cliques encherem as vagas. */
+      const whileHeld = async (
+        total: number,
+        run: (clicks: Promise<unknown>[], code: string) => Promise<void>,
+      ) => {
+        const links = await Promise.all(
+          Array.from({ length: total }, () => createLink('https://nestjs.com')),
+        );
+        const other = app.get(DataSource).createQueryRunner();
+        await other.startTransaction();
+        try {
+          await other.query('SELECT 1 FROM links FOR UPDATE');
+          const clicks = links.flatMap(({ code }) =>
+            Array.from({ length: 5 }, () => open(code).expect(302).then()),
+          );
+          await expect
+            .poll(async () => {
+              const [{ held }] = await other.manager.query<{ held: number }[]>(
+                'SELECT count(*)::int AS held FROM pg_locks WHERE NOT granted',
+              );
+              return held;
+            })
+            .toBeGreaterThanOrEqual(Math.min(total, 5));
+          await run(clicks, links[0].code);
+        } finally {
+          await other.rollbackTransaction();
+          await other.release();
+        }
+      };
+
+      it('o login não espera por eles, e nenhum clique se perde', async () => {
+        let clicks: Promise<unknown>[] = [];
+        let opened = 0;
+        await whileHeld(6, async (held) => {
+          clicks = held.map((click) => click.then(() => opened++));
+          await request(app.getHttpServer())
+            .post('/auth/sign-in')
+            .send({ email: 'ana@exemplo.com', password: 'Girafa-azul-toca-7' })
+            .expect(200);
+          expect(opened).toBe(0);
+        });
+        await Promise.all(clicks);
+
+        expect(await savedClicks()).toHaveLength(30);
+      });
+
+      it('um link cheio não atrasa os outros, e o clique neles conta', async () => {
+        let clicks: Promise<unknown>[] = [];
+        let opened = 0;
+        await whileHeld(1, async (held) => {
+          clicks = held.map((click) => click.then(() => opened++));
+          const other = await createLink('https://nextjs.org');
+          await open(other.code).expect(302);
+
+          expect(opened).toBe(0);
+          expect(await savedClicks()).toEqual([
+            { linkId: other.id, referrer: null },
+          ]);
+        });
+        await Promise.all(clicks);
+      });
+
+      it('quem espera demais abre o link sem gravar, e o motivo sai no log', async () => {
+        const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+
+        await whileHeld(1, async (clicks, code) => {
+          await Promise.all(clicks);
+          expect(log.mock.calls.flat()).toContain(
+            `Clique não gravado em ${code}: muitos cliques esperando a vez`,
+          );
+        });
+        log.mockRestore();
+
+        expect(await total()).toBe(0);
+      }, 15_000);
+    });
+
+    it('escritas presas soltam as conexões, e outra pessoa consegue entrar', async () => {
+      const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+      const other = app.get(DataSource).createQueryRunner();
+      await other.startTransaction();
+      try {
+        // Como na exclusão de uma conta: criar um link nela espera acabar.
+        await other.query(
+          "SELECT 1 FROM users WHERE email = 'ana@exemplo.com' FOR UPDATE",
+        );
+        const created = Array.from({ length: 12 }, () =>
+          ana.post('/links').send({ url: 'https://a.com' }).expect(500).then(),
+        );
+        await expect
+          .poll(async () => {
+            const [{ held }] = await other.manager.query<{ held: number }[]>(
+              'SELECT count(*)::int AS held FROM pg_locks WHERE NOT granted',
+            );
+            return held;
+          })
+          .toBeGreaterThanOrEqual(9);
+        await request(app.getHttpServer())
+          .post('/auth/sign-in')
+          .send({ email: 'ze@exemplo.com', password: 'Girafa-azul-toca-7' })
+          .expect(200);
+        await Promise.all(created);
+      } finally {
+        await other.rollbackTransaction();
+        await other.release();
+        log.mockRestore();
+      }
+    }, 15_000);
+
+    it('sem conexão livre no banco, o pedido falha em vez de esperar para sempre', async () => {
+      const { code } = await createLink('https://nestjs.com');
+      const db = app.get(DataSource);
+      const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+      const runners = Array.from({ length: 10 }, () => db.createQueryRunner());
+      try {
+        await Promise.all(runners.map((runner) => runner.connect()));
+        await open(code).expect(500);
+      } finally {
+        await Promise.all(runners.map((runner) => runner.release()));
+        log.mockRestore();
+      }
+
+      await open(code).expect(302);
+    }, 15_000);
+
     it('HEAD, link inexistente e link expirado não registram nada', async () => {
       const link = await createLink('https://nestjs.com');
       await request(app.getHttpServer()).head(`/${link.code}`).expect(302);
