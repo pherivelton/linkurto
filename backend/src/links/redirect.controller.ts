@@ -20,6 +20,7 @@ import {
   normalizeIp,
   ThrottlerException,
   ThrottlerStorage,
+  ThrottlerStorageService,
 } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { clientAddress } from '../common/client-address.js';
@@ -44,6 +45,19 @@ const NEW_DEVICES_PER_DAY = 20;
 // todos os códigos curtos e descobrir para onde levam os links dos outros.
 const MAX_MISSES = 30;
 const MISSES_WINDOW = minutes(15);
+// Os mesmos limites para um bloco IPv6 /48 inteiro. Quem tem um dispõe de
+// 65.536 endereços, e cada um teria o próprio limite.
+const CLICKS_PER_BLOCK = 3000;
+// Por link, para quem abre um deles sem parar não tirar o bloco da lista dos outros.
+// O total limita a memória, que cresceria com o número de links.
+const NEW_DEVICES_PER_BLOCK_AND_LINK = 200;
+const NEW_DEVICES_PER_BLOCK = 2000;
+const MISSES_PER_BLOCK = 300;
+
+/** Quem conta: o endereço e, só em IPv6, o bloco /48 em que ele está. */
+type Source = { address: string; block: string | null };
+/** O máximo de cada contagem. As do bloco vêm primeiro: veja `isOverLimit`. */
+type Limits = Record<string, number>;
 
 // Fica na raiz para o link ser curto: /aB3xK9. Por aceitar qualquer caminho de
 // um nível, precisa ser registrado depois das rotas fixas, como /links.
@@ -53,7 +67,8 @@ const MISSES_WINDOW = minutes(15);
 export class RedirectController {
   constructor(
     private readonly links: LinksService,
-    @Inject(ThrottlerStorage) private readonly attempts: ThrottlerStorage,
+    @Inject(ThrottlerStorage)
+    private readonly attempts: ThrottlerStorageService,
   ) {}
 
   // Sem esta rota, o Express atenderia HEAD com o @Get abaixo e contaria o clique.
@@ -65,7 +80,7 @@ export class RedirectController {
     @Ip() ip: string,
   ): Promise<HttpRedirectResponse> {
     return {
-      url: await this.findUrl(code, countedAddress(clientAddress(ip))),
+      url: await this.findUrl(code, sourceOf(clientAddress(ip))),
       statusCode: 302,
     };
   }
@@ -84,9 +99,9 @@ export class RedirectController {
     @Headers('sec-purpose') purpose = '',
   ): Promise<HttpRedirectResponse> {
     const address = clientAddress(ip);
-    const counted = countedAddress(address);
+    const source = sourceOf(address);
     // Antes da contagem de cliques, para um código inventado não ocupar memória.
-    const url = await this.findUrl(code, counted);
+    const url = await this.findUrl(code, source);
     // O link em uma imagem ou em outro pedaço de uma página, ou carregado pelo
     // navegador antes do clique: ninguém clicou, e registrar daria ao dono do
     // link os dados de quem só viu a página.
@@ -94,18 +109,14 @@ export class RedirectController {
       return { url, statusCode: 302 };
     }
     // Acima do limite, o link abre do mesmo jeito, mas não conta nem registra.
-    if (!(await this.isOverLimit(counted, code))) {
+    if (!(await this.isOverLimit(clickLimits(source, code), minutes(1)))) {
       const deviceId = readDeviceId(cookies);
       await this.links.registerClick(
         code,
         referrerHost(referer),
         { deviceId, ip: address, userAgent },
         async () =>
-          !(await this.isBlocked(
-            `new-device:${counted}:${code}`,
-            NEW_DEVICES_PER_DAY,
-            days(1),
-          )),
+          !(await this.isOverLimit(newDeviceLimits(source, code), days(1))),
       );
       response.cookie(DEVICE_COOKIE, deviceId, deviceCookieOptions);
     }
@@ -116,67 +127,70 @@ export class RedirectController {
    * Quem tenta códigos demais que não existem deixa de abrir qualquer um: se os que
    * existem continuassem abrindo, daria para descobri-los do mesmo jeito.
    */
-  private async findUrl(code: string, address: string): Promise<string> {
-    await this.refuseGuessing(address);
+  private async findUrl(code: string, source: Source): Promise<string> {
+    await this.refuseGuessing(source);
     try {
-      return await this.links.getUrl(code, () => this.refuseGuessing(address));
+      return await this.links.getUrl(code, () => this.refuseGuessing(source));
     } catch (error) {
       // favicon.ico e parecidos nunca seriam um código e não contam.
       if (error instanceof NotFoundException && CODE_PATTERN.test(code)) {
         // Antes, porque um código marcado sem somar no total sairia de graça depois.
-        await this.refuseGuessing(address);
-        await this.countMiss(address, code);
+        await this.refuseGuessing(source);
+        await this.countMiss(source, code);
       }
       throw error;
     } finally {
       // De novo, porque o limite pode ter estourado durante a consulta.
-      await this.refuseGuessing(address);
+      await this.refuseGuessing(source);
     }
   }
 
-  /** O mesmo código conta uma vez: um link excluído pode ter muitos visitantes. */
-  private async countMiss(address: string, code: string): Promise<void> {
-    if (!(await this.isBlocked(`miss:${address}:${code}`, 1, MISSES_WINDOW))) {
-      await this.isBlocked(`miss:${address}`, MAX_MISSES + 1, MISSES_WINDOW);
+  /**
+   * O mesmo código conta uma vez em cada bloco: um link excluído pode ter muitos
+   * visitantes, e uma marca por endereço encheria a memória.
+   */
+  private async countMiss(source: Source, code: string): Promise<void> {
+    const seen = `miss:${source.block ?? source.address}:${code}`;
+    if ((await this.count(seen, 1, MISSES_WINDOW)).isBlocked) return;
+    for (const [key, max] of Object.entries(missLimits(source)))
+      await this.count(key, max + 1, MISSES_WINDOW);
+  }
+
+  private async refuseGuessing(source: Source): Promise<void> {
+    for (const [key, max] of Object.entries(missLimits(source))) {
+      if ((await this.hits(key, MISSES_WINDOW)) > max) {
+        throw new ThrottlerException(
+          'Muitas tentativas de abrir links que não existem. Espere 15 minutos e tente de novo',
+        );
+      }
     }
   }
 
-  private async refuseGuessing(address: string): Promise<void> {
-    // Com o limite 0, só lê: devolve o total mais 1, sem somar.
-    const { totalHits } = await this.attempts.increment(
-      `miss:${address}`,
-      MISSES_WINDOW,
-      0,
-      0,
-      'click',
-    );
-    if (totalHits - 1 > MAX_MISSES) {
-      throw new ThrottlerException(
-        'Muitas tentativas de abrir links que não existem. Espere 15 minutos e tente de novo',
-      );
-    }
+  /**
+   * Soma 1 em todas as contagens, ou em nenhuma se uma já estiver cheia: um endereço
+   * acima do próprio limite não gasta o do bloco. Para na primeira cheia, sem criar
+   * as seguintes: um bloco cheio não ocupa memória com cada endereço dele.
+   */
+  private async isOverLimit(limits: Limits, ttl: number): Promise<boolean> {
+    const counts = Object.entries(limits);
+    for (const [key, limit] of counts)
+      if ((await this.hits(key, ttl)) >= limit) return true;
+    let isOver = false;
+    for (const [key, limit] of counts)
+      // Outro pedido pode ter somado depois da leitura.
+      if ((await this.count(key, limit, ttl)).isBlocked) isOver = true;
+    return isOver;
   }
 
-  private async isOverLimit(address: string, code: string): Promise<boolean> {
-    return (
-      (await this.isBlocked(`click:${address}:${code}`, CLICKS_PER_LINK)) ||
-      (await this.isBlocked(`click:${address}`, CLICKS_PER_ADDRESS))
-    );
+  /** Com o limite 0, só lê: devolve o total mais 1, sem somar. */
+  private async hits(key: string, ttl: number): Promise<number> {
+    // Mesmo só para ler, `increment` cria o registro, e cada endereço teria um.
+    if (!this.attempts.storage.has(key)) return 0;
+    return (await this.count(key, 0, ttl)).totalHits - 1;
   }
 
-  private async isBlocked(
-    key: string,
-    limit: number,
-    ttl = minutes(1),
-  ): Promise<boolean> {
-    const { isBlocked } = await this.attempts.increment(
-      key,
-      ttl,
-      limit,
-      0,
-      'click',
-    );
-    return isBlocked;
+  private count(key: string, limit: number, ttl: number) {
+    return this.attempts.increment(key, ttl, limit, 0, 'click');
   }
 }
 
@@ -184,6 +198,29 @@ export class RedirectController {
  * O que não é um IP conta junto, para um texto diferente a cada vez não escapar do
  * limite.
  */
-function countedAddress(address: string | null): string {
-  return address ? normalizeIp(address) : 'desconhecido';
+function sourceOf(ip: string | null): Source {
+  if (!ip) return { address: 'desconhecido', block: null };
+  const address = normalizeIp(ip);
+  const block = normalizeIp(ip, 48);
+  // Um IPv4 não tem bloco: os dois são iguais.
+  return { address, block: block === address ? null : block };
 }
+
+const clickLimits = ({ address, block }: Source, code: string): Limits => ({
+  ...(block && { [`click:${block}`]: CLICKS_PER_BLOCK }),
+  [`click:${address}:${code}`]: CLICKS_PER_LINK,
+  [`click:${address}`]: CLICKS_PER_ADDRESS,
+});
+
+const newDeviceLimits = ({ address, block }: Source, code: string): Limits => ({
+  ...(block && {
+    [`new-device:${block}`]: NEW_DEVICES_PER_BLOCK,
+    [`new-device:${block}:${code}`]: NEW_DEVICES_PER_BLOCK_AND_LINK,
+  }),
+  [`new-device:${address}:${code}`]: NEW_DEVICES_PER_DAY,
+});
+
+const missLimits = ({ address, block }: Source): Limits => ({
+  ...(block && { [`miss:${block}`]: MISSES_PER_BLOCK }),
+  [`miss:${address}`]: MAX_MISSES,
+});
