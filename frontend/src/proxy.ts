@@ -14,14 +14,21 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (requiresSignIn(pathname)) {
-    if (!hasCookie) return NextResponse.redirect(new URL("/entrar", request.url));
+    if (!hasCookie) return redirectTo("/entrar", request);
     return;
   }
   // Só o cookie não basta: com a sessão já encerrada, "/" e "/entrar"
   // mandariam uma para a outra sem parar.
   if (hasCookie && (await isSignedIn())) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return redirectTo("/", request);
   }
+}
+
+// O destino depende do login: guardado em um cache, ele iria para outra pessoa.
+function redirectTo(path: string, request: NextRequest) {
+  return NextResponse.redirect(new URL(path, request.url), {
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
 
 export const config = { matcher: ["/", "/conta", "/links/:path*", "/entrar", "/criar-conta"] };

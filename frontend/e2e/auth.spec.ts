@@ -189,6 +189,85 @@ for (const path of ["/", "/entrar", "/nao-existe"]) {
   });
 }
 
+// Um cache ou CDN na frente não pode guardar nenhuma das respostas abaixo.
+const NOT_STORED = /^(?=.*\bprivate\b)(?=.*\bno-store\b)/;
+
+test("as páginas com dados da conta não ficam em cache", async ({
+  page,
+  baseURL,
+}) => {
+  const { email, cookie } = await signIn(page);
+  const url = "https://example.com/so-desta-conta";
+  const { id } = await createLink(page, url);
+
+  for (const [path, data] of [
+    ["/", url],
+    ["/conta", email],
+    [`/links/${id}`, url],
+    [`/links/${id}/aparelhos`, url],
+  ]) {
+    // Com RSC, a resposta é a da navegação entre páginas.
+    for (const [type, rsc] of [
+      ["text/html", {}],
+      ["text/x-component", { RSC: "1" }],
+    ] as const) {
+      const response = await fetch(`${baseURL}${path}`, {
+        headers: { Cookie: cookie, ...rsc },
+      });
+      const label = `${path} ${type}`;
+
+      expect(response.headers.get("content-type"), label).toContain(type);
+      expect(await response.text(), label).toContain(data);
+      expect(response.headers.get("cache-control"), label).toMatch(NOT_STORED);
+    }
+  }
+});
+
+test("os redirecionamentos do login não ficam em cache", async ({
+  page,
+  baseURL,
+}) => {
+  const { cookie } = await signIn(page);
+
+  for (const [path, location, headers] of [
+    ["/", "/entrar", {}],
+    ["/conta", "/entrar", {}],
+    ["/links/1", "/entrar", {}],
+    ["/links/1/aparelhos", "/entrar", {}],
+    ["/conta", "/entrar", { RSC: "1" }],
+    ["/entrar", "/", { Cookie: cookie }],
+    ["/criar-conta", "/", { Cookie: cookie }],
+  ] as [string, string, Record<string, string>][]) {
+    const response = await fetch(`${baseURL}${path}`, {
+      headers,
+      redirect: "manual",
+    });
+
+    const label = `${path} ${"RSC" in headers ? "RSC" : "HTML"}`;
+
+    expect(response.status, label).toBe(307);
+    expect(response.headers.get("location"), label).toBe(location);
+    expect(response.headers.get("cache-control"), label).toMatch(NOT_STORED);
+  }
+});
+
+test("com a sessão encerrada, a ida para /entrar também não fica em cache", async ({
+  baseURL,
+}) => {
+  // O proxy deixa passar, porque o cookie existe: quem redireciona é a página.
+  const Cookie = "__Host-sid=sessao-encerrada";
+
+  for (const rsc of [false, true]) {
+    const response = await fetch(`${baseURL}/conta`, {
+      headers: rsc ? { Cookie, RSC: "1" } : { Cookie },
+    });
+    const label = rsc ? "RSC" : "HTML";
+
+    expect(await response.text(), label).toContain("NEXT_REDIRECT;replace;/entrar");
+    expect(response.headers.get("cache-control"), label).toMatch(NOT_STORED);
+  }
+});
+
 test("ao criar conta, mostra o que a API recusou", async ({
   page,
   request,
