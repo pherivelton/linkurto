@@ -235,6 +235,66 @@ describe('Estatísticas (e2e)', () => {
       }
     });
 
+    it('se uma tabela falhar, tenta de novo em 10 minutos, e só até conseguir', async () => {
+      const db = app.get(DataSource);
+      const failures = () =>
+        logs.filter({ message: 'Não foi possível limpar' });
+      const cleanups = () => logs.filter({ message: 'Limpeza concluída' });
+      const MINUTE = 60_000;
+      await clickAt(ago(30 * 24 + 1), 'antigo.com');
+      await db.query('ALTER TABLE clicks RENAME TO clicks_fora');
+      logs.clear();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      // O expect.poll não anda com o relógio parado.
+      const until = (count: number) =>
+        vi.waitFor(() => expect(cleanups()).toHaveLength(count));
+      let other: NestExpressApplication | undefined;
+      try {
+        other = await startApp();
+        await until(1);
+        expect(failures()).toHaveLength(1);
+
+        // Ainda com a falha: tenta de novo mais uma vez.
+        vi.advanceTimersByTime(10 * MINUTE);
+        await until(2);
+        expect(failures()).toHaveLength(2);
+
+        await db.query('ALTER TABLE clicks_fora RENAME TO clicks');
+        vi.advanceTimersByTime(9 * MINUTE);
+        expect(await savedReferrers()).toEqual(['antigo.com']);
+        vi.advanceTimersByTime(MINUTE);
+        await until(3);
+        expect(await savedReferrers()).toEqual([]);
+
+        // Deu certo: não fica outra marcada. O minuto encerra as esperas do banco.
+        vi.advanceTimersByTime(MINUTE);
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+        await db.query('ALTER TABLE IF EXISTS clicks_fora RENAME TO clicks');
+        await other?.close();
+      }
+    });
+
+    it('uma repetição marcada não roda depois que a API encerra', async () => {
+      const db = app.get(DataSource);
+      await db.query('ALTER TABLE clicks RENAME TO clicks_fora');
+      logs.clear();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const other = await startApp();
+        await vi.waitFor(() =>
+          logs.assertLogged({ message: 'Limpeza concluída' }),
+        );
+        expect(vi.getTimerCount()).toBeGreaterThan(0);
+        await other.close();
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+        await db.query('ALTER TABLE clicks_fora RENAME TO clicks');
+      }
+    });
+
     it('não segura o início da API', async () => {
       await clickAt(ago(30 * 24 + 1), 'antigo.com');
       const lock = app.get(DataSource).createQueryRunner();
