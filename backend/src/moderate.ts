@@ -133,7 +133,7 @@ async function removeAccount(email: string): Promise<string> {
     throw new Refusal(`RETIRED_CODES_KEY: ${key.error.issues[0].message}`);
   if (!(await isKeyMarked(db.manager, key.data)))
     throw new Refusal(
-      'RETIRED_CODES_KEY: não é a chave que a API usa neste banco. Confira o backend/.env. Se você acabou de atualizar, inicie a API uma vez antes.',
+      'RETIRED_CODES_KEY: não é a chave que a API usa neste banco. Confira o backend/.env. Se você acabou de atualizar, reinicie antes a API que já está em uso, com a chave dela.',
     );
   await db.transaction(async (manager) => {
     const user = await manager.findOne(User, {

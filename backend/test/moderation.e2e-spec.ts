@@ -664,7 +664,7 @@ describe('Controle de abuso (e2e)', () => {
     });
 
     const WRONG_KEY =
-      'RETIRED_CODES_KEY: não é a chave que a API usa neste banco. Confira o backend/.env. Se você acabou de atualizar, inicie a API uma vez antes.';
+      'RETIRED_CODES_KEY: não é a chave que a API usa neste banco. Confira o backend/.env. Se você acabou de atualizar, reinicie antes a API que já está em uso, com a chave dela.';
 
     it('com uma chave diferente da API, recusa e nada é apagado', async () => {
       vi.stubEnv('RETIRED_CODES_KEY', 'outra-chave-'.repeat(3));

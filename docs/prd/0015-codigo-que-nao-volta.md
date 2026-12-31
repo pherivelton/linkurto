@@ -59,7 +59,7 @@ O limite de 30 links por hora, do [PRD 0013](0013-controle-de-abuso.md), continu
 
 Uma migration cria a tabela `retired_codes`, com uma coluna só: o HMAC-SHA-256 do código, que é a chave primária. Nenhuma tabela existente muda.
 
-Ao iniciar, a API grava nela também a marca de um código vazio, que nenhum link pode ter. É com ela que o `delete-account` confere a chave.
+Ao iniciar, a API grava nela também a marca de um código vazio, que nenhum link pode ter. É com ela que o `delete-account` confere a chave. Não há linha de log para isso: a marca se repete a cada início, e, se não puder ser gravada, a API não inicia.
 
 ## Configuração
 
@@ -99,7 +99,7 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 ## Limites conhecidos
 
 - **Perder ou trocar a chave libera todos os códigos aposentados, sem nenhum aviso.** As marcas antigas deixam de bater, e não há como refazê-las. Voltar a chave antiga as recupera.
-- Se a chave da API for trocada, `delete-account` ainda aceita a antiga, porque a marca dela continua no banco. As marcas não dizem qual é a atual.
+- `delete-account` aceita qualquer chave com que a API já iniciou naquele banco: a antiga, depois de uma troca, ou uma errada, usada por engano. As marcas não dizem qual é a atual.
 - Desfazer a migration apaga as marcas e também libera os códigos. Voltar uma cópia antiga do banco perde as que vieram depois dela.
 - Apagar um link direto no banco, sem passar pela API, não deixa marca e libera o código.
 - Quem tem a chave e o banco consegue testar se um código já foi usado.
