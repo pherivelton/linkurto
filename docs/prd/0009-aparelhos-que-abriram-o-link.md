@@ -58,7 +58,7 @@ Preparo para a internet:
 
 - [x] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
 - [x] Do mesmo IP, só os 60 primeiros acessos por minuto a um link, e os 300 primeiros somando todos os links, são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
-- [x] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
+- [x] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados a cada 12 horas e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
 - [x] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
 - [x] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
 
@@ -106,6 +106,10 @@ Muitos cliques ao mesmo tempo em um link esperavam uns pelos outros, cada um com
 Se a limpeza diária de uma tabela falhava, ela só tentava de novo no dia seguinte, e os dados passavam dos 31 dias que a página `/privacidade` promete. Em 31/12/2026, a pessoa responsável pediu a correção:
 
 - [x] Uma limpeza que falha em alguma tabela se repete a cada 10 minutos, até dar certo em todas. Não fica mais de uma repetição marcada, e ela é cancelada quando a API para.
+
+Com uma limpeza por dia, os 30 dias mais as 24 horas gastavam os 31 dias inteiros, e qualquer falha passava do prazo. Em 31/12/2026, a pessoa responsável aprovou esta mudança:
+
+- [x] A limpeza roda ao iniciar e a cada 12 horas. Sobram umas 12 horas para uma falha se resolver sem passar dos 31 dias.
 
 ## Fora do escopo
 
@@ -166,7 +170,7 @@ A gravação é um `INSERT ... ON CONFLICT ("linkId", "deviceId") DO UPDATE`: é
 | Passar do limite de códigos que não existem responde 429 até nos que existem | se eles continuassem abrindo, daria para descobri-los do mesmo jeito. Com 30 em 15 minutos, um endereço leva uns 16 dias para testar todos os códigos de 3 caracteres, e um bloco `/48`, quase 2 |
 | Teto de 10.000 cliques gravados por link em 24 horas | um link comum não chega perto, e um atacado ocupa no máximo 300 mil linhas em 30 dias. A contagem é feita no banco, e não na memória, onde cada clique ocuparia espaço por 24 horas |
 | Um bloco `/48` tem 10 vezes o limite de um endereço | é o que uma empresa costuma receber, mas em uma rede de celular pode ter muita gente. Nos aparelhos novos, o limite é por link, para quem enche a lista de um não tirar o bloco inteiro da lista dos outros. O total de 2.000 existe para a memória não crescer com o número de links |
-| Limpeza com um temporizador do próprio Node | é um único comando por dia e não justifica o `@nestjs/schedule` |
+| Limpeza com um temporizador do próprio Node | são poucos comandos, duas vezes por dia, e não justificam o `@nestjs/schedule` |
 
 Este PRD muda três decisões do [PRD 0006](0006-estatisticas-de-cliques.md): não guardar IP nem navegador, não apagar cliques antigos e oferecer o período de 90 dias. Muda também a do [PRD 0002](0002-redirecionamento-e-cliques.md) de não identificar cliques repetidos.
 
@@ -214,7 +218,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.
 - Os nomes de cidades e estados vêm em inglês. Os do Brasil não mudam.
-- A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias. Se ela falhar, ele dura um pouco mais, até uma repetição dar certo.
+- A limpeza roda a cada 12 horas, então um dado pode durar uns 30 dias e meio. Se ela falhar, ele dura mais, até uma repetição dar certo. Só passa dos 31 dias se a falha, ou uma parada da API, durar mais de umas 12 horas.
 - O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só, e um `/48` tem um limite próprio, maior. Quem tem um bloco maior do que `/48`, ou vários, passa do limite.
 - Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.
 - O limite de 20 aparelhos novos atrasa quem quer encher a lista, mas não impede: um endereço ainda junta uns 100 em 5 dias e até uns 600 em 30, e muitos endereços fazem isso mais rápido. Por isso a lista tem páginas.

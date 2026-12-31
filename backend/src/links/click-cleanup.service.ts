@@ -19,7 +19,9 @@ import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
 import { LinkDevice } from './link-device.entity.js';
 
-const ONE_DAY = 24 * 60 * 60 * 1000;
+// A página /privacidade promete apagar em até 31 dias: sobram umas 12 horas para
+// uma limpeza que falhar.
+const CLEANUP_INTERVAL = 12 * 60 * 60 * 1000;
 const RETRY_DELAY = 10 * 60 * 1000;
 
 /**
@@ -41,7 +43,7 @@ export class ClickCleanupService
   // Sem esperar: com muitos cliques, os links ficariam fora do ar até acabar.
   onApplicationBootstrap(): void {
     void this.deleteAllOld();
-    this.timer = setInterval(() => void this.deleteAllOld(), ONE_DAY);
+    this.timer = setInterval(() => void this.deleteAllOld(), CLEANUP_INTERVAL);
   }
 
   onModuleDestroy(): void {
@@ -79,7 +81,7 @@ export class ClickCleanupService
       emailLinks,
       accounts,
     });
-    // A limpeza do dia pode acabar com uma repetição já marcada.
+    // A limpeza de 12 em 12 horas pode acabar com uma repetição já marcada.
     clearTimeout(this.retry);
     if ([clicks, failures, devices, emailLinks, accounts].includes(null)) {
       // unref: uma limpeza que falha com a API parando não pode segurar o processo.
