@@ -20,6 +20,7 @@ import { Click } from './click.entity.js';
 import { LinkDevice } from './link-device.entity.js';
 
 const ONE_DAY = 24 * 60 * 60 * 1000;
+const RETRY_DELAY = 10 * 60 * 1000;
 
 /**
  * Apaga os cliques e as falhas com mais de 30 dias, o maior período das
@@ -33,6 +34,7 @@ export class ClickCleanupService
 {
   private readonly logger = new Logger(ClickCleanupService.name);
   private timer?: NodeJS.Timeout;
+  private retry?: NodeJS.Timeout;
 
   constructor(@InjectDataSource() private readonly db: DataSource) {}
 
@@ -44,6 +46,7 @@ export class ClickCleanupService
 
   onModuleDestroy(): void {
     clearInterval(this.timer);
+    clearTimeout(this.retry);
   }
 
   private async deleteAllOld(): Promise<void> {
@@ -76,11 +79,20 @@ export class ClickCleanupService
       emailLinks,
       accounts,
     });
+    // A limpeza do dia pode acabar com uma repetição já marcada.
+    clearTimeout(this.retry);
+    if ([clicks, failures, devices, emailLinks, accounts].includes(null)) {
+      // unref: uma limpeza que falha com a API parando não pode segurar o processo.
+      this.retry = setTimeout(
+        () => void this.deleteAllOld(),
+        RETRY_DELAY,
+      ).unref();
+    }
   }
 
   /**
-   * Quantas linhas apagou, ou null se falhar. Uma falha não derruba a API: a próxima
-   * limpeza apaga o que ficou.
+   * Quantas linhas apagou, ou null se falhar. Uma falha não derruba a API: a limpeza
+   * se repete em 10 minutos, até apagar o que ficou.
    */
   private async deleteOld<T extends ObjectLiteral>(
     entity: EntityTarget<T> & Function,

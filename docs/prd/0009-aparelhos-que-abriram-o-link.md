@@ -103,6 +103,10 @@ Muitos cliques ao mesmo tempo em um link esperavam uns pelos outros, cada um com
 - [x] Um pedido que não consegue uma conexão com o banco em 3 segundos responde 500, em vez de esperar sem fim.
 - [x] Qualquer gravação desiste depois de 2 segundos presa por outra, e não só a do clique. Assim, os pedidos a uma conta que está sendo excluída não prendem as conexões dos outros.
 
+Se a limpeza diária de uma tabela falhava, ela só tentava de novo no dia seguinte, e os dados passavam dos 31 dias que a página `/privacidade` promete. Em 31/12/2026, a pessoa responsável pediu a correção:
+
+- [x] Uma limpeza que falha em alguma tabela se repete a cada 10 minutos, até dar certo em todas. Não fica mais de uma repetição marcada, e ela é cancelada quando a API para.
+
 ## Fora do escopo
 
 - Posição exata pelo GPS.
@@ -210,7 +214,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.
 - Os nomes de cidades e estados vêm em inglês. Os do Brasil não mudam.
-- A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias.
+- A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias. Se ela falhar, ele dura um pouco mais, até uma repetição dar certo.
 - O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só, e um `/48` tem um limite próprio, maior. Quem tem um bloco maior do que `/48`, ou vários, passa do limite.
 - Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.
 - O limite de 20 aparelhos novos atrasa quem quer encher a lista, mas não impede: um endereço ainda junta uns 100 em 5 dias e até uns 600 em 30, e muitos endereços fazem isso mais rápido. Por isso a lista tem páginas.
@@ -221,7 +225,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - O total de 2.000 aparelhos novos de um `/48` soma os links de todas as contas. Depois dele, ninguém novo do bloco entra na lista de nenhum link por até 24 horas. Uma pessoa consegue provocar isso, mas precisa abrir muitos links: com um bloco `/64`, 100 deles. Os cliques continuam contando.
 - A fila de cliques é uma só para todos os links. Quem encher as 5 vagas, com 5 links ou mais, faz qualquer link demorar 5 segundos ou mais para abrir, e os cliques podem não contar.
 - Um link que expira ou é desativado enquanto o clique espera a vez ainda pode abrir, por até uns 5 segundos.
-- Com todas as conexões ocupadas, o que tem várias etapas pode parar no meio: a senha muda, mas a pessoa precisa entrar de novo; um cadastro ou pedido de senha nova pode não enviar o e-mail, e o motivo sai só no log; e a limpeza de uma tabela pode ficar para o dia seguinte.
+- Com todas as conexões ocupadas, o que tem várias etapas pode parar no meio: a senha muda, mas a pessoa precisa entrar de novo; um cadastro ou pedido de senha nova pode não enviar o e-mail, e o motivo sai só no log; e a limpeza de uma tabela pode atrasar 10 minutos ou mais.
 - O teto de cliques gravados é por link. Quem usa muitos links e muitos endereços ainda grava muito.
 - Muitos endereços testam códigos mais rápido. Quem precisa de um link difícil de achar deve usar o código sorteado, e não um curto.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
