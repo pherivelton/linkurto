@@ -5,6 +5,7 @@ import { ContactLink } from "./contact-link";
 import { CopyButton } from "./copy-button";
 import { DeleteButton } from "./delete-link";
 import { EditButton } from "./edit-link";
+import { LinkUrl } from "./link-url";
 import { LocalTime } from "./local-time";
 
 export async function LinkList() {
@@ -16,7 +17,12 @@ export async function LinkList() {
       </p>
     );
   }
-  const links = result.data;
+  // Um objeto só para o texto e os botões: o React o escreve uma vez na página.
+  // Com 1.000 URLs longas, cada cópia a mais pesaria cerca de 12 MB.
+  const links = result.data.map((link) => ({
+    ...link,
+    shortUrl: shortUrl(link.code),
+  }));
 
   if (links.length === 0) {
     return (
@@ -33,16 +39,14 @@ export async function LinkList() {
       {links.map((link) => (
         <li key={link.id} className="flex flex-col gap-1 py-4">
           <a
-            href={shortUrl(link.code)}
+            href={link.shortUrl}
             target="_blank"
             rel="noreferrer"
             className="self-start font-medium break-all text-blue-700 underline-offset-4 hover:underline dark:text-blue-400"
           >
-            {shortUrl(link.code)}
+            {link.shortUrl}
           </a>
-          <p className="text-sm break-all text-zinc-700 dark:text-zinc-300">
-            {link.url}
-          </p>
+          <LinkUrl link={link} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {clicksLabel(link.clicks)} · criado em{" "}
             <LocalTime date={link.createdAt} />
@@ -61,10 +65,10 @@ export async function LinkList() {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <CopyButton text={shortUrl(link.code)} />
+            <CopyButton text={link.shortUrl} />
             <Link
               href={`/links/${link.id}`}
-              aria-label={`Estatísticas de ${shortUrl(link.code)}`}
+              aria-label={`Estatísticas de ${link.shortUrl}`}
               className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
               Estatísticas
@@ -72,21 +76,8 @@ export async function LinkList() {
             {/* A API os recusaria. */}
             {!link.disabledAt && (
               <>
-                <EditButton
-                  link={{
-                    id: link.id,
-                    shortUrl: shortUrl(link.code),
-                    url: link.url,
-                    expiresAt: link.expiresAt,
-                  }}
-                />
-                <DeleteButton
-                  link={{
-                    id: link.id,
-                    shortUrl: shortUrl(link.code),
-                    url: link.url,
-                  }}
-                />
+                <EditButton link={link} />
+                <DeleteButton link={link} />
               </>
             )}
           </div>

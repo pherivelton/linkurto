@@ -56,6 +56,19 @@ test("uma URL longa não quebra o layout em telas de 360 px", async ({
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+// Com 1.000 links longos, cada cópia a mais pesa vários MB.
+test("a página traz cada URL só no HTML e nos dados do React", async ({
+  page,
+}) => {
+  const urls = ["https://exemplo.com/?um", "https://exemplo.com/?dois"];
+  for (const url of urls) await createLink(page, url);
+
+  const html = await (await page.goto("/"))!.text();
+
+  const copies = urls.map((url) => html.split(url).length - 1);
+  expect(copies).toEqual([2, 2]);
+});
+
 test("cria um link, que aparece no topo da lista", async ({
   page,
 }) => {
