@@ -243,9 +243,28 @@ test("os redirecionamentos do login não ficam em cache", async ({
       redirect: "manual",
     });
 
-    expect(response.status, path).toBe(307);
-    expect(response.headers.get("location"), path).toBe(location);
-    expect(response.headers.get("cache-control"), path).toMatch(NOT_STORED);
+    const label = `${path} ${"RSC" in headers ? "RSC" : "HTML"}`;
+
+    expect(response.status, label).toBe(307);
+    expect(response.headers.get("location"), label).toBe(location);
+    expect(response.headers.get("cache-control"), label).toMatch(NOT_STORED);
+  }
+});
+
+test("com a sessão encerrada, a ida para /entrar também não fica em cache", async ({
+  baseURL,
+}) => {
+  // O proxy deixa passar, porque o cookie existe: quem redireciona é a página.
+  const Cookie = "__Host-sid=sessao-encerrada";
+
+  for (const rsc of [false, true]) {
+    const response = await fetch(`${baseURL}/conta`, {
+      headers: rsc ? { Cookie, RSC: "1" } : { Cookie },
+    });
+    const label = rsc ? "RSC" : "HTML";
+
+    expect(await response.text(), label).toContain("NEXT_REDIRECT;replace;/entrar");
+    expect(response.headers.get("cache-control"), label).toMatch(NOT_STORED);
   }
 });
 
