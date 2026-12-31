@@ -31,9 +31,13 @@ export async function deleteLinks(
 /**
  * Deixa no banco a marca da chave da API, para o comando que exclui contas saber
  * se a dele é a mesma: com outra, os códigos ficariam livres, sem nenhum aviso.
+ * Devolve se a chave é nova neste banco.
  */
-export function markKey(manager: EntityManager, key: string): Promise<void> {
-  return retire(manager, [KEY_MARK], key);
+export async function markKey(
+  manager: EntityManager,
+  key: string,
+): Promise<boolean> {
+  return (await retire(manager, [KEY_MARK], key)) > 0;
 }
 
 /** Se a API já iniciou neste banco com esta chave. */
@@ -57,12 +61,13 @@ export function isRetired(
   return manager.existsBy(RetiredCode, { hash: hashOf(code, key) });
 }
 
+/** Devolve quantas marcas são novas. */
 async function retire(
   manager: EntityManager,
   codes: string[],
   key: string,
-): Promise<void> {
-  await manager
+): Promise<number> {
+  const { raw } = await manager
     .createQueryBuilder()
     .insert()
     .into(RetiredCode)
@@ -70,7 +75,9 @@ async function retire(
     // A marca pode já existir: a da chave, a cada início, e a de um código, se a
     // chave foi trocada e depois voltou.
     .orIgnore()
+    .returning('hash')
     .execute();
+  return (raw as unknown[]).length;
 }
 
 /** Um hash sem chave não bastaria: testar todos os códigos curtos é rápido. */

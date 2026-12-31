@@ -76,8 +76,11 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
   ) {}
 
   // Antes de atender: se falhar, a API não inicia.
-  onModuleInit(): Promise<void> {
-    return markKey(this.links.manager, this.retiredCodesKey);
+  async onModuleInit(): Promise<void> {
+    // No primeiro início é normal. Depois, a chave foi trocada, e os códigos
+    // aposentados com a outra estão livres.
+    if (await markKey(this.links.manager, this.retiredCodesKey))
+      this.logger.warn('Chave dos códigos excluídos nova neste banco');
   }
 
   // Só depois de a API responder os pedidos em andamento, que ainda somam.
