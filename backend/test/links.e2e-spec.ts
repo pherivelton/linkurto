@@ -13,7 +13,7 @@ import { DataSource, type Repository } from 'typeorm';
 import { Link } from '../src/links/link.entity.js';
 import { LinksService } from '../src/links/links.service.js';
 import { RedirectController } from '../src/links/redirect.controller.js';
-import { resetApp, signUp, startApp } from './start-app.js';
+import { logs, resetApp, signUp, startApp } from './start-app.js';
 
 describe('Links (e2e)', () => {
   let app: NestExpressApplication;
@@ -1204,16 +1204,21 @@ describe('Links (e2e)', () => {
       });
 
       it('quem espera demais abre o link sem gravar, e o motivo sai no log', async () => {
-        const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
-
-        await whileHeld(1, async (clicks, code) => {
+        await whileHeld(1, async (clicks) => {
           await Promise.all(clicks);
-          expect(log.mock.calls.flat()).toContain(
-            `Clique não gravado em ${code}: muitos cliques esperando a vez`,
-          );
         });
-        log.mockRestore();
+        app.get(LinksService).onModuleDestroy(); // Escreve o que estava somado.
 
+        // Os que tiveram a vez falharam pelo prazo do banco, com a própria linha.
+        const failed = logs.filter({ message: /^Clique não gravado/ });
+        expect(
+          logs.filter({ message: /^Cliques não gravados: muitos esperando/ }),
+        ).toEqual([
+          expect.objectContaining({
+            level: 'error',
+            params: { count: 5 - failed.length },
+          }),
+        ]);
         expect(await total()).toBe(0);
       }, 15_000);
     });

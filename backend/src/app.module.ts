@@ -1,9 +1,15 @@
-import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import {
+  Module,
+  StandardSchemaValidationPipe,
+  type MiddlewareConsumer,
+  type NestModule,
+} from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module.js';
+import { RefusalLogMiddleware } from './common/refusal-log.middleware.js';
 import { envSchema, type Env } from './config/env.js';
 import { migrations } from './database/migrations/index.js';
 import { LinksModule } from './links/links.module.js';
@@ -52,4 +58,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     { provide: APP_PIPE, useValue: new StandardSchemaValidationPipe() },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RefusalLogMiddleware).forRoutes('{*path}');
+  }
+}

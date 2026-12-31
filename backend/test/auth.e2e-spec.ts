@@ -9,6 +9,7 @@ import { DataSource } from 'typeorm';
 import { UsersService } from '../src/auth/users.service.js';
 import {
   cookieOf,
+  logs,
   mailbox,
   resetApp,
   signUp,
@@ -231,6 +232,25 @@ describe('Login (e2e)', () => {
       ...ana,
       email: 'ze@exemplo.com',
     }).expect(401);
+  });
+
+  it('os pedidos recusados por limite saem somados no log, com a rota', async () => {
+    // Sem as recusas dos outros testes.
+    await app.close();
+    app = await startApp();
+    logs.clear();
+    const attempt = () => post('/auth/sign-in?x=1', { ...ana, password: 'x' });
+    for (let i = 1; i <= 10; i++) await attempt().expect(401);
+    for (let i = 1; i <= 3; i++) await attempt().expect(429);
+    await app.close(); // Escreve o que estava somado.
+    app = await startApp();
+
+    expect(logs.filter({ message: 'Pedidos recusados por limite' })).toEqual([
+      expect.objectContaining({
+        level: 'warn',
+        params: { route: 'POST /auth/sign-in', count: 3 },
+      }),
+    ]);
   });
 
   it.each([

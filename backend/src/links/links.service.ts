@@ -4,6 +4,7 @@ import {
   type HttpException,
   Injectable,
   Logger,
+  type OnModuleDestroy,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +20,7 @@ import {
   isForeignKeyViolation,
   isUniqueViolation,
 } from '../common/constraint-violation.js';
+import { RepeatedLog } from '../common/repeated-log.js';
 import type { Env } from '../config/env.js';
 import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
@@ -59,15 +61,22 @@ const NOT_DISABLED = Raw(
 class RetiredCodeError extends Error {}
 
 @Injectable()
-export class LinksService {
+export class LinksService implements OnModuleDestroy {
   private readonly logger = new Logger(LinksService.name);
   private readonly saving = new WorkQueue(MAX_SAVING, MAX_WAITING, MAX_WAIT);
+  private readonly discarded = new RepeatedLog((message, count) =>
+    this.logger.error(message, { count }),
+  );
 
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
     private readonly devices: DevicesService,
     private readonly config: ConfigService<Env, true>,
   ) {}
+
+  onModuleDestroy(): void {
+    this.discarded.stop();
+  }
 
   /**
    * Um código sorteado que já foi usado é trocado por outro; um escolhido, não.
@@ -206,9 +215,7 @@ export class LinksService {
     });
     // Só no log: uma linha no banco para cada um pesaria ainda mais nele.
     if (!hadTurn)
-      this.logger.error(
-        `Clique não gravado em ${code}: muitos cliques esperando a vez`,
-      );
+      this.discarded.add('Cliques não gravados: muitos esperando a vez');
   }
 
   /**
