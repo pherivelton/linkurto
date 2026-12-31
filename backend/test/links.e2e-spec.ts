@@ -1080,7 +1080,6 @@ describe('Links (e2e)', () => {
       it('o link abre mesmo se nem o motivo puder ser guardado', async () => {
         const { code } = await createLink('https://nestjs.com');
         const db = app.get(DataSource);
-        const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
 
         await whileFailing(async () => {
           await db.query('ALTER TABLE click_failures RENAME TO fora');
@@ -1092,9 +1091,17 @@ describe('Links (e2e)', () => {
         });
 
         expect(await savedClicks()).toEqual([]);
-        const messages = log.mock.calls.map(([message]) => String(message));
-        log.mockRestore();
-        expect(messages).toContainEqual(expect.stringContaining('23514'));
+        // Sem o código do link: depois de excluído, dele só pode ficar a marca.
+        expect(logs.filter({ message: 'Clique não gravado' })).toEqual([
+          expect.objectContaining({
+            level: 'error',
+            params: {
+              errorCode: '23514',
+              reason: expect.stringContaining('violates check constraint'),
+            },
+          }),
+        ]);
+        logs.assertLogged({ level: 'error', message: 'Falha não gravada' });
       });
 
       it('o link abre mesmo se outra operação prender a gravação', async () => {
@@ -1210,7 +1217,7 @@ describe('Links (e2e)', () => {
         app.get(LinksService).onModuleDestroy(); // Escreve o que estava somado.
 
         // Os que tiveram a vez falharam pelo prazo do banco, com a própria linha.
-        const failed = logs.filter({ message: /^Clique não gravado/ });
+        const failed = logs.filter({ message: 'Clique não gravado' });
         expect(
           logs.filter({ message: /^Cliques não gravados: muitos esperando/ }),
         ).toEqual([

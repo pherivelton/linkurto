@@ -95,7 +95,7 @@ export class LinksService implements OnModuleDestroy {
       );
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.links.manager.transaction(async (manager) => {
+        const link = await this.links.manager.transaction(async (manager) => {
           const { userId: _, ...link } = await manager.save(
             manager.create(Link, {
               url,
@@ -110,6 +110,12 @@ export class LinksService implements OnModuleDestroy {
           if (code) await countCustomCode();
           return link;
         });
+        this.logger.log('Link criado', {
+          userId,
+          linkId: link.id,
+          customCode: Boolean(code),
+        });
+        return link;
       } catch (error) {
         // A conta foi excluída depois de a sessão ser conferida.
         if (isForeignKeyViolation(error)) throw new UnauthorizedException();
@@ -148,6 +154,11 @@ export class LinksService implements OnModuleDestroy {
       .execute();
     const [row] = raw as Link[];
     if (!row) throw await this.notChanged(id, userId);
+    this.logger.log('Link editado', {
+      userId,
+      linkId: id,
+      fields: Object.keys(changes),
+    });
     const { userId: _, ...link } = row;
     return link;
   }
@@ -166,6 +177,7 @@ export class LinksService implements OnModuleDestroy {
       return true;
     });
     if (!removed) throw await this.notChanged(id, userId);
+    this.logger.log('Link excluído', { userId, linkId: id });
   }
 
   /**
@@ -256,12 +268,18 @@ export class LinksService implements OnModuleDestroy {
     });
   }
 
-  /** Só o código e a mensagem: outros campos do erro trazem dados do clique. */
+  /**
+   * Só o código e a mensagem do erro: outros campos dele trazem dados do clique. O
+   * código do link fica só na tabela, de onde sai quando o link é excluído.
+   */
   private async saveFailure(
     linkCode: string,
     { code, message }: Error & { code?: string },
   ): Promise<void> {
-    this.logger.error(`Clique não gravado em ${linkCode}: ${code} ${message}`);
+    this.logger.error('Clique não gravado', {
+      errorCode: code,
+      reason: message,
+    });
     try {
       await this.links.manager.insert(ClickFailure, {
         linkCode,
@@ -269,7 +287,9 @@ export class LinksService implements OnModuleDestroy {
         message: message.slice(0, 500),
       });
     } catch (error) {
-      this.logger.error(`Falha não gravada: ${(error as Error).message}`);
+      this.logger.error('Falha não gravada', {
+        reason: (error as Error).message,
+      });
     }
   }
 

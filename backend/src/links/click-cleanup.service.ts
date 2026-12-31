@@ -47,11 +47,19 @@ export class ClickCleanupService
   }
 
   private async deleteAllOld(): Promise<void> {
-    await this.deleteOld(Click, { createdAt: olderThan('30 days') });
-    await this.deleteOld(ClickFailure, { createdAt: olderThan('30 days') });
-    await this.deleteOld(LinkDevice, { lastSeenAt: olderThan('30 days') });
-    await this.deleteOld(EmailToken, { expiresAt: olderThan('0 days') });
-    await this.deleteOld(User, {
+    const clicks = await this.deleteOld(Click, {
+      createdAt: olderThan('30 days'),
+    });
+    const failures = await this.deleteOld(ClickFailure, {
+      createdAt: olderThan('30 days'),
+    });
+    const devices = await this.deleteOld(LinkDevice, {
+      lastSeenAt: olderThan('30 days'),
+    });
+    const emailLinks = await this.deleteOld(EmailToken, {
+      expiresAt: olderThan('0 days'),
+    });
+    const accounts = await this.deleteOld(User, {
       emailVerifiedAt: IsNull(),
       disabledAt: IsNull(), // Uma bloqueada fica, para o e-mail não ficar livre.
       createdAt: olderThan('7 days'),
@@ -61,17 +69,31 @@ export class ClickCleanupService
           `${id} NOT IN (SELECT "userId" FROM email_tokens WHERE "expiresAt" > now())`,
       ),
     });
+    this.logger.log('Limpeza concluída', {
+      clicks,
+      failures,
+      devices,
+      emailLinks,
+      accounts,
+    });
   }
 
-  /** Uma falha não derruba a API: a próxima limpeza apaga o que ficou. */
+  /**
+   * Quantas linhas apagou, ou null se falhar. Uma falha não derruba a API: a próxima
+   * limpeza apaga o que ficou.
+   */
   private async deleteOld<T extends ObjectLiteral>(
     entity: EntityTarget<T> & Function,
     where: FindOptionsWhere<T>,
-  ): Promise<void> {
+  ): Promise<number | null> {
     try {
-      await this.db.manager.delete(entity, where);
+      const { affected } = await this.db.manager.delete(entity, where);
+      return affected ?? null;
     } catch (error) {
-      this.logger.error(`Não foi possível limpar ${entity.name}`, error);
+      this.logger.error('Não foi possível limpar', error, {
+        table: entity.name,
+      });
+      return null;
     }
   }
 }

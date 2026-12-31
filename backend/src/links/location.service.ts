@@ -23,7 +23,9 @@ export class LocationService implements OnModuleInit {
     try {
       this.cities = await open<CityResponse>(path);
     } catch (error) {
-      this.logger.error(`GEOIP_DB não abriu: ${(error as Error).message}`);
+      this.logger.error('GEOIP_DB não abriu', {
+        reason: (error as Error).message,
+      });
     }
   }
 

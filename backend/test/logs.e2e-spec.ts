@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { inspect } from 'node:util';
+import type { Link } from '../src/links/link.entity.js';
 import {
   cookieOf,
   logs,
@@ -17,6 +18,7 @@ describe('Logs (e2e)', () => {
   const password = 'Girafa-azul-toca-7';
   const newPassword = 'Zebra-verde-pula-9';
   const ip = '203.0.113.9';
+  const url = 'https://destino.com/pagina';
   let app: NestExpressApplication;
 
   beforeAll(async () => {
@@ -66,6 +68,23 @@ describe('Logs (e2e)', () => {
     const cookie = cookieOf(
       await post('/auth/sign-in', { email, password }).expect(200),
     );
+    const create = async (body: object) =>
+      (await post('/links', body, cookie).expect(201)).body as Link;
+    const own = await create({ url, code: 'codigo-da-ana' });
+    const drawn = await create({ url });
+    const change = (method: 'patch' | 'delete', link: Link) =>
+      request(app.getHttpServer())
+        [method](`/links/${link.id}`)
+        .set('Cookie', cookie);
+    await change('patch', own)
+      .send({ url: `${url}2` })
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/codigo-da-ana')
+      .set('X-Forwarded-For', ip)
+      .expect(302);
+    await change('delete', own).expect(204);
+    await change('delete', own).expect(404);
     const changed = cookieOf(
       await post(
         '/auth/change-password',
@@ -94,6 +113,14 @@ describe('Logs (e2e)', () => {
       ['log', 'E-mail enviado', { subject: 'Confirme seu e-mail no linkurto' }],
       ['log', 'E-mail confirmado', { userId: id }],
       ['log', 'Entrada na conta', { userId: id }],
+      ['log', 'Link criado', { userId: id, linkId: own.id, customCode: true }],
+      [
+        'log',
+        'Link criado',
+        { userId: id, linkId: drawn.id, customCode: false },
+      ],
+      ['log', 'Link editado', { userId: id, linkId: own.id, fields: ['url'] }],
+      ['log', 'Link excluído', { userId: id, linkId: own.id }],
       ['log', 'Senha trocada', { userId: id }],
       ['log', 'E-mail enviado', { subject: 'Crie outra senha no linkurto' }],
       ['log', 'Senha recuperada', { userId: id }],
@@ -109,6 +136,9 @@ describe('Logs (e2e)', () => {
       confirmation,
       recovery,
       ip,
+      'destino.com',
+      own.code,
+      drawn.code,
       ...[cookie, changed, last].map((pair) => pair.split('=')[1]),
     ]) {
       expect(secret).not.toBe('');
