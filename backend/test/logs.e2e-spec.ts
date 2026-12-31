@@ -282,4 +282,35 @@ describe('Logs (e2e)', () => {
       ]),
     );
   });
+
+  it('a chave dos códigos excluídos só deixa uma linha quando é nova no banco', async () => {
+    const start = async (key: string) => {
+      logs.clear();
+      const other = await startApp({ RETIRED_CODES_KEY: key });
+      // Fechar no meio da limpeza a faria falhar.
+      await expect
+        .poll(() => logs.filter({ message: 'Limpeza concluída' }))
+        .toHaveLength(1);
+      await other.close();
+      return lines();
+    };
+    const [first, second] = ['primeira-', 'segunda-'].map((k) => k.repeat(5));
+    const warning = [
+      ['warn', 'Chave dos códigos excluídos nova neste banco', undefined],
+    ];
+
+    expect(await start(first)).toEqual(warning);
+    expect(await start(first)).toEqual([]);
+    expect(await start(second)).toEqual(warning);
+    const everything = inspect(logs.entries, { depth: null });
+    const marks = await sql<{ hash: string }>(
+      "SELECT encode(hash, 'hex') AS hash FROM retired_codes",
+    );
+    expect(marks).toHaveLength(2);
+    for (const secret of [second, ...marks.map(({ hash }) => hash)]) {
+      expect(everything).not.toContain(secret);
+    }
+    // Voltar a chave antiga recupera as marcas dela.
+    expect(await start(first)).toEqual([]);
+  });
 });

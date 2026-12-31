@@ -21,6 +21,7 @@ Código aposentado:
 - [x] No banco fica só uma marca do código, sem o código, a conta nem a data. Excluir um link apaga também as falhas de clique dele, que guardam o código, como a exclusão da conta já faz.
 - [x] Sem a chave das marcas, ou com uma de menos de 32 caracteres, a API não inicia e diz qual variável falta.
 - [x] O comando `delete-account`, do [PRD 0013](0013-controle-de-abuso.md), recusa uma chave que a API nunca usou naquele banco, e nada é apagado. Acrescentado depois da entrega.
+- [x] Ao iniciar com uma chave nova naquele banco, a API escreve uma linha no log. Com uma chave que ele já conhece, não. Acrescentado depois da entrega.
 
 Limite de códigos próprios:
 
@@ -59,11 +60,19 @@ O limite de 30 links por hora, do [PRD 0013](0013-controle-de-abuso.md), continu
 
 Uma migration cria a tabela `retired_codes`, com uma coluna só: o HMAC-SHA-256 do código, que é a chave primária. Nenhuma tabela existente muda.
 
-Ao iniciar, a API grava nela também a marca de um código vazio, que nenhum link pode ter. É com ela que o `delete-account` confere a chave. Não há linha de log para isso: a marca se repete a cada início, e, se não puder ser gravada, a API não inicia.
+Ao iniciar, a API grava nela também a marca de um código vazio, que nenhum link pode ter. É com ela que o `delete-account` confere a chave. Se não puder ser gravada, a API não inicia.
 
 ## Configuração
 
 `RETIRED_CODES_KEY`, em `backend/.env`, é obrigatória e não tem padrão. O README traz o comando que a gera. **Ela precisa de uma cópia guardada fora do banco e do servidor.**
+
+## Logs
+
+| Quando | Nível | Mensagem | Campos |
+| --- | --- | --- | --- |
+| a API inicia com uma chave nova naquele banco | `warn` | `Chave dos códigos excluídos nova neste banco` | nenhum |
+
+A linha sai uma vez só para cada chave. Ela sai também quando é normal: com um banco novo e no primeiro início depois da atualização que criou a marca da chave. Ela não diz nada sobre a chave.
 
 ## Decisões
 
@@ -98,8 +107,8 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 
 ## Limites conhecidos
 
-- **Perder ou trocar a chave libera todos os códigos aposentados, sem nenhum aviso.** As marcas antigas deixam de bater, e não há como refazê-las. Voltar a chave antiga as recupera.
-- `delete-account` aceita qualquer chave com que a API já iniciou naquele banco: a antiga, depois de uma troca, ou uma errada, usada por engano. As marcas não dizem qual é a atual.
+- **Perder ou trocar a chave libera todos os códigos aposentados.** O único aviso é a linha no log, e a API inicia assim mesmo. As marcas antigas deixam de bater, e não há como refazê-las. Voltar a chave antiga as recupera, mas libera os códigos excluídos enquanto a outra estava em uso, e os links criados nesse tempo continuam abrindo.
+- `delete-account` aceita qualquer chave com que a API já iniciou naquele banco: a antiga, depois de uma troca, ou uma errada, usada por engano. As marcas não dizem qual é a atual. Pelo mesmo motivo, iniciar de novo com uma chave já usada não deixa linha no log, mesmo que seja a errada.
 - Desfazer a migration apaga as marcas e também libera os códigos. Voltar uma cópia antiga do banco perde as que vieram depois dela.
 - Apagar um link direto no banco, sem passar pela API, não deixa marca e libera o código.
 - Quem tem a chave e o banco consegue testar se um código já foi usado.
@@ -115,4 +124,5 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 | Código aposentado ao excluir o link e a conta, exclusão e criação simultâneas, falha no meio, sorteio repetido, limite e contas separadas | `backend/test/`, com banco de verdade |
 | Chave ausente ou curta | `backend/src/config/env.spec.ts` |
 | Chave diferente da API no `delete-account` | `backend/test/moderation.e2e-spec.ts` |
+| Linha no log com uma chave nova | `backend/test/logs.e2e-spec.ts` |
 | Avisos de exclusão, aviso do limite no campo e acessibilidade | `frontend/e2e/` |

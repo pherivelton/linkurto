@@ -59,7 +59,9 @@ A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o l
 
 `RETIRED_CODES_KEY`, em `backend/.env`, é obrigatória e tem 32 caracteres ou mais. Sem ela, o backend não inicia. De cada link excluído, o banco guarda só uma marca do código, feita com essa chave.
 
-**Guarde uma cópia da chave fora do banco e do servidor, e não a troque.** Com outra chave, as marcas deixam de valer sem nenhum aviso, e qualquer pessoa pode usar os códigos antigos. Voltar a chave de antes as recupera.
+**Guarde uma cópia da chave fora do banco e do servidor, e não a troque.** Com outra chave, as marcas deixam de valer, e qualquer pessoa pode usar os códigos antigos. Voltar a chave de antes as recupera, mas libera os códigos excluídos enquanto a outra estava em uso.
+
+Ao iniciar com uma chave que este banco ainda não conhece, o backend escreve `Chave dos códigos excluídos nova neste banco` no log. É normal com um banco novo e na primeira atualização que traz esse aviso; nela, confira se a chave é igual à cópia guardada. Fora disso, a chave foi trocada: pare o backend na hora e volte a de antes. A linha sai uma vez só para cada chave, então um início sem ela não prova que a chave está certa.
 
 ### E-mails
 
@@ -214,7 +216,7 @@ WARN [UsersService] Entrada recusada { reason: 'password', ip: '203.0.113.9', us
 - **Ataques:** os pedidos recusados por limite (429) saem somados, uma vez por minuto para cada rota. Os links de e-mail inválidos, ao confirmar a conta ou recuperar a senha, também.
 - **Por que uma entrada foi recusada:** `no-account` é um e-mail sem conta; `password`, a senha errada; `unconfirmed`, o e-mail ainda sem confirmar; `disabled`, a conta bloqueada; `changed`, a senha mudou ou a conta foi bloqueada enquanto a pessoa entrava.
 
-Com `NODE_ENV=production`, cada linha é um JSON. Nada é guardado em arquivo: ao fechar o terminal, o log se perde. A lista completa das linhas está no [PRD 0016](docs/prd/0016-logs.md).
+Com `NODE_ENV=production`, cada linha é um JSON. Nada é guardado em arquivo: ao fechar o terminal, o log se perde. A lista das linhas está no [PRD 0016](docs/prd/0016-logs.md); as criadas depois dele, no PRD de cada funcionalidade.
 
 ## Banco de dados
 
