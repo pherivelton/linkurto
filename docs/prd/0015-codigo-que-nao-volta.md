@@ -72,7 +72,7 @@ Ao iniciar, a API grava nela também a marca de um código vazio, que nenhum lin
 | --- | --- | --- | --- |
 | a API inicia com uma chave nova naquele banco | `warn` | `Chave dos códigos excluídos nova neste banco` | nenhum |
 
-A linha sai também no primeiro início e no primeiro depois de atualizar, quando é normal. Ela não diz nada sobre a chave.
+A linha sai uma vez só para cada chave. Ela sai também quando é normal: com um banco novo e no primeiro início depois da atualização que criou a marca da chave. Ela não diz nada sobre a chave.
 
 ## Decisões
 
@@ -107,8 +107,8 @@ Levantadas com a skill `security-and-hardening`. O que há de valor é a confian
 
 ## Limites conhecidos
 
-- **Perder ou trocar a chave libera todos os códigos aposentados.** O único aviso é a linha no log, e a API inicia assim mesmo. As marcas antigas deixam de bater, e não há como refazê-las. Voltar a chave antiga as recupera.
-- `delete-account` aceita qualquer chave com que a API já iniciou naquele banco: a antiga, depois de uma troca, ou uma errada, usada por engano. As marcas não dizem qual é a atual. Pelo mesmo motivo, voltar a uma chave já usada não deixa linha no log, mesmo que seja a errada.
+- **Perder ou trocar a chave libera todos os códigos aposentados.** O único aviso é a linha no log, e a API inicia assim mesmo. As marcas antigas deixam de bater, e não há como refazê-las. Voltar a chave antiga as recupera, mas libera os códigos excluídos enquanto a outra estava em uso, e os links criados nesse tempo continuam abrindo.
+- `delete-account` aceita qualquer chave com que a API já iniciou naquele banco: a antiga, depois de uma troca, ou uma errada, usada por engano. As marcas não dizem qual é a atual. Pelo mesmo motivo, iniciar de novo com uma chave já usada não deixa linha no log, mesmo que seja a errada.
 - Desfazer a migration apaga as marcas e também libera os códigos. Voltar uma cópia antiga do banco perde as que vieram depois dela.
 - Apagar um link direto no banco, sem passar pela API, não deixa marca e libera o código.
 - Quem tem a chave e o banco consegue testar se um código já foi usado.
