@@ -58,7 +58,7 @@ Preparo para a internet:
 
 - [x] Uma variável `TRUST_PROXY` diz em quais servidores a API confia para ler o IP em `X-Forwarded-For`. O padrão continua sendo só este computador, e um valor que confie em todos impede a API de iniciar.
 - [x] Do mesmo IP, só os 60 primeiros acessos por minuto a um link, e os 300 primeiros somando todos os links, são contados e registrados. Os outros redirecionam normalmente, sem gravar nada.
-- [x] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados todo dia e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
+- [x] Aparelhos sem acesso há mais de 30 dias, e cliques e falhas com mais de 30 dias, são apagados a cada 12 horas e quando a API inicia. O total do link não muda, e o gráfico de 30 dias continua completo.
 - [x] As estatísticas passam a oferecer só 7 e 30 dias. `days=90` responde 400, como qualquer outro valor.
 - [x] A página pública `/privacidade` diz o que é guardado, para quê, por quanto tempo, quem vê e como pedir a exclusão. O e-mail de contato vem da variável `PRIVACY_EMAIL`, e sem ela o build da tela falha.
 
@@ -218,7 +218,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.
 - Os nomes de cidades e estados vêm em inglês. Os do Brasil não mudam.
-- A limpeza roda a cada 12 horas, então um dado pode durar uns 30 dias e meio. Se ela falhar, ele dura mais, até uma repetição dar certo. Só passa dos 31 dias se a falha durar mais de umas 12 horas, ou se a API ficar parada.
+- A limpeza roda a cada 12 horas, então um dado pode durar uns 30 dias e meio. Se ela falhar, ele dura mais, até uma repetição dar certo. Só passa dos 31 dias se a falha, ou uma parada da API, durar mais de umas 12 horas.
 - O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só, e um `/48` tem um limite próprio, maior. Quem tem um bloco maior do que `/48`, ou vários, passa do limite.
 - Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.
 - O limite de 20 aparelhos novos atrasa quem quer encher a lista, mas não impede: um endereço ainda junta uns 100 em 5 dias e até uns 600 em 30, e muitos endereços fazem isso mais rápido. Por isso a lista tem páginas.

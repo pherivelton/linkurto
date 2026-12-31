@@ -218,12 +218,19 @@ describe('Estatísticas (e2e)', () => {
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
       try {
         await clickAt(ago(30 * 24 + 1), 'antes-de-iniciar.com');
+        logs.clear();
         const other = await startApp();
         // A limpeza do início roda em paralelo: espera ela acabar.
-        await expect.poll(savedReferrers).toEqual([]);
+        await expect
+          .poll(() => logs.filter({ message: 'Limpeza concluída' }))
+          .toHaveLength(1);
+        expect(await savedReferrers()).toEqual([]);
         await clickAt(ago(30 * 24 + 1), 'antigo.com');
 
+        // Uma consulta logo depois não veria uma limpeza que acabou de começar.
+        const deletes = vi.spyOn(other.get(DataSource).manager, 'delete');
         vi.advanceTimersByTime(11 * HOUR);
+        expect(deletes).not.toHaveBeenCalled();
         expect(await savedReferrers()).toEqual(['antigo.com']);
         vi.advanceTimersByTime(HOUR);
         await expect.poll(savedReferrers).toEqual([]);
