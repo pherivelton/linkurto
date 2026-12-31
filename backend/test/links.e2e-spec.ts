@@ -1214,7 +1214,7 @@ describe('Links (e2e)', () => {
         await whileHeld(1, async (clicks) => {
           await Promise.all(clicks);
         });
-        app.get(LinksService).onModuleDestroy(); // Escreve o que estava somado.
+        app.get(LinksService).onApplicationShutdown(); // Escreve o que estava somado.
 
         // Os que tiveram a vez falharam pelo prazo do banco, com a própria linha.
         const failed = logs.filter({ message: 'Clique não gravado' });

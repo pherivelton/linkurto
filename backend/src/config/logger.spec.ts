@@ -4,7 +4,10 @@ import { createLogger } from './logger.js';
 
 describe('createLogger', () => {
   /** O que o logger escreve no terminal durante `run`. */
-  const written = (isProduction: boolean, run: (log: Logger) => void) => {
+  const written = (
+    isProduction: boolean | undefined,
+    run: (log: Logger) => void,
+  ) => {
     const lines: string[] = [];
     const keep = (text: unknown) => lines.push(String(text)) > 0;
     vi.spyOn(process.stdout, 'write').mockImplementation(keep);
@@ -14,6 +17,7 @@ describe('createLogger', () => {
       run(new Logger('Teste'));
     } finally {
       vi.restoreAllMocks();
+      vi.unstubAllEnvs();
       Logger.overrideLogger(false);
     }
     return lines.join('');
@@ -30,6 +34,17 @@ describe('createLogger', () => {
       message: 'Link criado',
       params: { userId: 1, linkId: 2 },
     });
+  });
+
+  it.each([
+    ['production', true],
+    ['development', false],
+  ])('com NODE_ENV=%s, a escolha do JSON é %s', (env, isJson) => {
+    vi.stubEnv('NODE_ENV', env);
+
+    const line = written(undefined, (log) => log.log('Link criado'));
+
+    expect(line.startsWith('{')).toBe(isJson);
   });
 
   it('fora dela, continua em texto', () => {

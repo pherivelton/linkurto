@@ -211,8 +211,8 @@ WARN [UsersService] Entrada recusada { reason: 'password', ip: '203.0.113.9', us
 
 - **Achar tudo de um pedido:** procure pelo `Trace ID`. Ele é o mesmo em todas as linhas, inclusive nas do e-mail, que saem depois da resposta.
 - **Saber de quem é:** o log não tem e-mail nem endereço de link, só os números. Procure a conta com `docker compose exec db psql -U encurtador -c "SELECT email FROM users WHERE id = 12"`.
-- **Ataques:** os pedidos recusados por limite (429) saem somados, uma vez por minuto para cada rota.
-- **Por que uma entrada foi recusada:** `no-account` é um e-mail sem conta; `password`, a senha errada; `unconfirmed`, o e-mail ainda sem confirmar; `disabled`, a conta bloqueada.
+- **Ataques:** os pedidos recusados por limite (429) saem somados, uma vez por minuto para cada rota. Os links de e-mail inválidos, ao confirmar a conta ou recuperar a senha, também.
+- **Por que uma entrada foi recusada:** `no-account` é um e-mail sem conta; `password`, a senha errada; `unconfirmed`, o e-mail ainda sem confirmar; `disabled`, a conta bloqueada; `changed`, a senha mudou ou a conta foi bloqueada enquanto a pessoa entrava.
 
 Com `NODE_ENV=production`, cada linha é um JSON. Nada é guardado em arquivo: ao fechar o terminal, o log se perde. A lista completa das linhas está no [PRD 0016](docs/prd/0016-logs.md).
 

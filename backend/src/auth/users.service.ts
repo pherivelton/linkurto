@@ -75,7 +75,7 @@ export class UsersService {
   async verify(
     rawEmail: string,
     password: string,
-    ip?: string,
+    ip: string | undefined,
   ): Promise<VerifiedAccount | null> {
     const user = await this.findWithHash(rawEmail);
     // Sem conta, confere um hash falso: responder mais rápido revelaria quais
@@ -229,7 +229,10 @@ export class UsersService {
 const accountDisabled = () =>
   new ForbiddenException('Esta conta foi bloqueada');
 
-/** O log mostra os parâmetros da consulta, e um deles é o hash da senha. */
+/**
+ * Um dos parâmetros da consulta é o hash da senha. O log já os esconde, mas o erro
+ * pode chegar a outro lugar.
+ */
 function withoutParameters(error: unknown): Error {
   return Object.assign(error as Error, { parameters: [] });
 }

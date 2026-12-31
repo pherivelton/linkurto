@@ -2,14 +2,16 @@ import {
   Injectable,
   Logger,
   type NestMiddleware,
-  type OnModuleDestroy,
+  type OnApplicationShutdown,
 } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { RepeatedLog } from './repeated-log.js';
 
 /** Registra os pedidos recusados por limite, venham do guard ou do nosso código. */
 @Injectable()
-export class RefusalLogMiddleware implements NestMiddleware, OnModuleDestroy {
+export class RefusalLogMiddleware
+  implements NestMiddleware, OnApplicationShutdown
+{
   private readonly logger = new Logger('Limites');
   private readonly refused = new RepeatedLog((route, count) =>
     this.logger.warn('Pedidos recusados por limite', { route, count }),
@@ -24,7 +26,8 @@ export class RefusalLogMiddleware implements NestMiddleware, OnModuleDestroy {
     next();
   }
 
-  onModuleDestroy(): void {
+  // Só depois de a API responder os pedidos em andamento, que ainda somam.
+  onApplicationShutdown(): void {
     this.refused.stop();
   }
 }

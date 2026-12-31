@@ -115,7 +115,14 @@ export class AuthController {
   ): Promise<Account> {
     const verified = await this.users.verify(email, password, ip);
     if (!verified) throw signInRefused();
-    const account = await this.startSession(verified, response);
+    const account = await this.startSession(verified, response, () => {
+      this.logger.warn('Entrada recusada', {
+        reason: 'changed',
+        ip: clientAddress(ip),
+        userId: verified.id,
+      });
+      return signInRefused();
+    });
     this.logger.log('Entrada na conta', { userId: account.id });
     return account;
   }

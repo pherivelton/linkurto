@@ -242,13 +242,17 @@ describe('Login (e2e)', () => {
     const attempt = () => post('/auth/sign-in?x=1', { ...ana, password: 'x' });
     for (let i = 1; i <= 10; i++) await attempt().expect(401);
     for (let i = 1; i <= 3; i++) await attempt().expect(429);
+    // Os pedidos em andamento ainda são respondidos enquanto a API para.
+    Object.assign(app.get(UsersService), {
+      beforeApplicationShutdown: () => attempt().expect(429),
+    });
     await app.close(); // Escreve o que estava somado.
     app = await startApp();
 
     expect(logs.filter({ message: 'Pedidos recusados por limite' })).toEqual([
       expect.objectContaining({
         level: 'warn',
-        params: { route: 'POST /auth/sign-in', count: 3 },
+        params: { route: 'POST /auth/sign-in', count: 4 },
       }),
     ]);
   });

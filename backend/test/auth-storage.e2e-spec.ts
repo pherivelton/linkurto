@@ -139,7 +139,7 @@ describe('Contas e sessões no banco (e2e)', () => {
       await dataSource.query('UPDATE users SET "emailVerifiedAt" = now()');
 
       const verify = (email: string, password: string) =>
-        users().verify(email, password);
+        users().verify(email, password, undefined);
       expect(await verify('Ana@exemplo.com', 'senha-da-ana')).toEqual({
         id,
         email: 'ana@exemplo.com',

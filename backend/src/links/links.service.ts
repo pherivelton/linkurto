@@ -4,7 +4,7 @@ import {
   type HttpException,
   Injectable,
   Logger,
-  type OnModuleDestroy,
+  type OnApplicationShutdown,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -61,7 +61,7 @@ const NOT_DISABLED = Raw(
 class RetiredCodeError extends Error {}
 
 @Injectable()
-export class LinksService implements OnModuleDestroy {
+export class LinksService implements OnApplicationShutdown {
   private readonly logger = new Logger(LinksService.name);
   private readonly saving = new WorkQueue(MAX_SAVING, MAX_WAITING, MAX_WAIT);
   private readonly discarded = new RepeatedLog((message, count) =>
@@ -74,7 +74,8 @@ export class LinksService implements OnModuleDestroy {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  onModuleDestroy(): void {
+  // Só depois de a API responder os pedidos em andamento, que ainda somam.
+  onApplicationShutdown(): void {
     this.discarded.stop();
   }
 

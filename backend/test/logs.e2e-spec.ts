@@ -1,7 +1,10 @@
+import { PasswordHasher } from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { inspect } from 'node:util';
+import { EmailConfirmation } from '../src/auth/email-confirmation.js';
+import { PasswordRecovery } from '../src/auth/password-recovery.js';
 import type { Link } from '../src/links/link.entity.js';
 import {
   cookieOf,
@@ -190,6 +193,23 @@ describe('Logs (e2e)', () => {
       expect(lines()).toEqual(refused('disabled', id));
     });
 
+    it('diz que a senha mudou enquanto a pessoa entrava', async () => {
+      await signUp(app, email);
+      const id = await userId();
+      logs.clear();
+      const hasher = app.get(PasswordHasher);
+      const verify = hasher.verify.bind(hasher);
+      vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
+        const valid = await verify(...args);
+        await sql(`UPDATE users SET "passwordHash" = 'outra'`);
+        return valid;
+      });
+
+      await post('/auth/sign-in', { email, password }).expect(401);
+
+      expect(lines()).toEqual(refused('changed', id));
+    });
+
     it('um texto no lugar do IP não chega ao log', async () => {
       await post('/auth/sign-in', { email, password })
         .set('X-Forwarded-For', 'texto-inventado')
@@ -199,29 +219,45 @@ describe('Logs (e2e)', () => {
     });
   });
 
-  it('a confirmação recusada diz o motivo, o IP e a conta, se o link valer', async () => {
+  it('links de e-mail inválidos saem somados, sem uma linha para cada', async () => {
+    const token = 'a'.repeat(43);
+    for (let i = 0; i < 3; i++) {
+      await post('/auth/confirm-email', { email, password, token }).expect(400);
+    }
+    for (let i = 0; i < 2; i++) {
+      await post('/auth/reset-password', { token, password }).expect(400);
+    }
+    expect(lines()).toEqual([]);
+
+    // Escrevem o que estava somado.
+    app.get(EmailConfirmation).onApplicationShutdown();
+    app.get(PasswordRecovery).onApplicationShutdown();
+
+    expect(lines()).toEqual([
+      ['warn', 'Confirmações recusadas: link inválido', { count: 3 }],
+      ['warn', 'Recuperações recusadas: link inválido', { count: 2 }],
+    ]);
+  });
+
+  it('a confirmação recusada diz o motivo, o IP e a conta', async () => {
     await post('/auth/sign-up', { email, password }).expect(202);
     await signUpDone(app);
     const id = await userId();
     const token = lastToken();
-    const refused = (reason: string, id?: number) => [
+    const refused = (reason: string) => [
       ['warn', 'Confirmação recusada', { reason, ip, userId: id }],
     ];
     const confirm = (body: object) =>
       post('/auth/confirm-email', { email, password, token, ...body });
 
     logs.clear();
-    await confirm({ token: 'a'.repeat(43) }).expect(400);
-    expect(lines()).toEqual(refused('link'));
-
-    logs.clear();
     await confirm({ password: 'errada' }).expect(401);
-    expect(lines()).toEqual(refused('password', id));
+    expect(lines()).toEqual(refused('password'));
 
     logs.clear();
     await sql('UPDATE users SET "disabledAt" = now()');
     await confirm({}).expect(403);
-    expect(lines()).toEqual(refused('disabled', id));
+    expect(lines()).toEqual(refused('disabled'));
   });
 
   it('a senha atual errada diz o que a pessoa tentava fazer', async () => {

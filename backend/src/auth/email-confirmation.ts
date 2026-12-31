@@ -10,12 +10,14 @@ import {
   HttpException,
   Injectable,
   Logger,
+  type OnApplicationShutdown,
   UnauthorizedException,
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { html } from '@nestjs/mail';
 import { clientAddress } from '../common/client-address.js';
+import { RepeatedLog } from '../common/repeated-log.js';
 import type { Env } from '../config/env.js';
 import { MailService } from '../mail/mail.service.js';
 import { TypeOrmEmailTokenStore } from './email-token.store.js';
@@ -28,9 +30,12 @@ import { UsersService, type VerifiedAccount } from './users.service.js';
 @Injectable()
 export class EmailConfirmation
   extends EmailVerificationHandler
-  implements OnModuleDestroy
+  implements OnModuleDestroy, OnApplicationShutdown
 {
   private readonly logger = new Logger(EmailConfirmation.name);
+  private readonly invalidLinks = new RepeatedLog((message, count) =>
+    this.logger.warn(message, { count }),
+  );
   private readonly inFlight = new Set<Promise<void>>();
   // O hash que a senha conferiu. O pacote não o repassa para markVerified().
   private readonly verifiedHash = new AsyncLocalStorage<string>();
@@ -61,12 +66,16 @@ export class EmailConfirmation
     await Promise.all(this.inFlight);
   }
 
+  onApplicationShutdown(): void {
+    this.invalidLinks.stop();
+  }
+
   /** Confirma a conta, ou recusa: 400 pelo link, e só depois 401 pela senha. */
   async confirm(
     email: string,
     password: string,
     token: string,
-    ip?: string,
+    ip: string | undefined,
   ): Promise<VerifiedAccount> {
     const id = await this.tokens.findConfirmationUser(token, email);
     try {
@@ -75,9 +84,13 @@ export class EmailConfirmation
       return account;
     } catch (error) {
       // Aqui, e não em cada recusa: a senha também é recusada em markVerified().
-      if (error instanceof HttpException)
+      // Um link inventado não custa quase nada a quem o envia: esses só somam.
+      if (error instanceof BadRequestException)
+        this.invalidLinks.add('Confirmações recusadas: link inválido');
+      else if (error instanceof HttpException)
         this.logger.warn('Confirmação recusada', {
-          reason: REASONS.get(error.getStatus()),
+          reason:
+            error instanceof UnauthorizedException ? 'password' : 'disabled',
           ip: clientAddress(ip),
           userId: id,
         });
@@ -151,13 +164,6 @@ export class EmailConfirmation
     });
   }
 }
-
-// O motivo no log, pelo código da resposta de `confirm`.
-const REASONS = new Map([
-  [400, 'link'],
-  [401, 'password'],
-  [403, 'disabled'],
-]);
 
 const invalidLink = () =>
   new BadRequestException(

@@ -18,7 +18,7 @@ export class RepeatedLog {
     this.counts.set(what, (this.counts.get(what) ?? 0) + 1);
   }
 
-  /** Escreve o que falta. Chame quando a API parar. */
+  /** Escreve o que falta. Chame em `onApplicationShutdown`. */
   stop(): void {
     clearInterval(this.timer);
     this.write();
