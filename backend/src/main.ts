@@ -3,11 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import type { Env } from './config/env.js';
+import { createLogger } from './config/logger.js';
 import { configureApp } from './configure-app.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     instrument: ObserveInstrument,
+    logger: createLogger(),
   });
   configureApp(app);
   // Ao parar, espera os cadastros e os e-mails que já receberam a resposta.

@@ -6,8 +6,14 @@ import {
   type PasswordResetAccount,
   type PasswordResetLink,
 } from '@nestjs/authentication';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
 import { html } from '@nestjs/mail';
+import { RepeatedLog } from '../common/repeated-log.js';
 import { MailService } from '../mail/mail.service.js';
 import { passwordProblems } from './auth.schemas.js';
 import { UsersService } from './users.service.js';
@@ -17,7 +23,14 @@ import { UsersService } from './users.service.js';
  * código, da validade e do uso único; aqui ficam as contas e o envio.
  */
 @Injectable()
-export class PasswordRecovery extends PasswordResetHandler {
+export class PasswordRecovery
+  extends PasswordResetHandler
+  implements OnApplicationShutdown
+{
+  private readonly logger = new Logger(PasswordRecovery.name);
+  private readonly invalidLinks = new RepeatedLog((message, count) =>
+    this.logger.warn(message, { count }),
+  );
   // O hash do banco quando o link foi conferido. O pacote não o repassa para
   // updatePassword().
   private readonly checked = new AsyncLocalStorage<{
@@ -34,6 +47,10 @@ export class PasswordRecovery extends PasswordResetHandler {
     registry.registerHandler('passwordReset', this);
   }
 
+  onApplicationShutdown(): void {
+    this.invalidLinks.stop();
+  }
+
   /** Volta na hora: procurar a conta e enviar o link acontecem depois. */
   request(email: string): void {
     this.resets.request(email);
@@ -44,7 +61,7 @@ export class PasswordRecovery extends PasswordResetHandler {
     const result = await this.checked.run({}, () =>
       this.resets.reset(token, password),
     );
-    if (!result) throw invalidLink();
+    if (!result) throw this.invalidLink();
   }
 
   async findUser(email: string): Promise<PasswordResetAccount | null> {
@@ -76,7 +93,8 @@ export class PasswordRecovery extends PasswordResetHandler {
   async updatePassword(userId: string, passwordHash: string): Promise<void> {
     const replaced = this.checked.getStore()!.passwordHash!;
     if (!(await this.users.replaceHash(Number(userId), replaced, passwordHash)))
-      throw invalidLink();
+      throw this.invalidLink();
+    this.logger.log('Senha recuperada', { userId: Number(userId) });
   }
 
   async send({ email, url }: PasswordResetLink): Promise<void> {
@@ -96,7 +114,11 @@ export class PasswordRecovery extends PasswordResetHandler {
         </p>`,
     });
   }
-}
 
-const invalidLink = () =>
-  new BadRequestException('token: este link não serve mais, peça outro');
+  private invalidLink(): BadRequestException {
+    this.invalidLinks.add('Recuperações recusadas: link inválido');
+    return new BadRequestException(
+      'token: este link não serve mais, peça outro',
+    );
+  }
+}

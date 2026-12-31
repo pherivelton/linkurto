@@ -1,8 +1,9 @@
 import { PasswordHasher } from '@nestjs/authentication';
+import { ConsoleLogger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
+import { CapturingLogger, Test } from '@nestjs/testing';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -14,6 +15,19 @@ import { configureApp } from '../src/configure-app.js';
 /** Os e-mails que a API enviou no arquivo de teste atual. */
 export const mailbox = new InMemoryMailTransport();
 
+/** Guarda as linhas de log. As de erro também saem no terminal. */
+class TestLogger extends CapturingLogger {
+  private readonly printer = new ConsoleLogger();
+
+  override error(message: unknown, ...rest: unknown[]): void {
+    super.error(message, ...rest);
+    this.printer.error(message, ...rest);
+  }
+}
+
+/** O que a API escreveu no log no teste atual. */
+export const logs = new TestLogger();
+
 /** Inicia a API; o que vier em `env` vale mais do que as variáveis de ambiente. */
 export async function startApp(
   env: Partial<Env> = {},
@@ -24,6 +38,7 @@ export async function startApp(
     .useValue(new PasswordHasher({ logN: 10 }))
     .overrideProvider(MailTransport)
     .useValue(mailbox)
+    .setLogger(logs)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   for (const [name, value] of Object.entries(env)) {
@@ -35,7 +50,7 @@ export async function startApp(
   return app;
 }
 
-/** Esvazia o banco e a caixa de e-mails e zera os limites de tentativas. */
+/** Esvazia o banco, a caixa de e-mails e o log e zera os limites de tentativas. */
 export async function resetApp(app: NestExpressApplication): Promise<void> {
   await signUpDone(app); // Um cadastro do teste anterior pode não ter acabado.
   await app
@@ -45,6 +60,7 @@ export async function resetApp(app: NestExpressApplication): Promise<void> {
     );
   app.get<ThrottlerStorageService>(ThrottlerStorage).onApplicationShutdown();
   mailbox.clear();
+  logs.clear();
 }
 
 export const cookieOf = (response: request.Response): string =>

@@ -76,6 +76,8 @@ export class MailService {
   async send(message: MailSendOptions): Promise<void> {
     try {
       await this.mailer.send(message);
+      // O assunto é um dos textos fixos do código e diz que e-mail era.
+      this.logger.log('E-mail enviado', { subject: message.subject });
     } catch (error) {
       // Sem a mensagem do erro, que pode ter o e-mail da pessoa. O código de
       // uma falha de conexão, como ECONNREFUSED, vem na causa.
@@ -88,9 +90,10 @@ export class MailService {
         code ?? cause?.code ?? phase,
         permanent && 'permanente',
       ];
-      this.logger.error(
-        `Não foi possível enviar um e-mail: ${reason.filter(Boolean).join(' ')}`,
-      );
+      this.logger.error('Não foi possível enviar um e-mail', {
+        subject: message.subject,
+        reason: reason.filter(Boolean).join(' '),
+      });
     }
   }
 
@@ -117,12 +120,11 @@ export class MailService {
       limit,
     );
     // Só no último que coube: avisar a cada recusa encheria o log em um ataque.
-    if (!isBlocked && totalHits === limit) {
-      const name = kind === 'recovery' ? 'recuperação' : 'cadastro';
+    if (!isBlocked && totalHits === limit)
       this.logger.warn(
-        `Limite diário de e-mails de ${name} atingido (${limit}): os próximos não serão enviados`,
+        'Limite diário de e-mails atingido: os próximos não serão enviados',
+        { kind, limit },
       );
-    }
     return isBlocked;
   }
 

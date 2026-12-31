@@ -12,9 +12,9 @@ Leia o [CONSTRAINTS.md](CONSTRAINTS.md) antes de codar. Não afrouxe a régua pa
 ## Funcionalidade nova
 
 1. Leia os PRDs relacionados em [docs/prd/](docs/prd/README.md).
-2. Escreva o PRD da funcionalidade a partir do modelo. Se ela cria ou muda uma rota, descreva nele o método, o caminho, a entrada, a resposta e os erros. Carregue antes a `api-and-interface-design` se a rota for nova ou se a mudança quebrar quem já a usa.
+2. Escreva o PRD da funcionalidade a partir do modelo. Se ela cria ou muda uma rota, descreva nele o método, o caminho, a entrada, a resposta e os erros. Carregue antes a `api-and-interface-design` se a rota for nova ou se a mudança quebrar quem já a usa. Liste também as linhas de log novas, ou escreva por que não há nenhuma.
 3. No mesmo PRD, liste as ameaças em até 5 linhas, ou escreva por que não há nenhuma. Carregue a `security-and-hardening` só se a mudança for sensível; aí a lista pode ser maior. Espere a aprovação do PRD antes de codar.
-4. Implemente com testes para cada requisito.
+4. Implemente com testes para cada requisito. Os logs vão no mesmo PR, também com teste, pela regra **Logs** do [backend/AGENTS.md](backend/AGENTS.md).
 5. Antes de cada commit, rode os testes afetados e leia o diff uma vez, sem skill de revisão nem agente. No fim de cada tarefa, rode a skill `verificar`.
 6. Marque o PRD como entregue e atualize o que mudou no README e nos `AGENTS.md`.
 7. Abra o PR com a `verificar` passando. Na descrição, escreva o que mudou, como testar e o resultado das verificações.
@@ -48,6 +48,7 @@ Ao chamar:
 
 - Rode os do mesmo PR ao mesmo tempo, espere todos e junte as correções em uma leva. Não chame de novo a cada push.
 - Passe só o comando do diff em relação à `main`, o caminho do PRD e as regras do projeto que se aplicam. Não cole arquivos nem o histórico da conversa.
+- Ao `code-reviewer`, peça também para conferir se os logs seguem a regra **Logs** e se falta algum.
 - Peça só o relatório: até 10 achados, por gravidade, com arquivo, linha, problema e correção. Os graves entram todos, mesmo que passem de 10.
 - Eles não mudam arquivos nem rodam os testes, que dividem um banco.
 

@@ -29,6 +29,12 @@ test("abre sem login, a partir da página de entrar", async ({ page }) => {
   await expect(main).toContainText(
     "cria uma conta ou pede para recuperar a senha, o seu IP também fica em uma contagem por até 24 horas, mesmo se o link ou a conta deixar de existir antes",
   );
+  await expect(main).toContainText(
+    "Quando uma senha ou a confirmação do e-mail é recusada, ele guarda também o endereço IP de quem tentou",
+  );
+  await expect(main).toContainText(
+    "O registro do que cada conta faz dura até 30 dias, mesmo se a conta for excluída antes",
+  );
   await expect(main.getByRole("link", { name: "Minha conta" })).toHaveAttribute(
     "href",
     "/conta",

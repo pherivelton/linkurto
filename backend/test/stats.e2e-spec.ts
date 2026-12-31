@@ -3,7 +3,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import type { Link } from '../src/links/link.entity.js';
 import type { LinkStats } from '../src/links/stats.service.js';
-import { resetApp, signUp, startApp } from './start-app.js';
+import { logs, resetApp, signUp, startApp } from './start-app.js';
 
 describe('Estatísticas (e2e)', () => {
   let app: NestExpressApplication;
@@ -191,11 +191,26 @@ describe('Estatísticas (e2e)', () => {
          VALUES ('abc', 'antiga', $1), ('abc', 'recente', $2)`,
         [ago(30 * 24 + 1), ago(30 * 24 - 1)],
       );
+      logs.clear();
 
       const other = await startApp();
       await expect
         .poll(() => db.query('SELECT message FROM click_failures'))
         .toEqual([{ message: 'recente' }]);
+      await expect
+        .poll(() => logs.filter({ message: 'Limpeza concluída' }))
+        .toEqual([
+          expect.objectContaining({
+            level: 'log',
+            params: {
+              clicks: 0,
+              failures: 1,
+              devices: 0,
+              emailLinks: 0,
+              accounts: 0,
+            },
+          }),
+        ]);
       await other.close();
     });
 
@@ -240,9 +255,18 @@ describe('Estatísticas (e2e)', () => {
     it('se a limpeza falhar, a API inicia mesmo assim', async () => {
       const db = app.get(DataSource);
       await db.query('ALTER TABLE clicks RENAME TO clicks_fora');
+      logs.clear();
       try {
         const other = await startApp();
         await request(other.getHttpServer()).get('/links').expect(401);
+        await expect
+          .poll(() => logs.find({ message: 'Limpeza concluída' })?.params)
+          .toMatchObject({ clicks: null, failures: 0 });
+        logs.assertLogged({
+          level: 'error',
+          message: 'Não foi possível limpar',
+          params: { table: 'Click' },
+        });
         await other.close();
       } finally {
         await db.query('ALTER TABLE clicks_fora RENAME TO clicks');

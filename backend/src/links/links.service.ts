@@ -4,6 +4,7 @@ import {
   type HttpException,
   Injectable,
   Logger,
+  type OnApplicationShutdown,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +20,7 @@ import {
   isForeignKeyViolation,
   isUniqueViolation,
 } from '../common/constraint-violation.js';
+import { RepeatedLog } from '../common/repeated-log.js';
 import type { Env } from '../config/env.js';
 import { ClickFailure } from './click-failure.entity.js';
 import { Click } from './click.entity.js';
@@ -59,15 +61,23 @@ const NOT_DISABLED = Raw(
 class RetiredCodeError extends Error {}
 
 @Injectable()
-export class LinksService {
+export class LinksService implements OnApplicationShutdown {
   private readonly logger = new Logger(LinksService.name);
   private readonly saving = new WorkQueue(MAX_SAVING, MAX_WAITING, MAX_WAIT);
+  private readonly discarded = new RepeatedLog((message, count) =>
+    this.logger.error(message, { count }),
+  );
 
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
     private readonly devices: DevicesService,
     private readonly config: ConfigService<Env, true>,
   ) {}
+
+  // Só depois de a API responder os pedidos em andamento, que ainda somam.
+  onApplicationShutdown(): void {
+    this.discarded.stop();
+  }
 
   /**
    * Um código sorteado que já foi usado é trocado por outro; um escolhido, não.
@@ -86,7 +96,7 @@ export class LinksService {
       );
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.links.manager.transaction(async (manager) => {
+        const link = await this.links.manager.transaction(async (manager) => {
           const { userId: _, ...link } = await manager.save(
             manager.create(Link, {
               url,
@@ -101,6 +111,12 @@ export class LinksService {
           if (code) await countCustomCode();
           return link;
         });
+        this.logger.log('Link criado', {
+          userId,
+          linkId: link.id,
+          customCode: Boolean(code),
+        });
+        return link;
       } catch (error) {
         // A conta foi excluída depois de a sessão ser conferida.
         if (isForeignKeyViolation(error)) throw new UnauthorizedException();
@@ -139,6 +155,11 @@ export class LinksService {
       .execute();
     const [row] = raw as Link[];
     if (!row) throw await this.notChanged(id, userId);
+    this.logger.log('Link editado', {
+      userId,
+      linkId: id,
+      fields: Object.keys(changes),
+    });
     const { userId: _, ...link } = row;
     return link;
   }
@@ -157,6 +178,7 @@ export class LinksService {
       return true;
     });
     if (!removed) throw await this.notChanged(id, userId);
+    this.logger.log('Link excluído', { userId, linkId: id });
   }
 
   /**
@@ -206,9 +228,7 @@ export class LinksService {
     });
     // Só no log: uma linha no banco para cada um pesaria ainda mais nele.
     if (!hadTurn)
-      this.logger.error(
-        `Clique não gravado em ${code}: muitos cliques esperando a vez`,
-      );
+      this.discarded.add('Cliques não gravados: muitos esperando a vez');
   }
 
   /**
@@ -249,12 +269,18 @@ export class LinksService {
     });
   }
 
-  /** Só o código e a mensagem: outros campos do erro trazem dados do clique. */
+  /**
+   * Só o código e a mensagem do erro: outros campos dele trazem dados do clique. O
+   * código do link fica só na tabela, de onde sai quando o link é excluído.
+   */
   private async saveFailure(
     linkCode: string,
     { code, message }: Error & { code?: string },
   ): Promise<void> {
-    this.logger.error(`Clique não gravado em ${linkCode}: ${code} ${message}`);
+    this.logger.error('Clique não gravado', {
+      errorCode: code,
+      reason: message,
+    });
     try {
       await this.links.manager.insert(ClickFailure, {
         linkCode,
@@ -262,7 +288,9 @@ export class LinksService {
         message: message.slice(0, 500),
       });
     } catch (error) {
-      this.logger.error(`Falha não gravada: ${(error as Error).message}`);
+      this.logger.error('Falha não gravada', {
+        reason: (error as Error).message,
+      });
     }
   }
 

@@ -34,6 +34,14 @@ O que alguém mal-intencionado poderia fazer, em até 5 linhas. Mudança sensív
 | --- | --- |
 | ... | ... |
 
+## Logs
+
+As linhas novas, para quem administra saber o que aconteceu e por quê. Siga a regra **Logs** do [backend/AGENTS.md](../../backend/AGENTS.md). Se não houver nenhuma, escreva por quê.
+
+| Quando | Nível | Mensagem | Campos |
+| --- | --- | --- | --- |
+| ... | ... | ... | ... |
+
 ## Questões em aberto
 
 O que precisa de resposta antes de codar. Remova a seção quando não houver mais nenhuma.
