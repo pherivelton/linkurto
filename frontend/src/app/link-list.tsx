@@ -5,6 +5,7 @@ import { ContactLink } from "./contact-link";
 import { CopyButton } from "./copy-button";
 import { DeleteButton } from "./delete-link";
 import { EditButton } from "./edit-link";
+import { LinkUrl } from "./link-url";
 import { LocalTime } from "./local-time";
 
 export async function LinkList() {
@@ -16,7 +17,18 @@ export async function LinkList() {
       </p>
     );
   }
-  const links = result.data;
+  // Um objeto só para o texto e os botões: o React o escreve uma vez na página.
+  // Com 1.000 URLs longas, cada cópia a mais pesaria até uns 12 MB. Os campos são
+  // escolhidos, para um campo novo da API não ir ao navegador sem querer.
+  const links = result.data.map((link) => ({
+    ...link,
+    forBrowser: {
+      id: link.id,
+      shortUrl: shortUrl(link.code),
+      url: link.url,
+      expiresAt: link.expiresAt,
+    },
+  }));
 
   if (links.length === 0) {
     return (
@@ -40,9 +52,7 @@ export async function LinkList() {
           >
             {shortUrl(link.code)}
           </a>
-          <p className="text-sm break-all text-zinc-700 dark:text-zinc-300">
-            {link.url}
-          </p>
+          <LinkUrl link={link.forBrowser} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {clicksLabel(link.clicks)} · criado em{" "}
             <LocalTime date={link.createdAt} />
@@ -72,21 +82,8 @@ export async function LinkList() {
             {/* A API os recusaria. */}
             {!link.disabledAt && (
               <>
-                <EditButton
-                  link={{
-                    id: link.id,
-                    shortUrl: shortUrl(link.code),
-                    url: link.url,
-                    expiresAt: link.expiresAt,
-                  }}
-                />
-                <DeleteButton
-                  link={{
-                    id: link.id,
-                    shortUrl: shortUrl(link.code),
-                    url: link.url,
-                  }}
-                />
+                <EditButton link={link.forBrowser} />
+                <DeleteButton link={link.forBrowser} />
               </>
             )}
           </div>
