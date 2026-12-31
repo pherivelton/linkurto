@@ -6,7 +6,7 @@ import {
   type PasswordResetAccount,
   type PasswordResetLink,
 } from '@nestjs/authentication';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { html } from '@nestjs/mail';
 import { MailService } from '../mail/mail.service.js';
 import { passwordProblems } from './auth.schemas.js';
@@ -18,6 +18,7 @@ import { UsersService } from './users.service.js';
  */
 @Injectable()
 export class PasswordRecovery extends PasswordResetHandler {
+  private readonly logger = new Logger(PasswordRecovery.name);
   // O hash do banco quando o link foi conferido. O pacote não o repassa para
   // updatePassword().
   private readonly checked = new AsyncLocalStorage<{
@@ -77,6 +78,7 @@ export class PasswordRecovery extends PasswordResetHandler {
     const replaced = this.checked.getStore()!.passwordHash!;
     if (!(await this.users.replaceHash(Number(userId), replaced, passwordHash)))
       throw invalidLink();
+    this.logger.log('Senha recuperada', { userId: Number(userId) });
   }
 
   async send({ email, url }: PasswordResetLink): Promise<void> {

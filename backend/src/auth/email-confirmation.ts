@@ -7,6 +7,7 @@ import {
 } from '@nestjs/authentication';
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -14,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { html } from '@nestjs/mail';
+import { clientAddress } from '../common/client-address.js';
 import type { Env } from '../config/env.js';
 import { MailService } from '../mail/mail.service.js';
 import { TypeOrmEmailTokenStore } from './email-token.store.js';
@@ -64,8 +66,30 @@ export class EmailConfirmation
     email: string,
     password: string,
     token: string,
+    ip?: string,
   ): Promise<VerifiedAccount> {
     const id = await this.tokens.findConfirmationUser(token, email);
+    try {
+      const account = await this.verify(id, password, token);
+      this.logger.log('E-mail confirmado', { userId: account.id });
+      return account;
+    } catch (error) {
+      // Aqui, e não em cada recusa: a senha também é recusada em markVerified().
+      if (error instanceof HttpException)
+        this.logger.warn('Confirmação recusada', {
+          reason: REASONS.get(error.getStatus()),
+          ip: clientAddress(ip),
+          userId: id,
+        });
+      throw error;
+    }
+  }
+
+  private async verify(
+    id: number | undefined,
+    password: string,
+    token: string,
+  ): Promise<VerifiedAccount> {
     if (!id) throw invalidLink();
     const hash = await this.users.verifiedHash(id, password);
     if (!hash) throw wrongPassword();
@@ -105,6 +129,7 @@ export class EmailConfirmation
     const account = await this.users.register(email, password);
     if (account) {
       const { id, email } = account;
+      this.logger.log('Cadastro recebido', { userId: id });
       await this.verifications.send({ id: String(id), email });
     } else {
       await this.sendAccountExists(email);
@@ -126,6 +151,13 @@ export class EmailConfirmation
     });
   }
 }
+
+// O motivo no log, pelo código da resposta de `confirm`.
+const REASONS = new Map([
+  [400, 'link'],
+  [401, 'password'],
+  [403, 'disabled'],
+]);
 
 const invalidLink = () =>
   new BadRequestException(

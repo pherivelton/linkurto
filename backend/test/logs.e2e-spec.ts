@@ -1,0 +1,219 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import { inspect } from 'node:util';
+import {
+  cookieOf,
+  logs,
+  mailbox,
+  resetApp,
+  signUp,
+  signUpDone,
+  startApp,
+} from './start-app.js';
+
+describe('Logs (e2e)', () => {
+  const email = 'ana@exemplo.com';
+  const password = 'Girafa-azul-toca-7';
+  const newPassword = 'Zebra-verde-pula-9';
+  const ip = '203.0.113.9';
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    app = await startApp();
+  });
+
+  beforeEach(async () => {
+    await resetApp(app);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const post = (path: string, body?: object, cookie = '') =>
+    request(app.getHttpServer())
+      .post(path)
+      .set('X-Forwarded-For', ip)
+      .set('Cookie', cookie)
+      .send(body);
+  const sql = <T = unknown>(query: string) =>
+    app.get(DataSource).query<T[]>(query);
+  const lastToken = () => mailbox.mails.at(-1)!.link().hash.slice(1);
+  const userId = async () =>
+    (await sql<{ id: number }>('SELECT id FROM users'))[0].id;
+
+  /** O que o nosso código escreveu, sem as linhas do Nest. */
+  const lines = () =>
+    logs.entries
+      .filter(({ context }) =>
+        /^(Auth|Users|Email|Password|Mail|Links)(Controller|Service|Confirmation|Recovery)$/.test(
+          context ?? '',
+        ),
+      )
+      .map(({ level, message, params }) => [level, message, params]);
+
+  it('um uso completo deixa uma linha de cada coisa, sem dados pessoais', async () => {
+    await post('/auth/sign-up', { email, password }).expect(202);
+    await signUpDone(app);
+    const id = await userId();
+    const confirmation = lastToken();
+    await post('/auth/confirm-email', {
+      email,
+      password,
+      token: confirmation,
+    }).expect(200);
+    const cookie = cookieOf(
+      await post('/auth/sign-in', { email, password }).expect(200),
+    );
+    const changed = cookieOf(
+      await post(
+        '/auth/change-password',
+        { currentPassword: password, newPassword },
+        cookie,
+      ).expect(204),
+    );
+    await post('/auth/forgot-password', { email }).expect(202);
+    await expect
+      .poll(() => mailbox.mails.at(-1)?.subject)
+      .toBe('Crie outra senha no linkurto');
+    const recovery = lastToken();
+    await post('/auth/reset-password', { token: recovery, password }).expect(
+      204,
+    );
+    const [{ passwordHash }] = await sql<{ passwordHash: string }>(
+      'SELECT "passwordHash" FROM users',
+    );
+    const last = cookieOf(
+      await post('/auth/sign-in', { email, password }).expect(200),
+    );
+    await post('/auth/delete-account', { password }, last).expect(204);
+
+    expect(lines()).toEqual([
+      ['log', 'Cadastro recebido', { userId: id }],
+      ['log', 'E-mail enviado', { subject: 'Confirme seu e-mail no linkurto' }],
+      ['log', 'E-mail confirmado', { userId: id }],
+      ['log', 'Entrada na conta', { userId: id }],
+      ['log', 'Senha trocada', { userId: id }],
+      ['log', 'E-mail enviado', { subject: 'Crie outra senha no linkurto' }],
+      ['log', 'Senha recuperada', { userId: id }],
+      ['log', 'Entrada na conta', { userId: id }],
+      ['log', 'Conta excluída', { userId: id }],
+    ]);
+    const everything = inspect(logs.entries, { depth: null });
+    for (const secret of [
+      email,
+      password,
+      newPassword,
+      passwordHash,
+      confirmation,
+      recovery,
+      ip,
+      ...[cookie, changed, last].map((pair) => pair.split('=')[1]),
+    ]) {
+      expect(secret).not.toBe('');
+      expect(everything).not.toContain(secret);
+    }
+  });
+
+  it('um cadastro com o e-mail de uma conta que já existe só registra o aviso', async () => {
+    await signUp(app, email);
+    logs.clear();
+
+    await post('/auth/sign-up', { email, password }).expect(202);
+    await signUpDone(app);
+
+    expect(lines()).toEqual([
+      [
+        'log',
+        'E-mail enviado',
+        { subject: 'Você já tem uma conta no linkurto' },
+      ],
+    ]);
+  });
+
+  describe('entrada recusada', () => {
+    const refused = (reason: string, id?: number, from: string | null = ip) => [
+      ['warn', 'Entrada recusada', { reason, ip: from, userId: id }],
+    ];
+
+    it('diz o motivo, o IP e a conta, se ela existir', async () => {
+      await signUp(app, email);
+      const id = await userId();
+      logs.clear();
+
+      await post('/auth/sign-in', { email: 'x@y.com', password }).expect(401);
+      expect(lines()).toEqual(refused('no-account'));
+
+      logs.clear();
+      await post('/auth/sign-in', { email, password: 'errada' }).expect(401);
+      expect(lines()).toEqual(refused('password', id));
+
+      logs.clear();
+      await sql('UPDATE users SET "emailVerifiedAt" = NULL');
+      await post('/auth/sign-in', { email, password }).expect(401);
+      expect(lines()).toEqual(refused('unconfirmed', id));
+
+      logs.clear();
+      await sql('UPDATE users SET "disabledAt" = now()');
+      await post('/auth/sign-in', { email, password }).expect(403);
+      expect(lines()).toEqual(refused('disabled', id));
+    });
+
+    it('um texto no lugar do IP não chega ao log', async () => {
+      await post('/auth/sign-in', { email, password })
+        .set('X-Forwarded-For', 'texto-inventado')
+        .expect(401);
+
+      expect(lines()).toEqual(refused('no-account', undefined, null));
+    });
+  });
+
+  it('a confirmação recusada diz o motivo, o IP e a conta, se o link valer', async () => {
+    await post('/auth/sign-up', { email, password }).expect(202);
+    await signUpDone(app);
+    const id = await userId();
+    const token = lastToken();
+    const refused = (reason: string, id?: number) => [
+      ['warn', 'Confirmação recusada', { reason, ip, userId: id }],
+    ];
+    const confirm = (body: object) =>
+      post('/auth/confirm-email', { email, password, token, ...body });
+
+    logs.clear();
+    await confirm({ token: 'a'.repeat(43) }).expect(400);
+    expect(lines()).toEqual(refused('link'));
+
+    logs.clear();
+    await confirm({ password: 'errada' }).expect(401);
+    expect(lines()).toEqual(refused('password', id));
+
+    logs.clear();
+    await sql('UPDATE users SET "disabledAt" = now()');
+    await confirm({}).expect(403);
+    expect(lines()).toEqual(refused('disabled', id));
+  });
+
+  it('a senha atual errada diz o que a pessoa tentava fazer', async () => {
+    const cookie = await signUp(app, email);
+    const id = await userId();
+    logs.clear();
+
+    await post(
+      '/auth/change-password',
+      { currentPassword: 'errada', newPassword },
+      cookie,
+    ).expect(400);
+    await post('/auth/delete-account', { password: 'errada' }, cookie).expect(
+      400,
+    );
+
+    expect(lines()).toEqual(
+      ['change-password', 'delete-account'].map((action) => [
+        'warn',
+        'Senha atual recusada',
+        { userId: id, action, ip },
+      ]),
+    );
+  });
+});

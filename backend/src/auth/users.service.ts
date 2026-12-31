@@ -1,8 +1,9 @@
 import { PasswordHasher } from '@nestjs/authentication';
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
+import { clientAddress } from '../common/client-address.js';
 import type { Env } from '../config/env.js';
 import { deleteAccount } from './delete-account.js';
 import { Session } from './session.entity.js';
@@ -21,6 +22,8 @@ const CONFIRMED = {
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly passwordHasher: PasswordHasher,
@@ -66,10 +69,13 @@ export class UsersService {
   /**
    * A conta, ou null se ela não existir, não estiver confirmada ou a senha
    * estiver errada. Só com a senha certa, um erro diz que ela está bloqueada.
+   * O motivo da recusa vai só para o log, sem o e-mail: às vezes a pessoa digita
+   * a senha no lugar dele.
    */
   async verify(
     rawEmail: string,
     password: string,
+    ip?: string,
   ): Promise<VerifiedAccount | null> {
     const user = await this.findWithHash(rawEmail);
     // Sem conta, confere um hash falso: responder mais rápido revelaria quais
@@ -78,9 +84,21 @@ export class UsersService {
       password,
       user?.passwordHash,
     );
-    if (!user || !valid) return null;
-    if (user.disabledAt) throw accountDisabled();
-    if (!user.emailVerifiedAt) return null;
+    const refuse = (reason: string) => {
+      this.logger.warn('Entrada recusada', {
+        reason,
+        ip: clientAddress(ip),
+        userId: user?.id,
+      });
+      return null;
+    };
+    if (!user) return refuse('no-account');
+    if (!valid) return refuse('password');
+    if (user.disabledAt) {
+      refuse('disabled');
+      throw accountDisabled();
+    }
+    if (!user.emailVerifiedAt) return refuse('unconfirmed');
     return { id: user.id, email: user.email, passwordHash: user.passwordHash };
   }
 

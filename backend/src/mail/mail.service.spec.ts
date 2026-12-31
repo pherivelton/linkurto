@@ -155,25 +155,24 @@ describe('MailService', () => {
     });
 
     it.each([
-      ['sign-up', 20, 'recovery', 'e-mails de cadastro'],
-      ['recovery', 10, 'sign-up', 'e-mails de recuperação'],
-    ] as const)(
-      '%s para em %i, e %s continua',
-      async (kind, limit, other, name) => {
-        const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
-        vi.useFakeTimers({ toFake: ['Date'] });
-        await times(limit, () => ask(kind));
+      ['sign-up', 20, 'recovery'],
+      ['recovery', 10, 'sign-up'],
+    ] as const)('%s para em %i, e %s continua', async (kind, limit, other) => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+      vi.useFakeTimers({ toFake: ['Date'] });
+      await times(limit, () => ask(kind));
 
-        await expect(ask(kind)).rejects.toMatchObject(full);
-        await expect(ask(kind)).rejects.toMatchObject(full);
-        await ask(other);
-        // Uma vez só: um ataque não pode encher o log.
-        expect(warn.mock.calls).toEqual([[expect.stringContaining(name)]]);
+      await expect(ask(kind)).rejects.toMatchObject(full);
+      await expect(ask(kind)).rejects.toMatchObject(full);
+      await ask(other);
+      // Uma vez só: um ataque não pode encher o log.
+      expect(warn.mock.calls).toEqual([
+        [expect.stringContaining('Limite diário'), { kind, limit }],
+      ]);
 
-        vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 1);
-        await ask(kind);
-      },
-    );
+      vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 1);
+      await ask(kind);
+    });
 
     it('um pedido recusado pelo limite do e-mail não gasta o geral', async () => {
       vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
@@ -210,7 +209,11 @@ describe('MailService', () => {
 
     expect(log.mock.calls).toEqual([
       [
-        'Não foi possível enviar um e-mail: MailRecipientsRejectedError 550 permanente',
+        'Não foi possível enviar um e-mail',
+        {
+          subject: 'Assunto',
+          reason: 'MailRecipientsRejectedError 550 permanente',
+        },
       ],
     ]);
   });
@@ -237,7 +240,7 @@ describe('MailService', () => {
       await mail.send({ to: 'ana@exemplo.com', subject: 'Oi', text: 'Oi' });
 
       expect(log.mock.calls).toEqual([
-        [`Não foi possível enviar um e-mail: ${reason}`],
+        ['Não foi possível enviar um e-mail', { subject: 'Oi', reason }],
       ]);
     },
   );

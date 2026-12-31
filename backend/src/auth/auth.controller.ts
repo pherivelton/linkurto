@@ -12,6 +12,7 @@ import {
   HttpCode,
   Inject,
   Ip,
+  Logger,
   Post,
   Res,
   UnauthorizedException,
@@ -25,6 +26,7 @@ import {
   ThrottlerStorage,
 } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { clientAddress } from '../common/client-address.js';
 import { MailService } from '../mail/mail.service.js';
 import {
   changePasswordSchema,
@@ -59,6 +61,8 @@ const NEW_PASSWORD_ATTEMPTS = 100;
 
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private readonly users: UsersService,
     private readonly signInService: SignInService,
@@ -90,10 +94,11 @@ export class AuthController {
   async confirmEmail(
     @Body({ schema: confirmEmailSchema })
     { email, password, token }: ConfirmEmail,
+    @Ip() ip: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
     return this.startSession(
-      await this.confirmation.confirm(email, password, token),
+      await this.confirmation.confirm(email, password, token, ip),
       response,
       wrongPassword,
     );
@@ -105,11 +110,14 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   async signIn(
     @Body({ schema: signInSchema }) { email, password }: SignIn,
+    @Ip() ip: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
-    const account = await this.users.verify(email, password);
-    if (!account) throw signInRefused();
-    return this.startSession(account, response);
+    const verified = await this.users.verify(email, password, ip);
+    if (!verified) throw signInRefused();
+    const account = await this.startSession(verified, response);
+    this.logger.log('Entrada na conta', { userId: account.id });
+    return account;
   }
 
   // A mesma resposta com ou sem conta, e antes de procurá-la.
@@ -152,6 +160,7 @@ export class AuthController {
     @Body({ schema: changePasswordSchema })
     { currentPassword, newPassword }: ChangePassword,
     @CurrentUser() account: Account,
+    @Ip() ip: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     const { id, email } = account;
@@ -169,9 +178,11 @@ export class AuthController {
       newPassword,
     );
     if (!passwordHash) {
+      this.logWrongPassword(id, 'change-password', ip);
       // Não é 401: a tela trataria como sessão encerrada.
       throw new BadRequestException('currentPassword: está incorreta');
     }
+    this.logger.log('Senha trocada', { userId: id });
     // Todas as sessões acabaram, até a de quem trocou: alguém pode ter copiado o
     // cookie dela.
     await this.startSession({ id, email, passwordHash }, response);
@@ -183,11 +194,22 @@ export class AuthController {
   async deleteAccount(
     @Body({ schema: deleteAccountSchema }) { password }: DeleteAccount,
     @CurrentUser('id') id: number,
+    @Ip() ip: string,
   ): Promise<void> {
     await this.countPasswordAttempt(id);
     if (!(await this.users.delete(id, password))) {
+      this.logWrongPassword(id, 'delete-account', ip);
       throw new BadRequestException('password: está incorreta');
     }
+    this.logger.log('Conta excluída', { userId: id });
+  }
+
+  private logWrongPassword(userId: number, action: string, ip: string): void {
+    this.logger.warn('Senha atual recusada', {
+      userId,
+      action,
+      ip: clientAddress(ip),
+    });
   }
 
   /** Quem pegou uma sessão aberta não pode usá-la para adivinhar a senha. */
