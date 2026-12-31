@@ -30,12 +30,20 @@ import { Link } from './link.entity.js';
 import { linkNotFound } from './link-not-found.js';
 import type { CreateLink, UpdateLink } from './links.schemas.js';
 import { deleteLinks, isRetired } from './retired-codes.js';
+import { WorkQueue } from './work-queue.js';
 
 const MAX_ATTEMPTS = 5;
 const MAX_LINKS = 1000;
 // Cliques com data e origem de cada link em 24 horas. O limite por endereço não
 // basta: muitos endereços juntos encheriam o disco.
 const MAX_SAVED_CLICKS = 10_000;
+// Cliques gravados ao mesmo tempo: metade das conexões (poolSize, em app.module.ts).
+// Cada um prende uma enquanto espera o link, e sem isto ocupariam todas: ninguém
+// conseguiria entrar na conta.
+const MAX_SAVING = 5;
+// Quanto um clique espera a vez, em ms. Com 2 segundos, um pico de 100 cliques em
+// um link já perdia alguns.
+const MAX_WAIT = 5000;
 
 // Vai no próprio comando que abre, muda ou apaga o link: conferir antes deixaria
 // um bloqueio passar no meio. "id" e o segundo "disabledAt" são da conta.
@@ -50,6 +58,7 @@ class RetiredCodeError extends Error {}
 @Injectable()
 export class LinksService {
   private readonly logger = new Logger(LinksService.name);
+  private readonly saving = new WorkQueue(MAX_SAVING, MAX_WAIT);
 
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
@@ -169,6 +178,7 @@ export class LinksService {
    * clique se perde. Acima do teto de cliques gravados, o link só soma no total e
    * atualiza os aparelhos que já tem. `countNewDevice` conta um aparelho que o link
    * ainda não tem e diz se ele pode entrar na lista.
+   * Quem espera a vez por mais de 5 segundos também abre o link sem gravar.
    */
   async registerClick(
     code: string,
@@ -176,14 +186,26 @@ export class LinksService {
     visitor: Visitor,
     countNewDevice: () => Promise<boolean>,
   ): Promise<void> {
-    let isActive: boolean;
-    try {
-      isActive = await this.saveClick(code, referrer, visitor, countNewDevice);
-    } catch (error) {
-      await this.saveFailure(code, error as Error & { code?: string });
-      return;
-    }
-    if (!isActive) throw await this.unavailable(code);
+    const hadTurn = await this.saving.run(async () => {
+      let isActive: boolean;
+      try {
+        isActive = await this.saveClick(
+          code,
+          referrer,
+          visitor,
+          countNewDevice,
+        );
+      } catch (error) {
+        await this.saveFailure(code, error as Error & { code?: string });
+        return;
+      }
+      if (!isActive) throw await this.unavailable(code);
+    });
+    // Só no log: uma linha no banco para cada um pesaria ainda mais nele.
+    if (!hadTurn)
+      this.logger.error(
+        `Clique não gravado em ${code}: a fila de cliques está cheia`,
+      );
   }
 
   /**

@@ -1140,6 +1140,84 @@ describe('Links (e2e)', () => {
       });
     });
 
+    describe('com muitos cliques esperando o mesmo link', () => {
+      /** Prende o link, abre 30 vezes e espera os cliques encherem a fila. */
+      const whileHeld = async (
+        run: (clicks: Promise<unknown>[], code: string) => Promise<void>,
+      ) => {
+        const { id, code } = await createLink('https://nestjs.com');
+        const other = app.get(DataSource).createQueryRunner();
+        await other.startTransaction();
+        try {
+          await other.query('SELECT 1 FROM links WHERE id = $1 FOR UPDATE', [
+            id,
+          ]);
+          const clicks = Array.from({ length: 30 }, () =>
+            open(code).expect(302).then(),
+          );
+          await expect
+            .poll(async () => {
+              const [{ held }] = await other.manager.query<{ held: number }[]>(
+                'SELECT count(*)::int AS held FROM pg_locks WHERE NOT granted',
+              );
+              return held;
+            })
+            .toBeGreaterThanOrEqual(5);
+          await run(clicks, code);
+        } finally {
+          await other.rollbackTransaction();
+          await other.release();
+        }
+      };
+
+      it('o login não espera por eles, e nenhum clique se perde', async () => {
+        let clicks: Promise<unknown>[] = [];
+        let opened = 0;
+        await whileHeld(async (held) => {
+          clicks = held.map((click) => click.then(() => opened++));
+          await request(app.getHttpServer())
+            .post('/auth/sign-in')
+            .send({ email: 'ana@exemplo.com', password: 'Girafa-azul-toca-7' })
+            .expect(200);
+          expect(opened).toBe(0);
+        });
+        await Promise.all(clicks);
+
+        expect(await total()).toBe(30);
+        expect(await savedClicks()).toHaveLength(30);
+      });
+
+      it('quem espera demais abre o link sem gravar, e o motivo sai no log', async () => {
+        const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+
+        await whileHeld(async (clicks, code) => {
+          await Promise.all(clicks);
+          expect(log.mock.calls.flat()).toContain(
+            `Clique não gravado em ${code}: a fila de cliques está cheia`,
+          );
+        });
+        log.mockRestore();
+
+        expect(await total()).toBe(0);
+      }, 15_000);
+    });
+
+    it('sem conexão livre no banco, o pedido falha em vez de esperar para sempre', async () => {
+      const { code } = await createLink('https://nestjs.com');
+      const db = app.get(DataSource);
+      const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+      const runners = Array.from({ length: 10 }, () => db.createQueryRunner());
+      try {
+        await Promise.all(runners.map((runner) => runner.connect()));
+        await open(code).expect(500);
+      } finally {
+        await Promise.all(runners.map((runner) => runner.release()));
+        log.mockRestore();
+      }
+
+      await open(code).expect(302);
+    }, 15_000);
+
     it('HEAD, link inexistente e link expirado não registram nada', async () => {
       const link = await createLink('https://nestjs.com');
       await request(app.getHttpServer()).head(`/${link.code}`).expect(302);

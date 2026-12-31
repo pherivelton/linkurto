@@ -32,6 +32,7 @@ Registro:
 - [x] O total do link, o clique e o aparelho são gravados juntos: ou os três, ou nenhum.
 - [x] Se gravar falhar, o link abre mesmo assim, e aquele clique não conta. O motivo fica na tabela `click_failures`: quando foi, o código do link, o código do erro e a mensagem.
 - [x] Uma gravação presa por outra operação desiste depois de 2 segundos e conta como falha.
+- [x] A API grava até 5 cliques ao mesmo tempo, para sobrarem conexões com o banco para o login e as outras páginas. Quem espera a vez por mais de 5 segundos abre o link sem gravar nada, e o motivo sai só no log ([mudança depois da entrega](#mudanças-depois-da-entrega)).
 - [x] Se nem a falha puder ser gravada, por exemplo com o disco cheio, o motivo sai no log da API, e o link abre do mesmo jeito.
 - [x] Um cookie ausente ou com valor inválido vira um código novo, sem erro.
 - [x] O que não der para descobrir fica vazio e aparece como "Desconhecido". Isso nunca impede o redirecionamento.
@@ -93,6 +94,12 @@ O limite por endereço não bastava: muitos endereços juntos enchiam o banco co
 - [x] O mesmo código que não existe conta uma vez só no bloco inteiro, para um link excluído com muitos visitantes não bloquear uma rede de celular.
 - [x] Com o limite do bloco cheio, um endereço novo dele não ocupa mais memória. Quem abre links sem errar nenhum código também não ocupa memória na contagem de códigos.
 - [x] As estatísticas dizem que a data e a origem ficam guardadas de até 10.000 cliques a cada 24 horas.
+
+Muitos cliques ao mesmo tempo em um link esperavam uns pelos outros, cada um com uma conexão do banco, e ninguém conseguia entrar na conta. Em 30/12/2026, a pessoa responsável pediu a correção:
+
+- [x] No máximo 5 cliques são gravados ao mesmo tempo, metade das 10 conexões da API. O login responde mesmo com muitos cliques esperando.
+- [x] Em um pico curto, os cliques esperam a vez, e nenhum se perde. Depois de 5 segundos de espera, o link abre, mas o clique não conta, e o motivo sai só no log.
+- [x] Um pedido que não consegue uma conexão com o banco em 3 segundos responde 500, em vez de esperar sem fim.
 
 ## Fora do escopo
 
@@ -210,6 +217,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Quem divide o IP com alguém que testa códigos, como em uma empresa ou rede de celular, também fica até 15 minutos sem abrir links. Uma página maliciosa com muitos links inexistentes embutidos faz o mesmo com quem a abre.
 - Em IPv6, isso exige 10 blocos `/64` do mesmo `/48`, mas atinge o `/48` inteiro, que em uma rede de celular pode ter muita gente.
 - O total de 2.000 aparelhos novos de um `/48` soma os links de todas as contas. Depois dele, ninguém novo do bloco entra na lista de nenhum link por até 24 horas. Uma pessoa consegue provocar isso, mas precisa abrir muitos links: com um bloco `/64`, 100 deles. Os cliques continuam contando.
+- A fila de cliques é uma só para todos os links. Se ela encher, qualquer link pode demorar 5 segundos para abrir, e o clique não conta.
 - O teto de cliques gravados é por link. Quem usa muitos links e muitos endereços ainda grava muito.
 - Muitos endereços testam códigos mais rápido. Quem precisa de um link difícil de achar deve usar o código sorteado, e não um curto.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
