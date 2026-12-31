@@ -214,7 +214,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - Dois primeiros cliques ao mesmo tempo, ainda sem cookie, criam duas linhas.
 - Navegador e sistema são o que o aparelho diz ser, e podem ser falsificados. Quando o navegador informa sempre a mesma versão do sistema, como no Mac e no Chrome do Android, ela não aparece.
 - Os nomes de cidades e estados vêm em inglês. Os do Brasil não mudam.
-- A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias.
+- A limpeza roda uma vez por dia, então um dado pode durar quase 31 dias. Se ela falhar, ele dura um pouco mais, até uma repetição dar certo.
 - O limite por minuto fica na memória, como o do login: zera ao reiniciar e vale para um backend só. Em IPv6, um bloco `/64` conta como um IP, porque costuma ser de uma pessoa só, e um `/48` tem um limite próprio, maior. Quem tem um bloco maior do que `/48`, ou vários, passa do limite.
 - Quem sai pelo mesmo IP, como em uma empresa, divide o limite: uma pessoa pode gastá-lo e impedir que os cliques das outras contem.
 - O limite de 20 aparelhos novos atrasa quem quer encher a lista, mas não impede: um endereço ainda junta uns 100 em 5 dias e até uns 600 em 30, e muitos endereços fazem isso mais rápido. Por isso a lista tem páginas.

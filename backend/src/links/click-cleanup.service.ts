@@ -79,8 +79,9 @@ export class ClickCleanupService
       emailLinks,
       accounts,
     });
+    // A limpeza do dia pode acabar com uma repetição já marcada.
+    clearTimeout(this.retry);
     if ([clicks, failures, devices, emailLinks, accounts].includes(null)) {
-      clearTimeout(this.retry); // A limpeza do dia pode falhar com outra marcada.
       // unref: uma limpeza que falha com a API parando não pode segurar o processo.
       this.retry = setTimeout(
         () => void this.deleteAllOld(),

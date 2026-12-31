@@ -281,19 +281,71 @@ describe('Estatísticas (e2e)', () => {
       await db.query('ALTER TABLE clicks RENAME TO clicks_fora');
       logs.clear();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let other: NestExpressApplication | undefined;
       try {
-        const other = await startApp();
+        other = await startApp();
         await vi.waitFor(() =>
           logs.assertLogged({ message: 'Limpeza concluída' }),
         );
-        expect(vi.getTimerCount()).toBeGreaterThan(0);
+        vi.advanceTimersByTime(60_000); // Encerra as esperas do banco.
+        expect(vi.getTimerCount()).toBe(1);
         await other.close();
+        other = undefined;
         expect(vi.getTimerCount()).toBe(0);
       } finally {
         vi.useRealTimers();
         await db.query('ALTER TABLE clicks_fora RENAME TO clicks');
+        await other?.close();
       }
     });
+
+    it.each([
+      { result: 'falha', fails: true, change: 0 },
+      { result: 'dá certo', fails: false, change: -1 },
+    ])(
+      'se a limpeza do dia $result com uma repetição marcada, não sobra a antiga',
+      async ({ fails, change }) => {
+        const db = app.get(DataSource);
+        const MINUTE = 60_000;
+        await db.query('ALTER TABLE clicks RENAME TO clicks_fora');
+        logs.clear();
+        vi.useFakeTimers({
+          toFake: [
+            'setTimeout',
+            'clearTimeout',
+            'setInterval',
+            'clearInterval',
+          ],
+        });
+        const until = (count: number) =>
+          vi.waitFor(() =>
+            expect(logs.filter({ message: 'Limpeza concluída' })).toHaveLength(
+              count,
+            ),
+          );
+        let other: NestExpressApplication | undefined;
+        try {
+          other = await startApp();
+          await until(1);
+          // A repetição daqui falha e marca outra para depois da limpeza do dia.
+          vi.advanceTimersByTime(24 * HOUR - 5 * MINUTE);
+          await until(2);
+          vi.advanceTimersByTime(MINUTE); // Encerra as esperas do banco.
+          const before = vi.getTimerCount();
+
+          if (!fails)
+            await db.query('ALTER TABLE clicks_fora RENAME TO clicks');
+          vi.advanceTimersByTime(4 * MINUTE);
+          await until(3);
+          vi.advanceTimersByTime(MINUTE);
+          expect(vi.getTimerCount()).toBe(before + change);
+        } finally {
+          vi.useRealTimers();
+          await db.query('ALTER TABLE IF EXISTS clicks_fora RENAME TO clicks');
+          await other?.close();
+        }
+      },
+    );
 
     it('não segura o início da API', async () => {
       await clickAt(ago(30 * 24 + 1), 'antigo.com');
