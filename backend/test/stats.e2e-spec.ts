@@ -214,7 +214,7 @@ describe('Estatísticas (e2e)', () => {
       await other.close();
     });
 
-    it('repete todo dia, até a API encerrar', async () => {
+    it('repete a cada 12 horas, até a API encerrar', async () => {
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
       try {
         await clickAt(ago(30 * 24 + 1), 'antes-de-iniciar.com');
@@ -223,7 +223,7 @@ describe('Estatísticas (e2e)', () => {
         await expect.poll(savedReferrers).toEqual([]);
         await clickAt(ago(30 * 24 + 1), 'antigo.com');
 
-        vi.advanceTimersByTime(23 * HOUR);
+        vi.advanceTimersByTime(11 * HOUR);
         expect(await savedReferrers()).toEqual(['antigo.com']);
         vi.advanceTimersByTime(HOUR);
         await expect.poll(savedReferrers).toEqual([]);
@@ -303,7 +303,7 @@ describe('Estatísticas (e2e)', () => {
       { result: 'falha', fails: true, change: 0 },
       { result: 'dá certo', fails: false, change: -1 },
     ])(
-      'se a limpeza do dia $result com uma repetição marcada, não sobra a antiga',
+      'se a limpeza seguinte $result com uma repetição marcada, não sobra a antiga',
       async ({ fails, change }) => {
         const db = app.get(DataSource);
         const MINUTE = 60_000;
@@ -327,8 +327,8 @@ describe('Estatísticas (e2e)', () => {
         try {
           other = await startApp();
           await until(1);
-          // A repetição daqui falha e marca outra para depois da limpeza do dia.
-          vi.advanceTimersByTime(24 * HOUR - 5 * MINUTE);
+          // A repetição daqui falha e marca outra para depois da limpeza seguinte.
+          vi.advanceTimersByTime(12 * HOUR - 5 * MINUTE);
           await until(2);
           vi.advanceTimersByTime(MINUTE); // Encerra as esperas do banco.
           const before = vi.getTimerCount();

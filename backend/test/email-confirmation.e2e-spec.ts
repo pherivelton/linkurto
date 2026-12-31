@@ -477,7 +477,7 @@ describe('Confirmar o e-mail (e2e)', () => {
     });
   });
 
-  describe('limpeza diária', () => {
+  describe('limpeza', () => {
     const age = (email: string, interval: string) =>
       sql(
         `UPDATE users SET "createdAt" = now() - $2::interval WHERE email = $1`,

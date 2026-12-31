@@ -7,7 +7,7 @@ import { Link } from './links/link.entity.js';
 import { RetiredCode } from './links/retired-code.entity.js';
 
 // Os comandos de quem administra: npm run moderate. Usam o banco direto, porque
-// subir a API inteira começaria também a limpeza diária.
+// subir a API inteira começaria também a limpeza.
 const USAGE = `Como usar, na pasta backend:
   npm run moderate -- show-link <código>
   npm run moderate -- disable-link <código>
