@@ -40,6 +40,13 @@ export default function PrivacyPage() {
           para confirmar que ele é seu, e quando alguém pede para criar outra
           senha.
         </p>
+        <p>
+          Um registro anota o que cada conta faz, como entrar, trocar a senha ou
+          criar um link, com a data e o número da conta. Ele não tem o e-mail nem
+          o endereço dos links. Quando uma senha ou a confirmação do e-mail é
+          recusada, ele guarda também o endereço IP de quem tentou, mesmo se a
+          pessoa não tiver conta.
+        </p>
       </section>
       <section>
         <h2>Para quê</h2>
@@ -56,6 +63,10 @@ export default function PrivacyPage() {
           disso, fica só o total de cliques. O cookie do aparelho dura 30 dias.
           Os dados da conta ficam até você a excluir. A marca do código de um
           link excluído não tem prazo.
+        </p>
+        <p>
+          O registro do que cada conta faz dura até 30 dias, mesmo se a conta for
+          excluída antes.
         </p>
         <p>
           Se ninguém confirmar o e-mail, a conta é apagada em até 8 dias depois

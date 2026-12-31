@@ -199,7 +199,22 @@ docker compose exec db psql -U encurtador -c "SELECT * FROM click_failures ORDER
 | vazio, com `timeout exceeded when trying to connect` | todas as conexões da API ficaram ocupadas por mais de 3 segundos | ver o que estava lento no banco |
 | outro ou vazio | veja a coluna `message` | procurar o código na [lista do PostgreSQL](https://www.postgresql.org/docs/18/errcodes-appendix.html) |
 
-Com o disco cheio ou o banco fora do ar, nem a falha pode ser gravada: o motivo sai só no log do backend. O mesmo acontece se todas as conexões continuarem ocupadas, e com os cliques que, em um pico de acessos, não conseguem a vez de gravar: o log diz `muitos cliques esperando a vez`.
+Com o disco cheio ou o banco fora do ar, nem a falha pode ser gravada: o motivo sai só no log do backend. O mesmo acontece se todas as conexões continuarem ocupadas, e com os cliques que, em um pico de acessos, não conseguem a vez de gravar: o log diz `Cliques não gravados: muitos esperando a vez`, com a quantidade.
+
+## Logs
+
+O backend escreve no terminal o que cada conta faz, o que ele recusa e o que falha. Cada linha tem uma mensagem fixa e os dados em campos:
+
+```
+WARN [UsersService] Entrada recusada { reason: 'password', ip: '203.0.113.9', userId: 12 }   Trace ID: 01a2cc87-abf4-…
+```
+
+- **Achar tudo de um pedido:** procure pelo `Trace ID`. Ele é o mesmo em todas as linhas, inclusive nas do e-mail, que saem depois da resposta.
+- **Saber de quem é:** o log não tem e-mail nem endereço de link, só os números. Procure a conta com `docker compose exec db psql -U encurtador -c "SELECT email FROM users WHERE id = 12"`.
+- **Ataques:** os pedidos recusados por limite (429) saem somados, uma vez por minuto para cada rota.
+- **Por que uma entrada foi recusada:** `no-account` é um e-mail sem conta; `password`, a senha errada; `unconfirmed`, o e-mail ainda sem confirmar; `disabled`, a conta bloqueada.
+
+Com `NODE_ENV=production`, cada linha é um JSON. Nada é guardado em arquivo: ao fechar o terminal, o log se perde. A lista completa das linhas está no [PRD 0016](docs/prd/0016-logs.md).
 
 ## Banco de dados
 
