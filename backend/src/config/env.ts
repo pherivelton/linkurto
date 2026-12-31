@@ -45,7 +45,7 @@ export const envSchema = z
     MAIL_FROM: z.string().optional(),
     // Quantos e-mails a API envia em 24 horas: a cota do serviço de e-mail. Com
     // menos de 3, a parte da recuperação de senha seria zero.
-    MAIL_DAILY_LIMIT: z.coerce.number().int().min(3).default(300),
+    MAIL_DAILY_LIMIT: z.coerce.number().int().min(3).optional(),
     // O endereço da tela nos links dos e-mails. Nunca vem do pedido: alguém
     // poderia forjá-lo para receber o link de outra pessoa.
     WEB_URL: z.url({
@@ -60,7 +60,7 @@ export const envSchema = z
   })
   .superRefine((env, context) => {
     if (env.MAIL_TRANSPORT !== 'smtp') return;
-    for (const name of ['SMTP_URL', 'MAIL_FROM'] as const) {
+    for (const name of ['SMTP_URL', 'MAIL_FROM', 'MAIL_DAILY_LIMIT'] as const) {
       if (env[name]) continue;
       context.addIssue({
         code: 'custom',

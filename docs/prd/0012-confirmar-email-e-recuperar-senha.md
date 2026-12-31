@@ -53,9 +53,10 @@ Recuperar a senha:
 Envio:
 
 - [x] A resposta não espera o envio. Se ele falhar, o motivo sai no log, sem o e-mail da pessoa nem o link.
-- [x] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, em outra contagem, 3 de cadastro. Cada endereço IP provoca no máximo 10 por hora, somando tudo, e um bloco IPv6 `/48` inteiro, 30.
-- [x] Somando todo mundo, a API envia no máximo `MAIL_DAILY_LIMIT` e-mails em 24 horas, 300 se ela não for definida. Um terço é só da recuperação, que muitos cadastros não podem impedir.
-- [x] Sem vaga para cadastros, `POST /auth/sign-up` responde 429, igual com ou sem conta. Sem vaga para a recuperação, `POST /auth/forgot-password` continua respondendo 202, e o link não é enviado. Os dois casos saem no log, uma vez cada vez que o limite enche.
+- [x] Cada e-mail recebe no máximo 3 mensagens de recuperação por hora e, em outra contagem, 3 de cadastro. Cada endereço IP provoca no máximo 10 por hora, somando tudo.
+- [x] Em 24 horas, cada endereço IP faz no máximo 10 pedidos de cada tipo, e um bloco IPv6 `/48` inteiro, 30 de cada tipo.
+- [x] Somando todo mundo, a API aceita no máximo `MAIL_DAILY_LIMIT` pedidos em 24 horas. Um terço é só da recuperação, que muitos cadastros não podem impedir. A variável é obrigatória com `smtp`; com `file`, o padrão é 300.
+- [x] Quando uma das duas partes acaba, o pedido responde 429, igual com ou sem conta, e um aviso sai no log, uma vez cada vez que o limite enche.
 - [x] Passar do limite responde 429, igual com ou sem conta. Esgotar os cadastros de um e-mail não impede a recuperação da senha dele.
 - [x] Os e-mails são em português, têm versão em texto e em HTML e não mostram nada digitado por quem fez o pedido.
 - [x] `MAIL_TRANSPORT` aceita `file` ou `smtp` e é obrigatória, sem valor padrão. Com `smtp`, `SMTP_URL` e `MAIL_FROM` também são. Se algo faltar, a API não inicia e diz o quê.
@@ -107,8 +108,8 @@ Textos, com o e-mail que a pessoa digitou:
 | Páginas que enviam o código por `POST` | antivírus e prévias de link abrem os endereços dos e-mails e gastariam um link que funcionasse só de abrir |
 | `MAIL_TRANSPORT` sem valor padrão | com `file` como padrão, seria fácil publicar gravando links de senha em arquivo sem perceber |
 | SMTP, e não a integração de um serviço | funciona com qualquer serviço, e a escolha fica para depois |
-| Contar a recuperação no envio, e o cadastro no pedido | contados no pedido, e-mails inventados gastariam a reserva da recuperação sem que nada fosse enviado. Todo cadastro envia uma mensagem, então ali dá no mesmo, e a tela pode avisar |
-| Não avisar quando a reserva da recuperação acaba | um 429 ali mostraria se o pedido anterior enviou algo, e portanto quem tem conta |
+| Contar no limite geral todo pedido de recuperação, e não só os que enviam um e-mail | contando só os envios, o limite encheria só com quem tem conta. Bastaria deixá-lo com uma vaga, pedir a recuperação do e-mail de alguém e depois a da própria conta: se o próprio link não chegasse, a pessoa teria conta |
+| Limitar cada endereço também em 24 horas, e não só por hora | com 10 por hora, um endereço faria 240 pedidos por dia e encheria sozinho a parte da recuperação, de 100 |
 | Sem fila de envio | com o volume do plano gratuito, as 3 tentativas do pacote bastam; se falhar, a pessoa pede outro |
 
 ### Dependência nova
@@ -136,8 +137,9 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 | Ler o banco e usar os links pendentes | só o hash é guardado |
 | Fazer o link apontar para outro site, forjando o endereço do pedido | o endereço vem de `WEB_URL` |
 | Encher a caixa de entrada de alguém | no máximo 6 mensagens por hora para cada e-mail, 3 de cada contagem |
-| Gastar a cota diária do serviço com e-mails inventados | 10 por hora para cada IP, 30 para um bloco IPv6 `/48` e um limite geral em 24 horas |
-| Encher o limite de cadastros para impedir a recuperação da senha | a recuperação tem uma parte só dela, contada no envio |
+| Gastar a cota diária do serviço com e-mails inventados | um limite geral em 24 horas e, para cada IP, 10 por hora e 10 por dia de cada tipo |
+| Encher o limite de cadastros para impedir a recuperação da senha | a recuperação tem uma parte só dela |
+| Descobrir quem tem conta pelo que sobra do limite geral | todo pedido conta, com ou sem conta |
 | O invasor continuar conectado depois da recuperação | todas as sessões acabam |
 | Links nos logs ou no git | o log não os mostra, e `backend/var/` fica fora do git |
 | A senha do SMTP vazar | fica só no `.env`, e o gitleaks já procura segredos |
@@ -150,8 +152,8 @@ Levantadas com a skill `security-and-hardening`. Quem controla um link destes co
 - Endereços diferentes que chegam à mesma caixa, como `ana+1@` e `ana@`, contam separado, então a caixa pode receber mais do que 6 mensagens por hora. Contar junto seria pior: daria para esgotar os pedidos de `ana@` sem que ela recebesse nenhum link. O limite de cada IP continua valendo.
 - Se a limpeza diária rodar no instante em que alguém confirma, recupera ou repete o cadastro de uma conta não confirmada há mais de 7 dias, ela pode apagar a conta. Repetir o cadastro resolve.
 - Quem já sabe a senha pode trocá-la e gastar essa cota, o que invalida os links e atrasa a recuperação. A saída é bloquear a conta, com o [PRD 0013](0013-controle-de-abuso.md).
-- Quem enche o limite geral de cadastros impede os novos por até 24 horas. Um endereço só consegue, com 10 por hora durante umas 20 horas; vários, bem antes. Quem já tem conta continua entrando e recuperando a senha.
-- A reserva da recuperação também pode acabar, se alguém pedir links para muitas contas que existem, até para as que ele mesmo criou: são 3 por hora em cada uma. Até liberar, ninguém recebe o link, e a tela não avisa.
+- Quem tem muitos endereços ainda enche o limite geral: com o de 300, são precisos 20 IPs para impedir os cadastros e 10 para impedir a recuperação da senha, por até 24 horas. Quem já entrou, ou lembra a senha, não é afetado.
+- Quem divide um IP com muita gente, como em redes de celular e empresas, pode encontrar o limite de 24 horas já gasto por outras pessoas. O mesmo vale para um bloco IPv6 `/48` que a operadora divide entre vários clientes.
 - `MAIL_DAILY_LIMIT` precisa caber na cota do serviço. A API conta as últimas 24 horas, e não o dia do serviço, e não conta as novas tentativas de um envio que falhou.
 - Os limites ficam na memória, como os do login, e zeram quando a API reinicia.
 - O link de recuperação fica no histórico do navegador e, até ser usado ou vencer, serve para quem mais usar o mesmo navegador. Tirá-lo do endereço faria a página perder o link ao recarregar, o que o celular faz sozinho quando a pessoa troca de aplicativo.

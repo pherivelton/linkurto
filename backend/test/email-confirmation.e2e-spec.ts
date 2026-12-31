@@ -1,5 +1,6 @@
 import { PasswordHasher, PasswordResetService } from '@nestjs/authentication';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -221,6 +222,26 @@ describe('Confirmar o e-mail (e2e)', () => {
         token: await recoveryToken(),
         password: newPassword,
       }).expect(204);
+    });
+
+    it('com o limite geral cheio, responde igual com ou sem conta', async () => {
+      vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+      await signUp(app, ana.email); // Já conta um cadastro.
+      const config = app.get(ConfigService);
+      const limit = config.get<number>('MAIL_DAILY_LIMIT');
+      config.set('MAIL_DAILY_LIMIT', 3); // 2 são dos cadastros.
+      try {
+        await register({ ...ana, email: 'ze@exemplo.com' });
+        for (const email of [ana.email, 'ninguem@exemplo.com']) {
+          const { status, body } = await register({ ...ana, email });
+          expect(status).toBe(429);
+          expect(body.message).toBe(
+            'Recebemos muitos pedidos hoje. Tente de novo amanhã',
+          );
+        }
+      } finally {
+        config.set('MAIL_DAILY_LIMIT', limit);
+      }
     });
 
     it('cada endereço provoca no máximo 10 e-mails por hora, somando tudo', async () => {

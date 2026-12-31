@@ -15,9 +15,14 @@ import type { Env } from '../config/env.js';
 // gastar a cota do serviço de e-mail.
 const MAILS_PER_ADDRESS = 10;
 const MAILS_PER_EMAIL = 3;
+// Em 24 horas, de cada tipo. Só por hora, um endereço sozinho encheria o limite de
+// todos.
+const MAILS_PER_ADDRESS_AND_DAY = 10;
 // De um bloco IPv6 /48 inteiro. Quem tem um dispõe de 65.536 endereços, e cada um
 // teria o próprio limite.
-const MAILS_PER_BLOCK = 30;
+const MAILS_PER_BLOCK_AND_DAY = 30;
+// De todos juntos, em 24 horas. Com smtp, MAIL_DAILY_LIMIT é obrigatória.
+const DEFAULT_DAILY_LIMIT = 300;
 
 type Kind = 'recovery' | 'sign-up';
 
@@ -43,37 +48,28 @@ export class MailService {
     // O que não é um IP conta junto, para não escapar do limite.
     const client = clientAddress(ip) ?? 'desconhecido';
     const address = normalizeIp(client);
-    const block = normalizeIp(client, 48);
-    const hasBlock = block !== address; // Só em IPv6.
-    // Com o limite 0, só lê. Antes do endereço, para um bloco cheio não ocupar
-    // memória com cada um dele; somar aqui deixaria um só gastar o bloco inteiro.
-    if (hasBlock) {
-      const { totalHits } = await this.increment(`mail:${block}`, hours(1), 0);
-      if (totalHits > MAILS_PER_BLOCK) throw tooManyRequests();
+    // Um IPv4 não tem bloco: os dois são iguais, e vale o limite do endereço.
+    const daily = new Map([
+      [normalizeIp(client, 48), MAILS_PER_BLOCK_AND_DAY],
+      [address, MAILS_PER_ADDRESS_AND_DAY],
+    ]);
+    // Primeiro só lê, com o limite 0, e o bloco antes: um pedido recusado aqui não
+    // gasta nada, e um bloco cheio não ocupa memória com cada endereço dele.
+    for (const [source, limit] of daily) {
+      const key = `mail:daily:${kind}:${source}`;
+      const { totalHits } = await this.increment(key, days(1), 0);
+      if (totalHits > limit) throw tooManyToday();
     }
     await this.count(`mail:${address}`, MAILS_PER_ADDRESS);
-    if (hasBlock) await this.count(`mail:${block}`, MAILS_PER_BLOCK);
+    for (const [source, limit] of daily)
+      await this.increment(`mail:daily:${kind}:${source}`, days(1), limit);
     // Separado por tipo: repetir o cadastro com o e-mail de alguém não pode
     // impedir essa pessoa de recuperar a senha.
     // Pelo endereço exato: se ana+1@ contasse junto com ana@, daria para esgotar
     // os pedidos dela sem que ela recebesse nenhum link.
     await this.count(`mail:${kind}:${email.toLowerCase()}`, MAILS_PER_EMAIL);
-    // Por último, para um pedido recusado não gastar o limite de todos. O da
-    // recuperação é contado no envio: veja sendRecovery().
-    if (kind === 'sign-up' && (await this.isDailyLimitOver(kind))) {
-      throw new ThrottlerException(
-        'Recebemos cadastros demais hoje. Tente de novo amanhã',
-      );
-    }
-  }
-
-  /**
-   * Envia um link de recuperação, se ainda houver algum no dia. Conta aqui, e não no
-   * pedido: e-mails inventados gastariam a reserva sem que nada fosse enviado. Quem
-   * pediu não fica sabendo, porque isso revelaria quem tem conta.
-   */
-  async sendRecovery(message: MailSendOptions): Promise<void> {
-    if (!(await this.isDailyLimitOver('recovery'))) await this.send(message);
+    // Por último, para um pedido recusado não gastar o limite de todos.
+    if (await this.isDailyLimitOver(kind)) throw tooManyToday();
   }
 
   /** Nunca falha: quem fez o pedido já recebeu a resposta. */
@@ -106,9 +102,13 @@ export class MailService {
   /**
    * O limite de todos juntos, em 24 horas, para não passar da cota do serviço de
    * e-mail. Um terço é só da recuperação, que muitos cadastros não podem impedir.
+   * Conta o pedido, e não o envio: se só quem tem conta gastasse o limite, o que
+   * sobra dele revelaria quem tem.
    */
   private async isDailyLimitOver(kind: Kind): Promise<boolean> {
-    const total = this.config.get('MAIL_DAILY_LIMIT', { infer: true });
+    const total =
+      this.config.get('MAIL_DAILY_LIMIT', { infer: true }) ??
+      DEFAULT_DAILY_LIMIT;
     const reserve = Math.floor(total / 3);
     const limit = kind === 'recovery' ? reserve : total - reserve;
     const { isBlocked, totalHits } = await this.increment(
@@ -133,3 +133,6 @@ export class MailService {
 
 const tooManyRequests = () =>
   new ThrottlerException('Muitos pedidos. Espere 1 hora e tente de novo');
+
+const tooManyToday = () =>
+  new ThrottlerException('Recebemos muitos pedidos hoje. Tente de novo amanhã');

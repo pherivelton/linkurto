@@ -98,9 +98,10 @@ export default function PrivacyPage() {
           para quem criar outra com o mesmo e-mail.
         </p>
         <p>
-          Para impedir abusos, quando você abre ou tenta abrir um link, o seu IP
-          também fica em uma contagem por até 24 horas, mesmo que o link seja
-          excluído antes.
+          Para impedir abusos, quando você abre ou tenta abrir um link, cria uma
+          conta ou pede para recuperar a senha, o seu IP também fica em uma
+          contagem por até 24 horas, mesmo se o link ou a conta deixar de
+          existir antes.
         </p>
         <p>
           Se você abriu um link de outra pessoa, ou não consegue entrar na sua

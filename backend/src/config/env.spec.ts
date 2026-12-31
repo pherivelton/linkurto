@@ -15,7 +15,6 @@ describe('envSchema', () => {
       ...required,
       PORT: 3001,
       TRUST_PROXY: ['loopback'],
-      MAIL_DAILY_LIMIT: 300,
     });
   });
 
@@ -108,7 +107,7 @@ describe('envSchema', () => {
     },
   );
 
-  it('com smtp, diz que faltam SMTP_URL e MAIL_FROM', () => {
+  it('com smtp, diz que faltam SMTP_URL, MAIL_FROM e MAIL_DAILY_LIMIT', () => {
     const { error } = envSchema.safeParse({
       ...required,
       MAIL_TRANSPORT: 'smtp',
@@ -116,17 +115,25 @@ describe('envSchema', () => {
     expect(error?.issues).toMatchObject([
       { path: ['SMTP_URL'], message: expect.stringContaining('obrigatória') },
       { path: ['MAIL_FROM'], message: expect.stringContaining('obrigatória') },
+      {
+        path: ['MAIL_DAILY_LIMIT'],
+        message: expect.stringContaining('obrigatória'),
+      },
     ]);
   });
 
-  it('com smtp, aceita o servidor e o remetente', () => {
+  it('com smtp, aceita o servidor, o remetente e a cota', () => {
     const smtp = {
       ...required,
       MAIL_TRANSPORT: 'smtp',
       SMTP_URL: 'smtp://usuario:senha@smtp.exemplo.com:587',
       MAIL_FROM: 'linkurto <nao-responda@exemplo.com>',
+      MAIL_DAILY_LIMIT: '100',
     };
-    expect(envSchema.parse(smtp)).toMatchObject(smtp);
+    expect(envSchema.parse(smtp)).toMatchObject({
+      ...smtp,
+      MAIL_DAILY_LIMIT: 100,
+    });
   });
 
   // Em http, quem controla a rede leria o link de senha.
@@ -141,6 +148,7 @@ describe('envSchema', () => {
       MAIL_TRANSPORT: 'smtp',
       SMTP_URL: 'smtp://smtp.exemplo.com:587',
       MAIL_FROM: 'nao-responda@exemplo.com',
+      MAIL_DAILY_LIMIT: '100',
       WEB_URL,
     });
     expect(error?.issues.map(({ path }) => path)).toEqual(
@@ -165,6 +173,7 @@ describe('envSchema', () => {
       MAIL_TRANSPORT: 'smtp',
       SMTP_URL: 'https://usuario:segredo@exemplo.com',
       MAIL_FROM: 'nao-responda@exemplo.com',
+      MAIL_DAILY_LIMIT: '100',
     });
     expect(error?.issues).toMatchObject([{ path: ['SMTP_URL'] }]);
     expect(String(error)).not.toContain('segredo');
