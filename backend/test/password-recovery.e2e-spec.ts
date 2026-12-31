@@ -1,4 +1,6 @@
 import { PasswordHasher, PasswordResetService } from '@nestjs/authentication';
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -272,6 +274,23 @@ describe('Recuperar a senha (e2e)', () => {
 
     await forgotFrom('203.0.113.1', ana.email).expect(429);
     await forgotFrom('203.0.113.2', ana.email).expect(202);
+  });
+
+  it('só o que é enviado gasta o limite geral, e a resposta não muda', async () => {
+    vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+    const config = app.get(ConfigService);
+    const limit = config.get<number>('MAIL_DAILY_LIMIT');
+    config.set('MAIL_DAILY_LIMIT', 3); // 1 é da recuperação.
+    try {
+      for (const email of ['ninguem@exemplo.com', ana.email, ana.email]) {
+        expect((await forgot(email)).status).toBe(202);
+      }
+    } finally {
+      config.set('MAIL_DAILY_LIMIT', limit);
+    }
+
+    expect(mailbox.mails).toHaveLength(1);
+    mailbox.assertSent({ to: ana.email });
   });
 
   it('gravar a senha nova tem limite por endereço', async () => {

@@ -51,6 +51,7 @@ export default defineConfig({
         PORT: "3101",
         DATABASE_URL,
         MAIL_TRANSPORT: "file",
+        MAIL_DAILY_LIMIT: "10000", // Quase todo teste cria uma conta.
         WEB_URL: WEB,
         RETIRED_CODES_KEY: "chave-de-teste-".repeat(3),
       },

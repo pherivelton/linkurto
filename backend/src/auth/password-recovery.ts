@@ -82,7 +82,7 @@ export class PasswordRecovery extends PasswordResetHandler {
   async send({ email, url }: PasswordResetLink): Promise<void> {
     // Depois de #, o código não chega a nenhum servidor quando o link é aberto.
     const link = url.replace('?token=', '#');
-    await this.mail.send({
+    await this.mail.sendRecovery({
       to: email,
       subject: 'Crie outra senha no linkurto',
       html: html`<p>Recebemos um pedido para criar outra senha no linkurto.</p>

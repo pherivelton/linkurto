@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   html,
   InMemoryMailTransport,
@@ -26,7 +27,13 @@ describe('MailService', () => {
         }),
         ThrottlerModule.forRoot([]),
       ],
-      providers: [MailService],
+      providers: [
+        MailService,
+        {
+          provide: ConfigService,
+          useValue: new ConfigService({ MAIL_DAILY_LIMIT: 30 }),
+        },
+      ],
     }).compile();
     mail = moduleRef.get(MailService);
   });
@@ -96,6 +103,74 @@ describe('MailService', () => {
       mail.countRequest('recovery', next(), second),
     ).rejects.toMatchObject(blocked);
     await mail.countRequest('recovery', next(), '198.51.100.1');
+  });
+
+  it('um bloco IPv6 /48 provoca 30 por hora, sem contar os recusados', async () => {
+    let account = 0;
+    const from = (ip: string) =>
+      mail.countRequest('recovery', `conta${account++}@exemplo.com`, ip);
+    await times(10, () => from('2001:db8:0:1::1'));
+    // Recusados pelo limite do endereço: não gastam o do bloco.
+    await times(20, () =>
+      expect(from('2001:db8:0:1::1')).rejects.toMatchObject(blocked),
+    );
+    await times(10, () => from('2001:db8:0:2::1'));
+    await times(10, () => from('2001:db8:0:3::1'));
+
+    await expect(from('2001:db8:0:4::1')).rejects.toMatchObject(blocked);
+    await from('2001:db8:1::1');
+  });
+
+  describe('limite geral de 30 em 24 horas', () => {
+    let person = 0;
+    const signUp = (n = person++) =>
+      mail.countRequest('sign-up', `p${n}@exemplo.com`, `198.51.100.${n}`);
+    const sendRecovery = () =>
+      mail.sendRecovery({ to: 'ana@exemplo.com', subject: 'Oi', text: 'Oi' });
+    const full = { status: 429, message: expect.stringContaining('amanhã') };
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      person = 0;
+      warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+    });
+
+    it('os cadastros param em 20, e a recuperação continua', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      await times(20, signUp);
+
+      await expect(signUp()).rejects.toMatchObject(full);
+      await expect(signUp()).rejects.toMatchObject(full);
+      await mail.countRequest('recovery', 'ana@exemplo.com', '203.0.113.1');
+      await sendRecovery();
+      expect(mailbox.mails).toHaveLength(1);
+      // Uma vez só: um ataque não pode encher o log.
+      expect(warn.mock.calls).toEqual([
+        [expect.stringContaining('e-mails de cadastro')],
+      ]);
+
+      vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 1);
+      await signUp();
+    });
+
+    it('a recuperação envia 10, e o cadastro continua', async () => {
+      await times(12, sendRecovery);
+
+      expect(mailbox.mails).toHaveLength(10);
+      expect(warn.mock.calls).toEqual([
+        [expect.stringContaining('e-mails de recuperação')],
+      ]);
+      await signUp();
+    });
+
+    it('um cadastro recusado pelo limite do e-mail não gasta o geral', async () => {
+      await times(3, () => signUp(0));
+      await times(5, () => expect(signUp(0)).rejects.toMatchObject(blocked));
+
+      person = 1;
+      await times(17, signUp);
+      await expect(signUp()).rejects.toMatchObject(full);
+    });
   });
 
   it('uma falha no envio sai no log, sem o e-mail nem o link', async () => {

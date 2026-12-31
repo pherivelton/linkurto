@@ -43,6 +43,9 @@ export const envSchema = z
       })
       .optional(),
     MAIL_FROM: z.string().optional(),
+    // Quantos e-mails a API envia em 24 horas: a cota do serviço de e-mail. Com
+    // menos de 3, a parte da recuperação de senha seria zero.
+    MAIL_DAILY_LIMIT: z.coerce.number().int().min(3).default(300),
     // O endereço da tela nos links dos e-mails. Nunca vem do pedido: alguém
     // poderia forjá-lo para receber o link de outra pessoa.
     WEB_URL: z.url({

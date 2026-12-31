@@ -63,7 +63,7 @@ A variável `API_URL`, em `frontend/.env.local`, diz onde está o backend, e o l
 
 ### E-mails
 
-Em `backend/.env`, estas variáveis são obrigatórias. Sem elas, o backend não inicia e diz qual falta:
+Em `backend/.env`, estas variáveis são obrigatórias, menos a última. Sem elas, o backend não inicia e diz qual falta:
 
 | Variável | O que é |
 | --- | --- |
@@ -71,8 +71,11 @@ Em `backend/.env`, estas variáveis são obrigatórias. Sem elas, o backend não
 | `WEB_URL` | o endereço da tela, usado nos links dos e-mails, como `http://localhost:3000`. Com `smtp`, precisa ser `https`, a não ser neste computador |
 | `SMTP_URL` | só com `smtp`: o servidor, com usuário e senha, como `smtp://usuario:senha@smtp.exemplo.com:587` |
 | `MAIL_FROM` | só com `smtp`: o remetente, como `linkurto <nao-responda@exemplo.com>` |
+| `MAIL_DAILY_LIMIT` | quantos e-mails enviar em 24 horas, no máximo. Sem ela, 300. Use a cota diária do seu serviço de e-mail |
 
-Por hora, cada e-mail recebe no máximo 3 mensagens de cadastro e 3 de recuperação de senha. Cada endereço IP faz no máximo 10 pedidos, somando os dois.
+Por hora, cada e-mail recebe no máximo 3 mensagens de cadastro e 3 de recuperação de senha. Cada endereço IP faz no máximo 10 pedidos, somando os dois, e um bloco IPv6 `/48` inteiro, 30.
+
+Do `MAIL_DAILY_LIMIT`, um terço é só para recuperar a senha, e o resto, para os cadastros. Quando a parte dos cadastros acaba, criar conta responde 429. Quando a da recuperação acaba, o link não é enviado, e quem pediu não é avisado, porque isso revelaria quem tem conta. Nos dois casos, o backend escreve um aviso no log. As contagens ficam na memória e zeram ao reiniciar.
 
 ### Controle de abuso
 

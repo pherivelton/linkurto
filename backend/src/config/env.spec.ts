@@ -15,8 +15,19 @@ describe('envSchema', () => {
       ...required,
       PORT: 3001,
       TRUST_PROXY: ['loopback'],
+      MAIL_DAILY_LIMIT: 300,
     });
   });
+
+  // Com menos de 3, a parte da recuperação de senha seria zero.
+  it.each(['', '0', '2', '10.5', 'muitos'])(
+    'rejeita MAIL_DAILY_LIMIT inválida: "%s"',
+    (MAIL_DAILY_LIMIT) => {
+      expect(
+        envSchema.safeParse({ ...required, MAIL_DAILY_LIMIT }).success,
+      ).toBe(false);
+    },
+  );
 
   it('converte PORT para número', () => {
     expect(envSchema.parse({ ...required, PORT: '4000' }).PORT).toBe(4000);
