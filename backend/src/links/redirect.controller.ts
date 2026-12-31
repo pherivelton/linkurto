@@ -45,15 +45,18 @@ const NEW_DEVICES_PER_DAY = 20;
 // todos os códigos curtos e descobrir para onde levam os links dos outros.
 const MAX_MISSES = 30;
 const MISSES_WINDOW = minutes(15);
-// Os mesmos limites para um bloco IPv6 /48 inteiro, somando os links. Quem tem um
-// dispõe de 65.536 endereços, e cada um teria o próprio limite.
+// Os mesmos limites para um bloco IPv6 /48 inteiro. Quem tem um dispõe de
+// 65.536 endereços, e cada um teria o próprio limite.
 const CLICKS_PER_BLOCK = 3000;
-const NEW_DEVICES_PER_BLOCK = 200;
+// Por link, para quem abre um deles sem parar não tirar o bloco da lista dos outros.
+// O total limita a memória, que cresceria com o número de links.
+const NEW_DEVICES_PER_BLOCK_AND_LINK = 200;
+const NEW_DEVICES_PER_BLOCK = 2000;
 const MISSES_PER_BLOCK = 300;
 
 /** Quem conta: o endereço e, só em IPv6, o bloco /48 em que ele está. */
 type Source = { address: string; block: string | null };
-/** O máximo de cada contagem. A do bloco vem primeiro: veja `isOverLimit`. */
+/** O máximo de cada contagem. As do bloco vêm primeiro: veja `isOverLimit`. */
 type Limits = Record<string, number>;
 
 // Fica na raiz para o link ser curto: /aB3xK9. Por aceitar qualquer caminho de
@@ -210,7 +213,10 @@ const clickLimits = ({ address, block }: Source, code: string): Limits => ({
 });
 
 const newDeviceLimits = ({ address, block }: Source, code: string): Limits => ({
-  ...(block && { [`new-device:${block}`]: NEW_DEVICES_PER_BLOCK }),
+  ...(block && {
+    [`new-device:${block}`]: NEW_DEVICES_PER_BLOCK,
+    [`new-device:${block}:${code}`]: NEW_DEVICES_PER_BLOCK_AND_LINK,
+  }),
   [`new-device:${address}:${code}`]: NEW_DEVICES_PER_DAY,
 });
 

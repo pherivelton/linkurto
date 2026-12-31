@@ -1,5 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
+import {
+  days,
+  ThrottlerStorage,
+  ThrottlerStorageService,
+} from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -336,36 +340,60 @@ describe('Aparelhos (e2e)', () => {
         expect(await savedDevices()).toHaveLength(22);
       });
 
-      it('um bloco IPv6 /48 inteiro acrescenta 200, somando os links', async () => {
+      const newDeviceCounts = () =>
+        [
+          ...app.get<ThrottlerStorageService>(ThrottlerStorage).storage.keys(),
+        ].filter((key) => key.startsWith('new-device:'));
+
+      it('um bloco IPv6 /48 inteiro acrescenta 200 a cada link', async () => {
         const other = await createLink('https://nextjs.org');
         const accepted = await countOnly(async () => {
           for (let i = 0; i < 10; i++) await openMany(20, `2001:db8:0:${i}::1`);
         });
         expect(accepted).toBe(200);
         // Recusado, um endereço novo não pode ocupar a memória por 24 horas.
-        const { storage } = app.get<ThrottlerStorageService>(ThrottlerStorage);
-        const counts = () =>
-          [...storage.keys()].filter((key) => key.startsWith('new-device:'));
-        const before = counts();
+        const before = newDeviceCounts();
+
+        await open(link.code, '', '2001:db8:0:ffff::1').expect(302);
+
+        expect(await savedDevices()).toHaveLength(0);
+        expect(newDeviceCounts()).toEqual(before);
+        await open(other.code, '', '2001:db8:0:ffff::1').expect(302);
+        await open(link.code, '', '2001:db8:1::1').expect(302);
+        expect(await savedDevices()).toHaveLength(2);
+      });
+
+      it('um bloco IPv6 /48 inteiro acrescenta 2.000, somando os links', async () => {
+        const other = await createLink('https://nextjs.org');
+        // Direto na contagem, porque 1.999 acessos demorariam.
+        const counter = app.get<ThrottlerStorageService>(ThrottlerStorage);
+        for (let i = 0; i < 1999; i++)
+          await counter.increment(
+            'new-device:2001:db8::/48',
+            days(1),
+            2000,
+            0,
+            'click',
+          );
+        await open(link.code, '', '2001:db8::1').expect(302);
+        expect(await savedDevices()).toHaveLength(1);
+        const before = newDeviceCounts();
 
         await open(other.code, '', '2001:db8:0:ffff::1').expect(302);
 
-        expect(await savedDevices()).toHaveLength(0);
-        expect(counts()).toEqual(before);
-        await open(other.code, '', '2001:db8:1::1').expect(302);
         expect(await savedDevices()).toHaveLength(1);
+        expect(newDeviceCounts()).toEqual(before);
+        await open(other.code, '', '2001:db8:1::1').expect(302);
+        expect(await savedDevices()).toHaveLength(2);
       });
 
       it('quem passa do próprio limite não gasta o do bloco /48', async () => {
-        const links = [link];
-        for (const path of ['a', 'b', 'c'])
-          links.push(await createLink(`https://nextjs.org/${path}`));
         const accepted = await countOnly(async () => {
-          for (const { code } of links) await openMany(51, '2001:db8::1', code);
+          for (let i = 0; i < 4; i++) await openMany(51, `2001:db8:0:${i}::1`);
         });
         expect(accepted).toBe(80); // De 204 tentativas.
 
-        await open(link.code, '', '2001:db8:0:1::1').expect(302);
+        await open(link.code, '', '2001:db8:0:4::1').expect(302);
 
         expect(await savedDevices()).toHaveLength(1);
       });
