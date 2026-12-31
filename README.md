@@ -196,7 +196,7 @@ docker compose exec db psql -U encurtador -c "SELECT * FROM click_failures ORDER
 | vazio, com `timeout exceeded when trying to connect` | todas as conexões da API ficaram ocupadas por mais de 3 segundos | ver o que estava lento no banco |
 | outro ou vazio | veja a coluna `message` | procurar o código na [lista do PostgreSQL](https://www.postgresql.org/docs/18/errcodes-appendix.html) |
 
-Com o disco cheio ou o banco fora do ar, nem a falha pode ser gravada: o motivo sai só no log do backend. O mesmo vale para os cliques que esperam a vez de gravar por mais de 5 segundos, em um pico de acessos: o log diz `a fila de cliques está cheia`.
+Com o disco cheio ou o banco fora do ar, nem a falha pode ser gravada: o motivo sai só no log do backend. O mesmo acontece se todas as conexões continuarem ocupadas, e com os cliques que, em um pico de acessos, não conseguem a vez de gravar: o log diz `muitos cliques esperando a vez`.
 
 ## Banco de dados
 

@@ -23,6 +23,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         // Quanto um pedido espera por uma conexão. Depois, responde 500: sem um
         // prazo, os pedidos se acumulariam sem fim.
         connectTimeoutMS: 3000,
+        // Quanto um comando espera outro soltar uma linha, já com a conexão. Sem
+        // isto, excluir uma conta grande prenderia as que tentassem mudá-la.
+        extra: { lock_timeout: 2000 },
         autoLoadEntities: true,
         // A estrutura do banco muda só por migrations, aplicadas ao iniciar.
         synchronize: false,

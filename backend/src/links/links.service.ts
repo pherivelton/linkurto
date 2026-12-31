@@ -39,8 +39,11 @@ const MAX_LINKS = 1000;
 const MAX_SAVED_CLICKS = 10_000;
 // Cliques gravados ao mesmo tempo: metade das conexões (poolSize, em app.module.ts).
 // Cada um prende uma enquanto espera o link, e sem isto ocupariam todas: ninguém
-// conseguiria entrar na conta.
+// conseguiria entrar na conta. De cada link, um só: os outros dele esperariam de
+// qualquer jeito, e tirariam a vez dos outros links.
 const MAX_SAVING = 5;
+// Cliques esperando a vez. Limita a memória; os que passam disso abrem na hora.
+const MAX_WAITING = 1000;
 // Quanto um clique espera a vez, em ms. Com 2 segundos, um pico de 100 cliques em
 // um link já perdia alguns.
 const MAX_WAIT = 5000;
@@ -58,7 +61,7 @@ class RetiredCodeError extends Error {}
 @Injectable()
 export class LinksService {
   private readonly logger = new Logger(LinksService.name);
-  private readonly saving = new WorkQueue(MAX_SAVING, MAX_WAIT);
+  private readonly saving = new WorkQueue(MAX_SAVING, MAX_WAITING, MAX_WAIT);
 
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
@@ -178,7 +181,7 @@ export class LinksService {
    * clique se perde. Acima do teto de cliques gravados, o link só soma no total e
    * atualiza os aparelhos que já tem. `countNewDevice` conta um aparelho que o link
    * ainda não tem e diz se ele pode entrar na lista.
-   * Quem espera a vez por mais de 5 segundos também abre o link sem gravar.
+   * Quem espera demais, ou encontra a fila cheia, também abre o link sem gravar.
    */
   async registerClick(
     code: string,
@@ -186,7 +189,7 @@ export class LinksService {
     visitor: Visitor,
     countNewDevice: () => Promise<boolean>,
   ): Promise<void> {
-    const hadTurn = await this.saving.run(async () => {
+    const hadTurn = await this.saving.run(code, async () => {
       let isActive: boolean;
       try {
         isActive = await this.saveClick(
@@ -204,7 +207,7 @@ export class LinksService {
     // Só no log: uma linha no banco para cada um pesaria ainda mais nele.
     if (!hadTurn)
       this.logger.error(
-        `Clique não gravado em ${code}: a fila de cliques está cheia`,
+        `Clique não gravado em ${code}: muitos cliques esperando a vez`,
       );
   }
 
@@ -221,8 +224,8 @@ export class LinksService {
   ): Promise<boolean> {
     const device = this.devices.describe(visitor);
     return this.links.manager.transaction(async (manager) => {
-      // Outra operação pode prender o link: melhor perder o clique do que não abrir.
-      await manager.query(`SET LOCAL lock_timeout = '2s'`);
+      // Outra operação pode prender o link. O `lock_timeout` de app.module.ts desiste:
+      // melhor perder o clique do que não abrir.
       const { raw } = await manager
         .createQueryBuilder()
         .update(Link)
