@@ -124,8 +124,10 @@ body {
     @apply rounded-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-strong;
   }
 
+  /* No celular com a letra grande, o espaço de dentro cede lugar aos botões. A
+     folga da rolagem é para o contorno de foco não ser cortado na borda. */
   .dialog {
-    @apply m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-background p-6 text-foreground backdrop:bg-black/50;
+    @apply m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-background p-[min(1.5rem,6vw)] scroll-py-2 text-foreground backdrop:bg-black/50;
   }
 
   /* Os avisos recebem o foco quando o botão usado some da página. No campo de
