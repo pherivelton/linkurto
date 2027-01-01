@@ -21,6 +21,7 @@ Um PRD (documento de requisitos do produto) por funcionalidade. Ele registra o q
 | [0015 - Código que não volta](0015-codigo-que-nao-volta.md) | Entregue |
 | [0016 - Logs das principais funcionalidades](0016-logs.md) | Entregue |
 | [0017 - Lista de links em páginas](0017-lista-em-paginas.md) | Entregue |
+| [0018 - Novo layout](0018-novo-layout.md) | Aprovado |
 
 Os PRDs 0003 a 0006 formam um ciclo e são feitos nessa ordem: a tela é a base dos outros, e as estatísticas dependem do login para mostrar só os links da própria pessoa. O uso é local; publicar na internet fica fora deste ciclo. O plano desse ciclo está no histórico do git.
 
