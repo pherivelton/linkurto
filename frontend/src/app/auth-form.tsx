@@ -165,7 +165,6 @@ export function AuthForm({
           label="Senha"
           hint={passwordHint}
           errorId={passwordRefused ? errorId : undefined}
-          className="field"
         />
       ) : (
         <div className="flex flex-col gap-1.5">

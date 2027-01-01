@@ -72,31 +72,70 @@ test("cria, copia, edita e exclui só com o teclado, em 360 px", async ({
   await expect(emptyList(page)).toBeVisible();
 });
 
-for (const width of [360, 1280]) {
-  test(`em /entrar, o Tab segue o formulário e mostra o contorno, em ${width} px`, async ({
-    page,
-  }) => {
-    await page.context().clearCookies();
-    await page.setViewportSize({ width, height: 740 });
-    await page.goto("/entrar");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+const SCREENS = {
+  "/entrar": [
+    ["textbox", "E-mail"],
+    ["textbox", "Senha"],
+    ["button", "Entrar"],
+    ["link", "Esqueci a senha"],
+    ["link", "Criar conta"],
+  ],
+  "/criar-conta": [
+    ["textbox", "E-mail"],
+    ["textbox", "Senha"],
+    ["checkbox", "Mostrar senha"],
+    ["textbox", "Repetir senha"],
+    ["button", "Criar conta"],
+    ["link", "Entrar"],
+  ],
+  "/confirmar-email#codigo": [
+    ["textbox", "E-mail"],
+    ["textbox", "Senha"],
+    ["button", "Confirmar e entrar"],
+    ["link", "crie a conta de novo"],
+    ["link", "crie outra senha"],
+    ["link", "entrar"],
+  ],
+  "/esqueci-a-senha": [
+    ["link", "Voltar para entrar"],
+    ["textbox", "E-mail"],
+    ["button", "Enviar link"],
+  ],
+  "/nova-senha#codigo": [
+    ["textbox", "Senha"],
+    ["checkbox", "Mostrar senha"],
+    ["textbox", "Repetir senha"],
+    ["button", "Salvar senha"],
+  ],
+} as const;
 
-    for (const [role, name] of [
-      ["textbox", "E-mail"],
-      ["textbox", "Senha"],
-      ["button", "Entrar"],
-      ["link", "Esqueci a senha"],
-      ["link", "Criar conta"],
-      ["link", "Denunciar um link"],
-      ["link", "Privacidade"],
-    ] as const) {
-      await page.keyboard.press("Tab");
-      const element = page.getByRole(role, { name });
-      await expect(element).toBeFocused();
-      await expect(element).toHaveCSS("outline", "3px solid rgb(10, 107, 74)");
-      await expect(element).toHaveCSS("outline-offset", "2px");
-    }
-  });
+for (const [path, elements] of Object.entries(SCREENS)) {
+  for (const width of [360, 1280]) {
+    test(`em ${path}, o Tab segue o formulário e mostra o contorno, em ${width} px`, async ({
+      page,
+    }) => {
+      await page.context().clearCookies();
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // No cadastro, o botão só recebe o foco depois que a página carrega.
+      await expect(page.locator("main form button")).not.toHaveAttribute(
+        "disabled",
+      );
+
+      for (const [role, name] of [
+        ...elements,
+        ["link", "Denunciar um link"],
+        ["link", "Privacidade"],
+      ] as const) {
+        await page.keyboard.press("Tab");
+        const element = page.getByRole(role, { name, exact: true });
+        await expect(element).toBeFocused();
+        await expect(element).toHaveCSS("outline", "3px solid rgb(10, 107, 74)");
+        await expect(element).toHaveCSS("outline-offset", "2px");
+      }
+    });
+  }
 }
 
 test("o título de /entrar recebe o foco sem contorno", async ({ page }) => {

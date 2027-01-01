@@ -41,11 +41,7 @@ export function ResetPasswordForm({
   const passwordRefused = refused && !newPassword.started;
   const errorId = `${id}-erro`;
   const error = !pending && (!refused || passwordRefused) && state.error && (
-    <p
-      id={errorId}
-      role="alert"
-      className="text-sm text-red-700 dark:text-red-400"
-    >
+    <p id={errorId} role="alert" className="notice-error">
       {state.error}
     </p>
   );
@@ -64,7 +60,7 @@ export function ResetPasswordForm({
         // Um campo visível poderia ir para o histórico do navegador.
         else newPassword.setShowPassword(false);
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
       <input type="hidden" name="token" value={token} />
       <NewPasswordFields
@@ -75,7 +71,6 @@ export function ResetPasswordForm({
         label="Senha"
         hint="Não pode ter partes do seu e-mail. Pode ter espaços."
         errorId={passwordRefused ? errorId : undefined}
-        className="rounded-lg border border-zinc-500 bg-transparent px-3 py-2"
       >
         {passwordRefused && error}
       </NewPasswordFields>
@@ -83,7 +78,7 @@ export function ResetPasswordForm({
       <button
         type="submit"
         aria-disabled={pending || !newPassword.complete}
-        className="rounded-lg bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 aria-disabled:opacity-60"
+        className="button-primary"
       >
         {pending ? "Salvando…" : "Salvar senha"}
       </button>

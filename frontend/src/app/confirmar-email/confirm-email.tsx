@@ -10,7 +10,7 @@ export function ConfirmEmail() {
   if (token === null) return <p>Abrindo o link…</p>;
   if (!token) {
     return (
-      <p role="alert" className="text-red-700 dark:text-red-400">
+      <p role="alert" className="notice-error">
         Este link está incompleto. Abra-o de novo pelo e-mail que enviamos.
       </p>
     );

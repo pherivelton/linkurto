@@ -31,10 +31,10 @@ export function ForgotPasswordForm() {
       onSubmit={(event) => {
         if (pending) event.preventDefault();
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-email`} className="font-medium">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-email`} className="font-semibold">
           E-mail
         </label>
         <input
@@ -46,27 +46,23 @@ export function ForgotPasswordForm() {
           defaultValue={state.email}
           aria-invalid={refused || undefined}
           aria-describedby={refused ? `${id}-erro` : undefined}
-          className="rounded-lg border border-zinc-500 bg-transparent px-3 py-2"
+          className="field"
         />
       </div>
       {error && (
-        <p
-          id={`${id}-erro`}
-          role="alert"
-          className="text-sm text-red-700 dark:text-red-400"
-        >
+        <p id={`${id}-erro`} role="alert" className="notice-error">
           {error}
         </p>
       )}
       <button
         type="submit"
         aria-disabled={pending}
-        className="rounded-lg bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 aria-disabled:opacity-60"
+        className="button-primary"
       >
         {pending ? "Enviando…" : "Enviar link"}
       </button>
       {/* Igual com ou sem conta, para não revelar quem tem. */}
-      <p role="status" className="break-words empty:sr-only">
+      <p role="status" className="notice-success empty:sr-only">
         {!hidden &&
           state.sent &&
           `Se ${state.email} tiver uma conta, você vai receber um e-mail com o link para criar outra senha. Ele vale por 1 hora. Se não chegar, olhe o spam.`}

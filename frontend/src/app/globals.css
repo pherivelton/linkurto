@@ -116,20 +116,25 @@ body {
     @apply border-2 border-danger px-[calc(--spacing(3.5)-1px)] py-[calc(--spacing(2)-1px)];
   }
 
+  .checkbox {
+    @apply size-4 rounded-xs accent-brand scheme-light-dark;
+  }
+
   .link {
     @apply rounded-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-strong;
   }
 
-  :is(.button-primary, .button-secondary, .button-danger, .field, .link):focus-visible {
+  :is(.button-primary, .button-secondary, .button-danger, .field, .checkbox, .link):focus-visible {
     outline: 3px solid var(--brand);
     outline-offset: 2px;
   }
 
-  /* O ícone vem daqui. O texto vazio depois da barra o esconde do leitor de tela;
-     a linha de cima é para os navegadores que não entendem a barra. */
+  /* A borda é para o alto contraste, como nos botões. O ícone vem daqui. O texto
+     vazio depois da barra o esconde do leitor de tela; a linha de cima é para os
+     navegadores que não entendem a barra. */
   .notice-error,
   .notice-success {
-    @apply relative rounded-control py-3 pr-3.5 pl-11 text-[0.9375rem] break-words;
+    @apply relative rounded-control border border-transparent py-3 pr-3.5 pl-11 text-[0.9375rem] break-words;
   }
   .notice-error::before,
   .notice-success::before {

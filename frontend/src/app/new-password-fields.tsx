@@ -82,7 +82,6 @@ type NewPasswordFieldsProps = {
   hint: string;
   /** O id do erro, quando a API recusou esta senha. */
   errorId?: string;
-  className: string;
   /** A recusa da API, junto do campo. */
   children?: ReactNode;
 };
@@ -96,7 +95,6 @@ export function NewPasswordFields({
   label,
   hint,
   errorId,
-  className,
   children,
 }: NewPasswordFieldsProps) {
   const id = useId();
@@ -105,13 +103,13 @@ export function NewPasswordFields({
   const checkRepeat = () => state.setRepeatWarning(repeat === "different");
   const inputProps = {
     ...passwordInputProps(showPassword, "new-password"),
-    className,
+    className: "field",
   };
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-senha`} className="font-medium">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-senha`} className="font-semibold">
           {label}
         </label>
         <input
@@ -136,7 +134,7 @@ export function NewPasswordFields({
         <p
           id={`${id}-aviso`}
           role="status"
-          className="text-sm text-red-700 empty:sr-only dark:text-red-400"
+          className="text-sm text-danger empty:sr-only"
         >
           {state.passwordWarning &&
             "Digite uma senha que cumpra todas as regras abaixo"}
@@ -147,7 +145,7 @@ export function NewPasswordFields({
             type="checkbox"
             checked={showPassword}
             onChange={(event) => state.setShowPassword(event.target.checked)}
-            className="size-4"
+            className="checkbox"
           />
           Mostrar {label.toLowerCase()}
         </label>
@@ -155,9 +153,11 @@ export function NewPasswordFields({
           {rules.map(({ label, met }, index) => (
             <li
               key={label}
-              className={`flex gap-2 ${met ? "text-green-800 dark:text-green-400" : "text-zinc-600 dark:text-zinc-400"}`}
+              className={`flex gap-2 ${met ? "text-brand" : "text-muted"}`}
             >
-              <span aria-hidden="true">{met ? "✓" : "○"}</span>
+              <span aria-hidden="true" className="w-3 shrink-0">
+                {met ? "✓" : "○"}
+              </span>
               <span>
                 <span id={`${id}-regra-${index}`}>{label}</span>
                 <span className="sr-only">{met ? ": cumprida" : ": falta"}</span>
@@ -173,12 +173,12 @@ export function NewPasswordFields({
                 : ""
             }`}
         </p>
-        <p id={`${id}-dica`} className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p id={`${id}-dica`} className="text-sm text-muted">
           {hint}
         </p>
       </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-repetir`} className="font-medium">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-repetir`} className="font-semibold">
           Repetir {label.toLowerCase()}
         </label>
         {/* Sem "name": a repetição não sai do navegador. */}
@@ -199,7 +199,7 @@ export function NewPasswordFields({
         <p
           id={`${id}-repetir-aviso`}
           role="status"
-          className={`min-h-5 text-sm ${repeatWarning ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400"}`}
+          className={`min-h-5 text-sm ${repeatWarning ? "text-danger" : "text-brand"}`}
         >
           {repeatWarning &&
             (repeat === "empty"

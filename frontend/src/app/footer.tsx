@@ -3,9 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+/** As telas com duas colunas. */
+const wideScreens = [
+  "/entrar",
+  "/criar-conta",
+  "/confirmar-email",
+  "/esqueci-a-senha",
+  "/nova-senha",
+];
+
 /** Segue a largura da tela em que está. */
 export function Footer() {
-  return <FooterLinks wide={usePathname() === "/entrar"} />;
+  return <FooterLinks wide={wideScreens.includes(usePathname())} />;
 }
 
 export function FooterLinks({ wide = false }) {

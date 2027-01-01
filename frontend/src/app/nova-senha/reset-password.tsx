@@ -35,16 +35,16 @@ function ResetWithLink({ token }: { token: string }) {
           pending={pending}
         />
       )}
-      <p id={`${id}-resultado`} role="status" className="empty:sr-only">
+      <p
+        id={`${id}-resultado`}
+        role="status"
+        className="notice-success empty:sr-only"
+      >
         {changed &&
           "Senha trocada. Todos os aparelhos saíram da conta. Entre com a senha nova."}
       </p>
       {broken && (
-        <p
-          id={`${id}-erro`}
-          role="alert"
-          className="text-red-700 dark:text-red-400"
-        >
+        <p id={`${id}-erro`} role="alert" className="notice-error">
           Este link não serve mais ou está incompleto. Ele vale por 1 hora e
           funciona uma vez só.
         </p>
@@ -55,7 +55,7 @@ function ResetWithLink({ token }: { token: string }) {
           href={changed ? "/entrar" : "/esqueci-a-senha"}
           // O foco pode cortar o anúncio: assim, o resultado é lido com o link.
           aria-describedby={changed ? `${id}-resultado` : `${id}-erro`}
-          className="self-start font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"
+          className="link self-start"
         >
           {changed ? "Entrar" : "Pedir outro link"}
         </Link>
