@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { api, createExpiredLink, createLink, emptyList, fakeApi, signIn } from "./api";
+import { api, createExpiredLink, createLink, emptyList, fakeApi, onlyPage, signIn } from "./api";
 
 // Longe do fuso do servidor, para provar que vale o da pessoa.
 test.use({ timezoneId: "Asia/Tokyo" });
@@ -24,8 +24,8 @@ async function openDialog(page: Page) {
 }
 
 async function savedLink(page: Page) {
-  const [link] = await (await api(page, "/links")).json();
-  return link;
+  const { links } = await (await api(page, "/links")).json();
+  return links[0];
 }
 
 test("muda a URL sem mexer na validade, e a lista mostra a troca", async ({
@@ -264,7 +264,7 @@ test("se a API cair, o erro aparece e o que foi digitado continua lá", { tag: "
     urlChangedAt: null,
   };
   const fake = await fakeApi(({ url }) => ({
-    body: url === "/links" ? [link] : { id: 1, email: "ana@exemplo.com" },
+    body: url === "/links" ? onlyPage(link) : { id: 1, email: "ana@exemplo.com" },
   }));
   try {
     await page.goto(WEB_SEM_API);

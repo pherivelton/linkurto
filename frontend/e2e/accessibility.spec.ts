@@ -8,6 +8,7 @@ import {
   createExpiredLink,
   createLink,
   emptyList,
+  fillList,
   linkSentTo,
   moderate,
   newAddress,
@@ -442,6 +443,29 @@ for (const colorScheme of ["light", "dark"] as const) {
       await Promise.all(Array.from({ length: 60 }, () => api(page, "/links")));
       await page.goto("/");
       await expect(page.getByText(/Muitas consultas/)).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("lista em páginas, com uma vazia e uma que não existe", async ({
+      page,
+    }) => {
+      const { email } = await signIn(page);
+      await fillList(email, 101);
+      await page.goto("/");
+      const next = page.getByRole("link", { name: "Próximos links" });
+      await expect(next).toBeVisible();
+      await expectAccessible(page);
+
+      await next.click();
+      await expect(page.getByRole("listitem")).toHaveCount(1);
+      await expectAccessible(page);
+
+      await page.goto("/?after=1");
+      await expect(page.getByText("Não há mais links")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto("/?after=abc");
+      await expect(page.getByText(/página não existe/)).toBeVisible();
       await expectAccessible(page);
     });
 

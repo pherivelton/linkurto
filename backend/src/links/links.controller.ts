@@ -31,7 +31,7 @@ import {
   type CreateLink,
   type UpdateLink,
 } from './links.schemas.js';
-import { LinksService } from './links.service.js';
+import { LinksService, type LinkPage } from './links.service.js';
 import { StatsService, type LinkStats } from './stats.service.js';
 
 // Limites de cada conta. As estatísticas e os aparelhos somam em uma contagem só;
@@ -77,9 +77,13 @@ export class LinksController {
   }
 
   @Get()
-  async findAll(@CurrentUser('id') userId: number): Promise<Link[]> {
+  async list(
+    @Query('after', { schema: linkIdSchema.optional() })
+    after: number | undefined,
+    @CurrentUser('id') userId: number,
+  ): Promise<LinkPage> {
     await this.countQuery('list-links', userId);
-    return this.links.findAll(userId);
+    return this.links.list(userId, after);
   }
 
   @Get(':id/stats')

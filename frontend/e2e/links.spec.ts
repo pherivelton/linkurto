@@ -1,10 +1,35 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { api, createLink, emptyList, fakeApi, signIn } from "./api";
+import {
+  api,
+  createLink,
+  emptyList,
+  fakeApi,
+  fillList,
+  onlyPage,
+  signIn,
+} from "./api";
+
+let email: string;
 
 test.beforeEach(async ({ page }) => {
-  await signIn(page);
+  ({ email } = await signIn(page));
 });
+
+/** As partes da lista que mudam com as páginas. */
+function listOf(page: Page) {
+  const region = page.getByRole("region", { name: "Seus links" });
+  const pages = region.getByRole("navigation", { name: "Páginas" });
+  return {
+    region,
+    title: page.getByRole("heading", { name: "Seus links" }),
+    items: region.getByRole("listitem"),
+    status: region.getByRole("status").filter({ hasText: /lista|página|novos/ }),
+    pages,
+    next: pages.getByRole("link", { name: "Próximos links" }),
+    latest: pages.getByRole("link", { name: "Ver os mais novos" }),
+  };
+}
 
 test("a página abre em português, com o título do linkurto", async ({
   page,
@@ -86,6 +111,139 @@ test("cria um link, que aparece no topo da lista", async ({
   await expect(page.getByLabel("URL para encurtar")).toHaveValue("");
 });
 
+test("com 100 links, a lista não tem páginas", async ({ page }) => {
+  await fillList(email, 100);
+  await page.goto("/");
+  const { items, pages } = listOf(page);
+
+  await expect(items).toHaveCount(100);
+  await expect(pages).toHaveCount(0);
+});
+
+test("com mais de 100 links, o teclado chega a todos em 360 px", async ({
+  page,
+}) => {
+  await fillList(email, 101);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const { title, items, status, next, latest } = listOf(page);
+  await expect(items).toHaveCount(100);
+  await expect(items.first()).toContainText("https://exemplo.com/101");
+  await expect(status).toHaveText("Aqui estão os 100 mais novos.");
+  await expect(latest).toHaveCount(0);
+
+  // O leitor de tela só anuncia a troca se o elemento continuar o mesmo.
+  const announced = await status.elementHandle();
+  await next.press("Enter");
+
+  await expect(items).toHaveCount(1);
+  await expect(items).toContainText("https://exemplo.com/1");
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await expect(items).toBeInViewport();
+  await expect(status).toHaveText(
+    "Continuação da lista, com os links mais antigos.",
+  );
+  expect(await announced?.evaluate((element) => element.isConnected)).toBe(true);
+  await expect(next).toHaveCount(0);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.goBack();
+  await expect(items).toHaveCount(100);
+  await expect(title).toBeFocused();
+  await page.goForward();
+  await expect(items).toHaveCount(1);
+
+  await latest.press("Enter");
+  await expect(items).toHaveCount(100);
+  await expect(title).toBeFocused();
+  // A tela para no começo da lista, e não no formulário.
+  await expect
+    .poll(async () => (await title.boundingBox())?.y)
+    .toBeLessThan(100);
+});
+
+test("editar e excluir na segunda página não saem dela", async ({ page }) => {
+  await fillList(email, 102);
+  await page.goto("/");
+  const { region, items, status, next, latest } = listOf(page);
+  await next.click();
+  await expect(items).toHaveCount(2);
+
+  await items.first().getByRole("button", { name: /^Editar/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("URL de destino").fill("https://nextjs.org/");
+  await dialog.getByRole("button", { name: "Salvar" }).click();
+  await expect(items.first()).toContainText("https://nextjs.org/");
+  await expect(items).toHaveCount(2);
+
+  for (const left of [1, 0]) {
+    await items.first().getByRole("button", { name: /^Excluir/ }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Excluir" })
+      .click();
+    await expect(items).toHaveCount(left);
+  }
+
+  await expect(status).toHaveText("Não há mais links nesta página.");
+  await expect(emptyList(page)).toHaveCount(0);
+  await expect(region.getByText(/^Link excluído/)).toBeFocused();
+  await latest.click();
+  await expect(items).toHaveCount(100);
+});
+
+test("criar um link na segunda página volta para a primeira", async ({
+  page,
+}) => {
+  await fillList(email, 101);
+  await page.goto("/");
+  const { title, items, next } = listOf(page);
+  await next.click();
+  await expect(items).toHaveCount(1);
+
+  await page.getByLabel("URL para encurtar").fill("https://nextjs.org/docs");
+  await page.getByRole("button", { name: "Encurtar" }).click();
+
+  await expect(items).toHaveCount(100);
+  await expect(items.first()).toContainText("https://nextjs.org/docs");
+  await expect(page).toHaveURL("/");
+  await expect(title).toBeFocused();
+  await expect(page.locator("form").getByRole("status")).toContainText(
+    "Link criado",
+  );
+});
+
+test("uma página que não existe avisa, e o resto funciona", async ({ page }) => {
+  await createLink(page, "https://nestjs.com/");
+  await page.goto("/?after=abc");
+  const { region, items, latest } = listOf(page);
+
+  await expect(region.getByRole("alert")).toHaveText(
+    "Esta página não existe.",
+  );
+  await expect(page.getByRole("main")).toContainText(email);
+  await latest.click();
+  await expect(items).toHaveCount(1);
+  await expect(region.getByRole("alert")).toHaveCount(0);
+});
+
+test("na segunda página, o aviso de esperar deixa voltar aos mais novos", async ({
+  page,
+}) => {
+  const { id } = await createLink(page, "https://nestjs.com/");
+  await Promise.all(Array.from({ length: 60 }, () => api(page, "/links")));
+
+  await page.goto(`/?after=${id}`);
+
+  const { region, latest } = listOf(page);
+  await expect(region.getByRole("alert")).toContainText("Espere 1 minuto");
+  await expect(latest).toBeVisible();
+});
+
 test("mostra o erro da API junto do campo e mantém o texto", async ({
   page,
 }) => {
@@ -123,7 +281,7 @@ test("um clique duplo cria um link só", async ({ page }) => {
   await page.getByRole("button", { name: "Encurtar" }).dblclick();
 
   await expect(page.locator("form").getByRole("status")).toContainText("Link criado");
-  const links = await (await api(page, "/links")).json();
+  const { links } = await (await api(page, "/links")).json();
   expect(links).toHaveLength(1);
 });
 
@@ -150,7 +308,7 @@ test("com a API fora do ar, avisa e permite tentar de novo", { tag: "@sem-api" }
 
   // A API "volta ao ar", sem nenhum link.
   const fake = await fakeApi(({ url }) => ({
-    body: url === "/links" ? [] : { id: 1, email: "ana@exemplo.com" },
+    body: url === "/links" ? onlyPage() : { id: 1, email: "ana@exemplo.com" },
   }));
   try {
     await page.getByRole("button", { name: "Tentar de novo" }).click();

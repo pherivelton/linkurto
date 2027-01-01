@@ -11,7 +11,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource, type Repository } from 'typeorm';
 import { Link } from '../src/links/link.entity.js';
-import { LinksService } from '../src/links/links.service.js';
+import { LinksService, type LinkPage } from '../src/links/links.service.js';
 import { RedirectController } from '../src/links/redirect.controller.js';
 import { logs, resetApp, signUp, startApp } from './start-app.js';
 
@@ -44,6 +44,30 @@ describe('Links (e2e)', () => {
   const createLink = async (url: string, person = ana): Promise<Link> => {
     const { body } = await person.post('/links').send({ url }).expect(201);
     return body as Link;
+  };
+
+  const listPage = async (after = '', person = ana): Promise<LinkPage> => {
+    const query = after && `?after=${after}`;
+    const { body } = await person.get(`/links${query}`).expect(200);
+    return body as LinkPage;
+  };
+
+  /** A resposta da lista quando todos os links cabem em uma página. */
+  const onlyPage = (...links: Link[]) => ({ links, nextCursor: null });
+
+  /** Grava direto no banco: pela API, seriam no máximo 30 por hora. */
+  const fill = async (total: number, extra: Partial<Link> = {}) => {
+    const { body } = await ana.get('/auth/me').expect(200);
+    const { id: userId } = body as { id: number };
+    await app.get(DataSource).manager.insert(
+      Link,
+      Array.from({ length: total }, (_, i) => ({
+        code: `cheio-${i}`,
+        url: 'https://nestjs.com',
+        userId,
+        ...extra,
+      })),
+    );
   };
 
   it.each(['/links', '/nada12', '/'])(
@@ -121,9 +145,9 @@ describe('Links (e2e)', () => {
       expect(refused[0].body.message).toBe(
         'Você já criou 30 links na última hora. Espere um pouco e tente de novo',
       );
-      const { body: links } = await ana.get('/links').expect(200);
+      const { links } = await listPage();
       expect(links).toHaveLength(30);
-      const { id, code } = (links as Link[])[0];
+      const { id, code } = links[0];
       await ana
         .patch(`/links/${id}`)
         .send({ url: 'https://a.com' })
@@ -153,22 +177,7 @@ describe('Links (e2e)', () => {
     const LIMIT_MESSAGE =
       'Você já tem 1.000 links, o máximo de cada conta. Exclua um para criar outro';
 
-    /** Grava direto no banco: pela API, seriam no máximo 30 por hora. */
-    const fill = async (total: number, extra: Partial<Link> = {}) => {
-      const { body } = await ana.get('/auth/me').expect(200);
-      const { id: userId } = body as { id: number };
-      await app.get(DataSource).manager.insert(
-        Link,
-        Array.from({ length: total }, (_, i) => ({
-          code: `cheio-${i}`,
-          url: 'https://nestjs.com',
-          userId,
-          ...extra,
-        })),
-      );
-    };
-    const total = async () =>
-      ((await ana.get('/links').expect(200)).body as Link[]).length;
+    const total = () => app.get(DataSource).manager.count(Link);
 
     it('com 1.000 links, recusa outro sem gravar, até a pessoa excluir um', async () => {
       await fill(999);
@@ -185,7 +194,8 @@ describe('Links (e2e)', () => {
 
       await ana.delete(`/links/${id}`).expect(204);
       await createLink('https://nextjs.org');
-      expect(await total()).toBe(1000);
+      // Mais o do Zé.
+      expect(await total()).toBe(1001);
     });
 
     it.each([
@@ -204,9 +214,14 @@ describe('Links (e2e)', () => {
 
     it('quem já passou do teto continua vendo, editando e excluindo', async () => {
       await fill(1002);
-      const { body } = await ana.get('/links').expect(200);
-      expect(body).toHaveLength(1002);
-      const [first, second] = body as Link[];
+      const links: Link[] = [];
+      for (let after: string | null = ''; after !== null;) {
+        const page = await listPage(after);
+        links.push(...page.links);
+        after = page.nextCursor;
+      }
+      expect(new Set(links.map(({ id }) => id)).size).toBe(1002);
+      const [first, second] = links;
 
       await ana
         .patch(`/links/${first.id}`)
@@ -278,8 +293,8 @@ describe('Links (e2e)', () => {
       );
       await edit('https://b.com').expect(429);
       await ana.delete(`/links/${link.id}`).expect(429);
-      const { body } = await ana.get('/links').expect(200);
-      expect(body).toEqual([
+      const { links } = await listPage();
+      expect(links).toEqual([
         expect.objectContaining({ id: link.id, url: 'https://a.com' }),
       ]);
       await ana.get(`/links/${link.id}/stats`).expect(200);
@@ -366,7 +381,7 @@ describe('Links (e2e)', () => {
 
       await create('promo', ze).expect(409);
 
-      await ze.get('/links').expect(200).expect([]);
+      await ze.get('/links').expect(200).expect(onlyPage());
     });
 
     it('com pedidos simultâneos do mesmo código, só um cria', async () => {
@@ -395,7 +410,7 @@ describe('Links (e2e)', () => {
         expect(inUse.body.message).toBe('code: já está em uso ou já foi usado');
         expect(fromZe.body).toEqual(inUse.body);
         expect(fromAna.body).toEqual(inUse.body);
-        await ze.get('/links').expect(200).expect([]);
+        await ze.get('/links').expect(200).expect(onlyPage());
         await request(app.getHttpServer()).get('/promo').expect(404);
       });
 
@@ -429,7 +444,10 @@ describe('Links (e2e)', () => {
           await sql('DROP FUNCTION refuse CASCADE');
         }
 
-        await ana.get('/links').expect(200).expect([body]);
+        await ana
+          .get('/links')
+          .expect(200)
+          .expect(onlyPage(body as Link));
         await request(app.getHttpServer()).get('/promo').expect(302);
       });
 
@@ -443,7 +461,7 @@ describe('Links (e2e)', () => {
 
         await ana.delete('/links/1').expect(204);
 
-        await ana.get('/links').expect(200).expect([]);
+        await ana.get('/links').expect(200).expect(onlyPage());
       });
 
       it('quem cria no meio da exclusão não fica com o código', async () => {
@@ -474,7 +492,7 @@ describe('Links (e2e)', () => {
 
         expect(deletion.status).toBe(204);
         expect(creation.status).toBe(409);
-        await ze.get('/links').expect(200).expect([]);
+        await ze.get('/links').expect(200).expect(onlyPage());
       });
     });
 
@@ -493,7 +511,7 @@ describe('Links (e2e)', () => {
         expect(refused[0].body.message).toBe(
           'code: você já criou 20 links com código próprio nas últimas 24 horas. Sem ele, o link recebe um código sorteado',
         );
-        const { body: links } = await ana.get('/links').expect(200);
+        const { links } = await listPage();
         expect(links).toHaveLength(20);
         await create('do-ze', ze).expect(201);
         // O sorteado e a exclusão seguem livres, e excluir não devolve a vez.
@@ -553,7 +571,7 @@ describe('Links (e2e)', () => {
 
       expect(body.expiresAt).toBe('3000-01-01T01:00:00.000Z');
       const list = await ana.get('/links').expect(200);
-      expect(list.body).toEqual([body]);
+      expect(list.body).toEqual(onlyPage(body as Link));
       await request(app.getHttpServer()).get(`/${body.code}`).expect(302);
       await request(app.getHttpServer()).head(`/${body.code}`).expect(302);
     });
@@ -586,8 +604,8 @@ describe('Links (e2e)', () => {
         .expect(410);
       expect(head.get('Location')).toBeUndefined();
 
-      const { body } = await ana.get('/links').expect(200);
-      expect(body).toEqual([
+      const { links } = await listPage();
+      expect(links).toEqual([
         expect.objectContaining({
           id: link.id,
           clicks: 0,
@@ -637,8 +655,8 @@ describe('Links (e2e)', () => {
         .get(`/${code}`)
         .set('Referer', 'https://a.com');
     const saved = async (id: number): Promise<Link> => {
-      const { body } = await ana.get('/links').expect(200);
-      return (body as Link[]).find((link) => link.id === id)!;
+      const { links } = await listPage();
+      return links.find((link) => link.id === id)!;
     };
     const setExpiry = (id: number, expiresAt: Date) =>
       app
@@ -850,8 +868,8 @@ describe('Links (e2e)', () => {
         .get(DataSource)
         .query('SELECT "linkId", referrer FROM clicks ORDER BY id');
     const total = async () => {
-      const { body } = await ana.get('/links').expect(200);
-      return (body as Link[])[0]?.clicks;
+      const { links } = await listPage();
+      return links[0]?.clicks;
     };
 
     it('guarda a data e só o domínio de origem', async () => {
@@ -901,8 +919,8 @@ describe('Links (e2e)', () => {
       await openFrom('203.0.113.2');
       await openFrom('203.0.113.1', other.code);
       expect(await savedClicks()).toHaveLength(62);
-      const { body } = await ana.get('/links').expect(200);
-      expect((body as Link[]).map(({ clicks }) => clicks)).toEqual([1, 61]);
+      const { links } = await listPage();
+      expect(links.map(({ clicks }) => clicks)).toEqual([1, 61]);
     });
 
     it('do mesmo endereço, conta 300 acessos por minuto somando os links', async () => {
@@ -1308,14 +1326,71 @@ describe('Links (e2e)', () => {
     const first = await createLink('https://nestjs.com');
     const second = await createLink('https://nextjs.org');
 
-    await ana.get('/links').expect(200).expect([second, first]);
+    await ana.get('/links').expect(200).expect(onlyPage(second, first));
+  });
+
+  describe('lista em páginas de 100', () => {
+    it('com 100 links, mostra todos e diz que é a última página', async () => {
+      await fill(100);
+
+      const { links, nextCursor } = await listPage();
+
+      expect(links).toHaveLength(100);
+      expect(nextCursor).toBeNull();
+    });
+
+    it('com 101, a segunda página traz o mais antigo', async () => {
+      const oldest = await createLink('https://nestjs.com');
+      await fill(100);
+
+      const { links, nextCursor } = await listPage();
+
+      expect(links).toHaveLength(100);
+      const ids = links.map(({ id }) => id);
+      expect(ids).toEqual([...ids].sort((a, b) => b - a));
+      expect(nextCursor).toBe(String(ids[99]));
+      expect(await listPage(nextCursor!)).toEqual(onlyPage(oldest));
+    });
+
+    it('excluir o último de uma página não pula nem repete nenhum', async () => {
+      const oldest = await createLink('https://nestjs.com');
+      await fill(100);
+      const { nextCursor } = await listPage();
+
+      await ana.delete(`/links/${nextCursor}`).expect(204);
+
+      expect(await listPage(nextCursor!)).toEqual(onlyPage(oldest));
+    });
+
+    it('depois do último link, a página vem vazia', async () => {
+      const { id } = await createLink('https://nestjs.com');
+
+      expect(await listPage(String(id))).toEqual(onlyPage());
+    });
+
+    it('o link de outra pessoa no after só mostra os próprios', async () => {
+      const own = await createLink('https://nestjs.com');
+      const fromZe = await createLink('https://nextjs.org', ze);
+
+      expect(await listPage(String(fromZe.id))).toEqual(onlyPage(own));
+    });
+
+    it.each(['', '0', '-1', '1.5', '1e1', 'abc', '2147483648', '1&after=2'])(
+      'recusa com 400 o after "%s", sem gastar o limite',
+      async (after) => {
+        for (let i = 0; i < 61; i++)
+          await ana.get(`/links?after=${after}`).expect(400);
+
+        await ana.get('/links').expect(200);
+      },
+    );
   });
 
   it('exclui um link, e a segunda exclusão responde 404', async () => {
     const { id } = await createLink('https://nestjs.com');
 
     await ana.delete(`/links/${id}`).expect(204);
-    await ana.get('/links').expect(200).expect([]);
+    await ana.get('/links').expect(200).expect(onlyPage());
     await ana.delete(`/links/${id}`).expect(404);
   });
 
@@ -1330,16 +1405,16 @@ describe('Links (e2e)', () => {
     await anonymous.get('/links').expect(401);
     await anonymous.delete(`/links/${id}`).expect(401);
 
-    const { body } = await ana.get('/links').expect(200);
-    expect(body).toHaveLength(1);
+    const { links } = await listPage();
+    expect(links).toHaveLength(1);
   });
 
   it('cada pessoa lista só os próprios links', async () => {
     const fromAna = await createLink('https://nestjs.com', ana);
     const fromZe = await createLink('https://nextjs.org', ze);
 
-    await ana.get('/links').expect(200).expect([fromAna]);
-    await ze.get('/links').expect(200).expect([fromZe]);
+    await ana.get('/links').expect(200).expect(onlyPage(fromAna));
+    await ze.get('/links').expect(200).expect(onlyPage(fromZe));
   });
 
   it('excluir o link de outra pessoa responde como se ele não existisse', async () => {
@@ -1349,7 +1424,7 @@ describe('Links (e2e)', () => {
     const missing = await ze.delete('/links/2147483647').expect(404);
 
     expect(other.body).toEqual(missing.body);
-    await ana.get('/links').expect(200).expect([link]);
+    await ana.get('/links').expect(200).expect(onlyPage(link));
   });
 
   it('um link sem dono redireciona, mas não aparece para ninguém', async () => {
@@ -1357,17 +1432,15 @@ describe('Links (e2e)', () => {
     const { id } = await links.save({ code: 'antigo', url: 'https://a.com' });
 
     await request(app.getHttpServer()).get('/antigo').expect(302);
-    await ana.get('/links').expect(200).expect([]);
+    await ana.get('/links').expect(200).expect(onlyPage());
     await ana.delete(`/links/${id}`).expect(404);
     await request(app.getHttpServer()).get('/antigo').expect(302);
   });
 
   describe('GET /:code', () => {
     const clicksByCode = async (): Promise<Record<string, number>> => {
-      const { body } = await ana.get('/links');
-      return Object.fromEntries(
-        (body as Link[]).map((link) => [link.code, link.clicks]),
-      );
+      const { links } = await listPage();
+      return Object.fromEntries(links.map((link) => [link.code, link.clicks]));
     };
 
     it('redireciona para a URL original e conta só o clique desse link', async () => {

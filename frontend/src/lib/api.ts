@@ -22,6 +22,13 @@ export type Link = {
   disabledAt: string | null;
 };
 
+export type LinkPage = {
+  /** Uma página de 100, do mais novo para o mais antigo. */
+  links: Link[];
+  /** O `after` da próxima página. null: esta é a última. */
+  nextCursor: string | null;
+};
+
 export type LinkStats = {
   code: string;
   url: string;
@@ -170,10 +177,16 @@ export async function signOut(): Promise<void> {
   await setSessionCookie("", 0);
 }
 
-/** Devolve o erro quando a conta passou do limite de consultas. Os outros são lançados. */
-export async function listLinks(): Promise<Result<Link[]>> {
-  const response = await request("/links");
+/**
+ * Sem `after`, a primeira página. Devolve null se a página não existe, e o erro
+ * quando a conta passou do limite de consultas. Os outros são lançados.
+ */
+export async function listLinks(
+  after?: string,
+): Promise<Result<LinkPage> | null> {
+  const response = await request(`/links${afterQuery(after)}`);
   redirectIfSignedOut(response);
+  if (response.status === 400) return null;
   if (!response.ok && response.status !== 429) {
     throw new Error(`GET /links respondeu ${response.status}`);
   }
@@ -192,9 +205,12 @@ export function getLinkDevices(
   id: string,
   after?: string,
 ): Promise<Result<LinkDevices> | null> {
-  // O after vem do endereço da página e não pode criar outros parâmetros.
-  const query = after ? `?after=${encodeURIComponent(after)}` : "";
-  return getFromLink(id, "devices", query);
+  return getFromLink(id, "devices", afterQuery(after));
+}
+
+/** O after vem do endereço da página e não pode criar outros parâmetros. */
+function afterQuery(after?: string): string {
+  return after ? `?after=${encodeURIComponent(after)}` : "";
 }
 
 /**

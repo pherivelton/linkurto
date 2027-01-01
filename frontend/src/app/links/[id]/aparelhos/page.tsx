@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { getLinkDevices, shortUrl, type LinkDevices } from "@/lib/api";
 import { clicksLabel } from "@/lib/clicks-label";
 import { BackLink } from "../../../back-link";
+import { ListPages } from "../../../list-pages";
 import { DeviceList } from "./device-list";
-import { DevicePages } from "./device-pages";
 
 export const metadata: Metadata = { title: "Aparelhos" };
 
@@ -48,6 +48,16 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
   const after = (await searchParams).after?.toString();
   const result = await getLinkDevices(id, after);
   if (!result) notFound();
+  const path = `/links/${id}/aparelhos`;
+  const pages = (nextCursor: string | null) => (
+    <ListPages
+      first={path}
+      isFirst={!after}
+      next={nextCursor && `${path}?after=${nextCursor}`}
+      firstLabel="Ver os mais recentes"
+      nextLabel="Próximos aparelhos"
+    />
+  );
   if ("error" in result) {
     return (
       <>
@@ -63,7 +73,7 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
             {result.error}
           </p>
         </div>
-        <DevicePages id={id} isFirst={!after} nextCursor={null} />
+        {pages(null)}
       </>
     );
   }
@@ -120,7 +130,7 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
         )}
       </div>
       {devices.length > 0 && <DeviceList devices={devices} />}
-      <DevicePages id={id} isFirst={!after} nextCursor={nextCursor} />
+      {pages(nextCursor)}
     </>
   );
 }

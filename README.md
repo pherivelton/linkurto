@@ -126,7 +126,7 @@ A DB-IP publica um arquivo novo por mês; para atualizar, repita os passos. O gi
 | `POST /auth/change-password` | troca a senha, encerra todas as sessões e abre uma nova; corpo: `{ "currentPassword": "...", "newPassword": "..." }` | 204, 400, 401, 403, 429 |
 | `POST /auth/delete-account` | exclui a conta e os links dela, menos os desativados; corpo: `{ "password": "..." }` | 204, 400, 401, 403, 429 |
 | `POST /links` | cria um link curto; corpo: `{ "url": "https://...", "code": "meu-curso", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que só `url` é obrigatória | 201, 400, 401, 409, 429 |
-| `GET /links` | lista os próprios links com o total de cliques, a validade, a data da última troca de URL e a de desativação, do mais novo para o mais antigo | 200, 401 |
+| `GET /links` | lista os próprios links com o total de cliques, a validade, a data da última troca de URL e a de desativação, 100 por página, do mais novo para o mais antigo. A próxima página se pede com `?after=`, como nos aparelhos | 200, 400, 401, 429 |
 | `GET /links/:id/stats?days=30` | cliques por dia e as 10 maiores origens de um dos próprios links; `days` é 7 ou 30 | 200, 400, 401, 404, 429 |
 | `GET /links/:id/devices` | quantos aparelhos abriram um dos próprios links e os dados deles, 100 por página, do visto por último para o mais antigo. Para a próxima página, envie em `?after=` o `nextCursor` da resposta; na última, ele é `null` | 200, 400, 401, 404, 429 |
 | `PATCH /links/:id` | muda a URL, a validade ou as duas; corpo: `{ "url": "https://...", "expiresAt": "2030-12-31T23:59:00-03:00" }`, em que o campo ausente não muda e `"expiresAt": null` tira a validade. Um link desativado responde 409 | 200, 400, 401, 404, 409 |

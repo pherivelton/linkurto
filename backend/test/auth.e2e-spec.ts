@@ -797,7 +797,7 @@ describe('Login (e2e)', () => {
       await request(app.getHttpServer())
         .get('/links')
         .set('Cookie', again)
-        .expect(200, []);
+        .expect(200, { links: [], nextCursor: null });
     });
 
     it.each([

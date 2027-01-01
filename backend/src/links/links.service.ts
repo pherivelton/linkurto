@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   IsNull,
+  LessThan,
   Raw,
   Repository,
   type EntityManager,
@@ -37,6 +38,7 @@ import { WorkQueue } from './work-queue.js';
 
 const MAX_ATTEMPTS = 5;
 const MAX_LINKS = 1000;
+const PAGE_SIZE = 100;
 // Cliques com data e origem de cada link em 24 horas. O limite por endereço não
 // basta: muitos endereços juntos encheriam o disco.
 const MAX_SAVED_CLICKS = 10_000;
@@ -57,6 +59,13 @@ const NOT_DISABLED = Raw(
   (disabledAt) => `${disabledAt} IS NULL AND NOT EXISTS
     (SELECT 1 FROM users WHERE id = "userId" AND "disabledAt" IS NOT NULL)`,
 );
+
+export type LinkPage = {
+  /** Uma página de 100, do mais novo para o mais antigo. */
+  links: Link[];
+  /** O `after` da próxima página. null: esta é a última. */
+  nextCursor: string | null;
+};
 
 /** O código já foi de um link excluído. */
 class RetiredCodeError extends Error {}
@@ -139,8 +148,20 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  findAll(userId: number): Promise<Link[]> {
-    return this.links.find({ where: { userId }, order: { id: 'DESC' } });
+  /** `after` é o id do último link da página anterior, mesmo que já excluído. */
+  async list(userId: number, after?: number): Promise<LinkPage> {
+    const rows = await this.links.find({
+      where: { userId, ...(after && { id: LessThan(after) }) },
+      order: { id: 'DESC' },
+      take: PAGE_SIZE + 1,
+    });
+    // A linha a mais só diz se há outra página.
+    const links = rows.slice(0, PAGE_SIZE);
+    return {
+      links,
+      nextCursor:
+        rows.length > PAGE_SIZE ? String(links[PAGE_SIZE - 1].id) : null,
+    };
   }
 
   /**

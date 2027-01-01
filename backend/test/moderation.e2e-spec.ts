@@ -57,7 +57,7 @@ describe('Controle de abuso (e2e)', () => {
   };
   const links = async (as = cookie): Promise<Link[]> => {
     const { body } = await http().get('/links').set('Cookie', as).expect(200);
-    return body as Link[];
+    return (body as { links: Link[] }).links;
   };
   const edit = (id = link.id, as = cookie) =>
     http()
