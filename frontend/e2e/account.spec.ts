@@ -85,6 +85,17 @@ test("troca a senha a partir do e-mail no topo, só com o teclado, em 360 px", a
   await expect(emptyList(page)).toBeVisible();
 });
 
+test("os três campos de senha têm a mesma aparência", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/conta");
+
+  for (const name of ["Senha atual", "Senha nova", "Repetir senha nova"]) {
+    const field = page.getByRole("textbox", { name, exact: true });
+    await expect(field).toHaveCSS("height", "48px");
+    await expect(field).toHaveCSS("border-color", "rgb(115, 135, 126)");
+  }
+});
+
 test("a senha atual errada aparece no campo dela, e nada muda", async ({
   page,
 }) => {

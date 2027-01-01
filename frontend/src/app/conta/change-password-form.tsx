@@ -16,9 +16,6 @@ import {
 } from "../new-password-fields";
 import { useClearOnLeave } from "../use-clear-on-leave";
 
-const inputClassName =
-  "rounded-lg border border-zinc-500 bg-transparent px-3 py-2";
-
 /** O e-mail serve só para conferir a regra de não o ter na senha. */
 export function ChangePasswordForm({ email }: { email: string }) {
   const [state, formAction, pending] = useActionState(changePasswordAction, {});
@@ -105,7 +102,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
         // Um campo visível poderia ir para o histórico do navegador.
         else newPassword.setShowPassword(false);
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
       {/* Diz ao gerenciador de senhas qual conta atualizar. */}
       <input
@@ -115,8 +112,8 @@ export function ChangePasswordForm({ email }: { email: string }) {
         readOnly
         hidden
       />
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-atual`} className="font-medium">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-atual`} className="font-semibold">
           Senha atual
         </label>
         <input
@@ -132,12 +129,12 @@ export function ChangePasswordForm({ email }: { email: string }) {
                 ? errorId
                 : undefined
           }
-          className={inputClassName}
+          className="field"
         />
         <p
           id={`${id}-atual-aviso`}
           role="status"
-          className="text-sm text-red-700 empty:sr-only dark:text-red-400"
+          className="text-sm text-danger empty:sr-only"
         >
           {currentWarning && "Digite a senha atual"}
         </p>
@@ -151,7 +148,6 @@ export function ChangePasswordForm({ email }: { email: string }) {
         label="Senha nova"
         hint="Pode ter espaços."
         errorId={newRefused ? errorId : undefined}
-        className={inputClassName}
       >
         {newRefused && error}
       </NewPasswordFields>

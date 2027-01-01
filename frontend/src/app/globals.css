@@ -116,11 +116,15 @@ body {
     @apply border-2 border-danger px-[calc(--spacing(3.5)-1px)] py-[calc(--spacing(2)-1px)];
   }
 
+  .checkbox {
+    @apply size-4 rounded-xs accent-brand scheme-light-dark;
+  }
+
   .link {
     @apply rounded-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-strong;
   }
 
-  :is(.button-primary, .button-secondary, .button-danger, .field, .link):focus-visible {
+  :is(.button-primary, .button-secondary, .button-danger, .field, .checkbox, .link):focus-visible {
     outline: 3px solid var(--brand);
     outline-offset: 2px;
   }

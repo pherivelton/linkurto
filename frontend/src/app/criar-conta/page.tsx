@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signUpAction } from "../actions";
 import { AuthForm } from "../auth-form";
+import { AuthScreen } from "../auth-screen";
 
 export const metadata: Metadata = { title: "Criar conta" };
 
 export default function SignUpPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-10 sm:py-16">
-      <h1 tabIndex={-1} className="text-2xl font-semibold">
+    <AuthScreen>
+      <h1 tabIndex={-1} className="title">
         Criar conta no linkurto
       </h1>
       <AuthForm
@@ -18,15 +19,12 @@ export default function SignUpPage() {
         passwordHint="Pode ter espaços."
         isSignUp
       />
-      <p className="text-zinc-600 dark:text-zinc-400">
+      <p className="text-muted">
         Já tem conta?{" "}
-        <Link
-          href="/entrar"
-          className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"
-        >
+        <Link href="/entrar" className="link">
           Entrar
         </Link>
       </p>
-    </main>
+    </AuthScreen>
   );
 }

@@ -67,8 +67,17 @@ const rings = [
   { x: 140, color: "stroke-brand-soft", className: "chain-right" },
 ].map((ring) => ({ ...ring, width: 460, half: 120, stroke: 68, outline: 92 }));
 
-/** Enfeite: uma URL comprida encolhe e vira o elo do meio. A animação fica no globals.css. */
-export function Chain({ className }: { className: string }) {
+type ChainProps = {
+  className: string;
+  /** Uma URL comprida encolhe e vira o elo do meio. Os passos ficam no globals.css. */
+  animated?: boolean;
+};
+
+/** Enfeite. */
+export function Chain({ className, animated = false }: ChainProps) {
+  const parts = animated
+    ? rings
+    : rings.map((ring) => ({ ...ring, className: undefined }));
   return (
     <svg
       viewBox="0 0 640 134"
@@ -77,24 +86,26 @@ export function Chain({ className }: { className: string }) {
       className={`chain overflow-visible select-none ${className}`}
     >
       <g transform="translate(233 67) scale(.42)">
-        {rings.map((ring) => (
+        {parts.map((ring) => (
           <Ring key={ring.x} {...ring} />
         ))}
-        {rings.toReversed().map((ring) => (
+        {parts.toReversed().map((ring) => (
           <Ring key={ring.x} {...ring} top />
         ))}
       </g>
-      <g transform="translate(0 67)">
-        <g className="chain-capsule fill-foreground">
-          <rect fill="none" className="stroke-brand" />
-          <text x="30" className="chain-long-url">
-            https://exemplo.com/cursos/2027/turma-de-janeiro?origem=email
-          </text>
-          <text x="40" className="chain-short-url">
-            linkurto/meu-curso
-          </text>
+      {animated && (
+        <g transform="translate(0 67)">
+          <g className="chain-capsule fill-foreground">
+            <rect fill="none" className="stroke-brand" />
+            <text x="30" className="chain-long-url">
+              https://exemplo.com/cursos/2027/turma-de-janeiro?origem=email
+            </text>
+            <text x="40" className="chain-short-url">
+              linkurto/meu-curso
+            </text>
+          </g>
         </g>
-      </g>
+      )}
     </svg>
   );
 }
