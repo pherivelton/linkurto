@@ -258,6 +258,10 @@ for (const [name, width, style] of [
         .map(({ outerHTML }) => outerHTML);
     });
     expect(outside).toEqual([]);
+    // Sem espaço para as duas colunas, o formulário vem antes da frase.
+    expect((await page.locator("main form").boundingBox())!.y).toBeLessThan(
+      (await page.getByText(TAGLINE).boundingBox())!.y,
+    );
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
@@ -290,6 +294,34 @@ test("com a entrada recusada, os dois campos ganham a borda de erro, do mesmo ta
   expect(await sizes()).toEqual(before);
 });
 
+test("no alto contraste, os botões e os campos têm borda", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  await page.goto("/entrar");
+
+  for (const element of [
+    page.getByRole("textbox", { name: "E-mail" }),
+    page.getByRole("button", { name: "Entrar" }),
+  ]) {
+    await expect(element).toHaveCSS("border-width", "1px");
+    await expect(element).toHaveCSS("border-style", "solid");
+    await expect(element).not.toHaveCSS("border-color", /^rgba|transparent/);
+  }
+});
+
+test("o botão que ainda não pode enviar continua legível e não reage ao mouse", async ({
+  page,
+}) => {
+  await page.goto("/criar-conta");
+  const button = page.getByRole("button", { name: "Criar conta" });
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+
+  await button.hover({ force: true });
+
+  await expect(button).toHaveCSS("background-color", "rgb(10, 107, 74)");
+  // O axe ignora botões assim. Com menos que isto, o texto fica abaixo de 4,5:1.
+  await expect(button).toHaveCSS("opacity", "0.85");
+});
+
 test("a URL vira a corrente em 3,6 segundos, e o fim é igual à corrente parada", async ({
   page,
 }) => {
@@ -300,7 +332,6 @@ test("a URL vira a corrente em 3,6 segundos, e o fim é igual à corrente parada
   const still = await page.locator(".chain").screenshot();
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.reload();
 
   const ends = (await animations(page)).map(({ end }) => end);
   expect(Math.max(...ends)).toBe(3600);

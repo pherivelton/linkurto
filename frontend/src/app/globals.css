@@ -86,22 +86,23 @@ body {
     @apply text-[1.75rem] leading-tight font-bold outline-none;
   }
 
-  /* A borda transparente aparece no alto contraste, que tira o fundo. */
+  /* A borda transparente aparece no alto contraste, que tira o fundo. Apagado, o
+     botão do cadastro ainda recebe cliques, e o texto precisa dos 4,5:1. */
   .button-primary,
   .button-secondary,
   .button-danger {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-control border border-transparent px-4 py-2 font-bold aria-disabled:opacity-60;
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-control border border-transparent px-4 py-2 font-bold aria-disabled:cursor-default aria-disabled:opacity-85;
   }
   .button-primary {
-    @apply bg-brand text-on-brand hover:bg-brand-strong;
+    @apply bg-brand text-on-brand not-aria-disabled:hover:bg-brand-strong;
   }
   /* Com text-danger, é o botão que abre a janela de excluir. */
   .button-secondary {
-    @apply border-field-border hover:bg-surface;
+    @apply border-field-border not-aria-disabled:hover:bg-surface;
   }
   /* Só para confirmar a exclusão. */
   .button-danger {
-    @apply bg-danger text-on-danger hover:bg-danger-strong;
+    @apply bg-danger text-on-danger not-aria-disabled:hover:bg-danger-strong;
   }
   .button-small {
     @apply min-h-9 px-3 py-1 text-sm;
@@ -124,7 +125,8 @@ body {
     outline-offset: 2px;
   }
 
-  /* O ícone vem daqui; o texto vazio depois da barra o esconde do leitor de tela. */
+  /* O ícone vem daqui. O texto vazio depois da barra o esconde do leitor de tela;
+     a linha de cima é para os navegadores que não entendem a barra. */
   .notice-error,
   .notice-success {
     @apply relative rounded-control py-3 pr-3.5 pl-11 text-[0.9375rem] break-words;
@@ -137,6 +139,7 @@ body {
     @apply bg-danger-surface text-danger;
   }
   .notice-error::before {
+    content: "!";
     content: "!" / "";
     @apply rounded-full border-2 text-sm leading-4;
   }
@@ -144,6 +147,7 @@ body {
     @apply bg-success-surface text-brand;
   }
   .notice-success::before {
+    content: "✓";
     content: "✓" / "";
   }
 
