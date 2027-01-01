@@ -1215,6 +1215,44 @@ describe('Links (e2e)', () => {
         ]);
       }, 15_000);
 
+      it('o link abre mesmo se o banco demorar para guardar o motivo', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        const db = app.get(DataSource);
+
+        await whileFailing(async () => {
+          await db.query(
+            `ALTER TABLE click_failures ADD CONSTRAINT lento CHECK (pg_sleep(4)::text = '')`,
+          );
+          try {
+            await open(code, 'https://falha.com/').expect(302);
+          } finally {
+            await db.query('ALTER TABLE click_failures DROP CONSTRAINT lento');
+          }
+        });
+
+        expect(await savedFailures()).toEqual([]);
+        expect(logs.filter({ message: 'Falha não gravada' })).toEqual([
+          expect.objectContaining({
+            params: { reason: 'canceling statement due to statement timeout' },
+          }),
+        ]);
+      }, 15_000);
+
+      it('o prazo de um clique não fica nas conexões, que a limpeza também usa', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        await open(code).expect(302);
+
+        // Ao mesmo tempo, para passar por todas as conexões.
+        const db = app.get(DataSource);
+        const timeouts = await Promise.all(
+          Array.from({ length: 10 }, () => db.query('SHOW statement_timeout')),
+        );
+
+        expect(timeouts.flat()).toEqual(
+          Array(10).fill({ statement_timeout: '0' }),
+        );
+      });
+
       it('um link que expira ou some na hora do clique não é uma falha', async () => {
         const { id, code } = await createLink('https://nestjs.com');
         await app
