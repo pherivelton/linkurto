@@ -22,10 +22,7 @@ export async function LinkList({
     <>
       {/* Anuncia a troca de página. Fica também junto do erro, para a próxima
           ser anunciada. */}
-      <p
-        role="status"
-        className="text-sm text-zinc-600 empty:sr-only dark:text-zinc-400"
-      >
+      <p role="status" className="text-sm text-muted empty:sr-only">
         {/* Com o after na key, um texto igual volta a ser anunciado. */}
         {message && <span key={after}>{message}</span>}
       </p>
@@ -33,11 +30,7 @@ export async function LinkList({
         <Links page={page} isFirst={!after} />
       ) : (
         // Com o after na key, um aviso igual volta a ser anunciado.
-        <p
-          key={`error-${after}`}
-          role="alert"
-          className="py-4 text-red-700 dark:text-red-400"
-        >
+        <p key={`error-${after}`} role="alert" className="notice-error">
           {result && "error" in result
             ? `Não foi possível mostrar seus links. ${result.error}`
             : "Esta página não existe."}
@@ -80,7 +73,7 @@ function Links({ page, isFirst }: { page: LinkPage; isFirst: boolean }) {
 
   if (links.length === 0) {
     return isFirst && (
-      <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+      <p className="rounded-2xl bg-surface p-6 text-center text-muted">
         Você ainda não tem links. Cole uma URL no campo acima para criar o
         primeiro.
       </p>
@@ -89,41 +82,46 @@ function Links({ page, isFirst }: { page: LinkPage; isFirst: boolean }) {
 
   return (
     // O Safari ignora a lista sem marcadores; o role a devolve ao VoiceOver.
-    <ul role="list" className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <ul role="list" className="divide-y divide-line">
       {links.map((link) => (
-        <li key={link.id} className="flex flex-col gap-1 py-4">
-          <a
-            href={shortUrl(link.code)}
-            target="_blank"
-            rel="noreferrer"
-            className="self-start font-medium break-all text-blue-700 underline-offset-4 hover:underline dark:text-blue-400"
-          >
-            {shortUrl(link.code)}
-          </a>
-          <LinkUrl link={link.forBrowser} />
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {clicksLabel(link.clicks)} · criado em{" "}
-            <LocalTime date={link.createdAt} />
-          </p>
-          {link.urlChangedAt && (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              URL trocada em <LocalTime date={link.urlChangedAt} />
+        <li
+          key={link.id}
+          className="flex flex-col gap-x-6 gap-y-2 py-4 wide:flex-row wide:flex-wrap"
+        >
+          <div className="flex min-w-0 flex-col gap-0.5 wide:flex-[1_1_20rem]">
+            <a
+              href={shortUrl(link.code)}
+              target="_blank"
+              rel="noreferrer"
+              className="link self-start break-all"
+            >
+              {shortUrl(link.code)}
+            </a>
+            <LinkUrl link={link.forBrowser} />
+            <p className="text-sm text-muted">
+              {clicksLabel(link.clicks)} · criado em{" "}
+              <LocalTime date={link.createdAt} />
             </p>
-          )}
-          {link.expiresAt && <Expiry date={link.expiresAt} />}
-          {link.disabledAt && (
-            <p className="text-sm font-medium text-red-700 dark:text-red-400">
-              Desativado em <LocalTime date={link.disabledAt} /> por quem
-              administra o linkurto. O link não abre mais. Para contestar, escreva
-              para <ContactLink />.
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {link.urlChangedAt && (
+              <p className="text-sm text-muted">
+                URL trocada em <LocalTime date={link.urlChangedAt} />
+              </p>
+            )}
+            {link.expiresAt && <Expiry date={link.expiresAt} />}
+            {link.disabledAt && (
+              <p className="text-sm font-semibold text-danger">
+                Desativado em <LocalTime date={link.disabledAt} /> por quem
+                administra o linkurto. O link não abre mais. Para contestar, escreva
+                para <ContactLink />.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 wide:content-start wide:justify-end">
             <CopyButton text={shortUrl(link.code)} />
             <Link
               href={`/links/${link.id}`}
               aria-label={`Estatísticas de ${shortUrl(link.code)}`}
-              className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+              className="button-secondary button-small"
             >
               Estatísticas
             </Link>
@@ -143,11 +141,11 @@ function Links({ page, isFirst }: { page: LinkPage; isFirst: boolean }) {
 
 function Expiry({ date }: { date: string }) {
   return new Date(date) <= new Date() ? (
-    <p className="text-sm font-medium text-red-700 dark:text-red-400">
+    <p className="text-sm font-semibold text-danger">
       Expirado em <LocalTime date={date} />
     </p>
   ) : (
-    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <p className="text-sm text-muted">
       Vale até <LocalTime date={date} />
     </p>
   );

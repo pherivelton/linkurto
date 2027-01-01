@@ -129,6 +129,28 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("no celular, a página inicial e as janelas", async ({ page }) => {
+      await createExpiredLink(page);
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/");
+      await expect(page.getByText("Expirado em")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.getByLabel("URL para encurtar").fill("nestjs");
+      await page.getByRole("button", { name: "Encurtar" }).click();
+      await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+
+      for (const action of ["Editar", "Excluir"]) {
+        await page.getByRole("button", { name: `${action} http` }).click();
+        await expect(
+          page.getByRole("button", { name: "Cancelar" }),
+        ).toBeVisible();
+        await expectAccessible(page);
+        await page.getByRole("button", { name: "Cancelar" }).click();
+      }
+    });
+
     for (const [device, width] of [
       ["computador", 1280],
       ["celular", 360],

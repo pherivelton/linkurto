@@ -44,15 +44,12 @@ export function EditButton({ link }: { link: LinkToEdit }) {
       type="button"
       onClick={() => ask(link)}
       aria-label={`Editar ${link.shortUrl}`}
-      className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+      className="button-secondary button-small"
     >
       Editar
     </button>
   );
 }
-
-const INPUT_CLASS_NAME =
-  "min-w-0 rounded-lg border border-zinc-500 bg-transparent px-3 py-2 aria-invalid:border-red-600 dark:scheme-dark dark:aria-invalid:border-red-400";
 
 /**
  * O formulário e o aviso ficam fora da lista porque o item some se o link tiver
@@ -137,11 +134,7 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
   const expiresAtInvalid =
     refusal?.invalidFields?.includes("expiresAt") || undefined;
   const error = refusal && (
-    <p
-      id={errorId}
-      role="alert"
-      className="text-sm text-red-700 dark:text-red-400"
-    >
+    <p id={errorId} role="alert" className="notice-error">
       {refusal.error}
     </p>
   );
@@ -152,7 +145,7 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
         ref={notice}
         role="status"
         tabIndex={-1}
-        className={`text-sm break-all empty:sr-only ${missing ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400"}`}
+        className={`${missing ? "notice-error" : "notice-success"} empty:sr-only`}
       >
         {saved && `Link atualizado: ${saved}`}
         {missing && `Este link não existe mais: ${missing}`}
@@ -170,21 +163,21 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
         }}
         // Sem o formulário, a próxima edição começa com os dados atuais.
         onClose={() => setLink(undefined)}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-zinc-300 bg-background p-6 text-foreground backdrop:bg-black/50 dark:border-zinc-700"
+        className="dialog"
       >
         {link && (
-          <form onSubmit={submit} className="flex flex-col gap-4">
-            <h2 id={`${id}-titulo`} className="text-lg font-semibold">
+          <form onSubmit={submit} className="flex flex-col gap-5">
+            <h2 id={`${id}-titulo`} className="text-xl font-bold">
               Editar link
             </h2>
             <div id={`${id}-link`} className="flex flex-col gap-1 text-sm">
-              <p className="font-medium break-all">{link.shortUrl}</p>
-              <p className="text-zinc-600 dark:text-zinc-400">
+              <p className="font-semibold break-all">{link.shortUrl}</p>
+              <p className="text-muted">
                 O link curto e os cliques continuam os mesmos.
               </p>
             </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor={`${id}-url`} className="font-medium">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`${id}-url`} className="font-semibold">
                 URL de destino
               </label>
               {/* Não usa type="url": quem valida é a API, com a mensagem dela. */}
@@ -200,12 +193,12 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
                 defaultValue={link.url}
                 aria-invalid={urlInvalid}
                 aria-describedby={urlInvalid && errorId}
-                className={INPUT_CLASS_NAME}
+                className="field"
               />
               {urlInvalid && error}
             </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor={`${id}-validade`} className="font-medium">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`${id}-validade`} className="font-semibold">
                 Validade (opcional)
               </label>
               <input
@@ -217,13 +210,10 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
                 defaultValue={toFieldValue(link.expiresAt)}
                 aria-invalid={expiresAtInvalid}
                 aria-describedby={`${id}-dica${expiresAtInvalid ? ` ${errorId}` : ""}`}
-                className={INPUT_CLASS_NAME}
+                className="field"
               />
               {errorField === "expiresAt" && error}
-              <p
-                id={`${id}-dica`}
-                className="text-sm text-zinc-600 dark:text-zinc-400"
-              >
+              <p id={`${id}-dica`} className="text-sm text-muted">
                 No horário do seu computador. Sem ela, o link não expira.
               </p>
               <button
@@ -233,7 +223,7 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
                   expiresAtRef.current.value = "";
                   expiresAtRef.current.focus();
                 }}
-                className="self-start rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+                className="button-secondary button-small self-start"
               >
                 Remover validade
               </button>
@@ -249,14 +239,14 @@ export function EditLinkDialog({ children }: { children: ReactNode }) {
                   if (!pending) dialog.current?.close();
                 }}
                 aria-disabled={pending}
-                className="rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 aria-disabled:opacity-60 dark:border-zinc-600 dark:hover:bg-zinc-800"
+                className="button-secondary"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 aria-disabled={pending}
-                className="rounded-lg bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 aria-disabled:opacity-60"
+                className="button-primary"
               >
                 {pending ? "Salvando…" : "Salvar"}
               </button>

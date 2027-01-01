@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
 import {
   api,
@@ -80,6 +81,134 @@ test("uma URL longa não quebra o layout em telas de 360 px", async ({
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("o símbolo aparece no topo e na aba, e o leitor de tela lê só o nome", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const name = page.getByRole("heading", { level: 1 });
+  await expect(name).toMatchAriaSnapshot('- heading "linkurto" [level=1]');
+  await expect(name.locator("svg")).toBeVisible();
+
+  for (const type of ["image/svg+xml", "image/x-icon"]) {
+    const icon = page.locator(`link[rel=icon][type="${type}"]`);
+    const size = await icon.evaluate(async (link: HTMLLinkElement) => {
+      const image = new Image();
+      image.src = link.href;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    expect(size[0], type).toBeGreaterThan(0);
+    expect(size[0], type).toBe(size[1]);
+  }
+});
+
+test("no computador, de 6 a 8 links cabem na tela, com os botões ao lado", async ({
+  page,
+}) => {
+  await fillList(email, 20);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const { items } = listOf(page);
+  await expect(items).toHaveCount(20);
+
+  await items.first().evaluate((item) => item.scrollIntoView());
+
+  const visible = await items.evaluateAll(
+    (all) =>
+      all.filter((item) => {
+        const { top, bottom } = item.getBoundingClientRect();
+        return top >= 0 && bottom <= innerHeight;
+      }).length,
+  );
+  expect(visible).toBeGreaterThanOrEqual(6);
+  expect(visible).toBeLessThanOrEqual(8);
+  const text = (await items.first().getByText(/criado em/).boundingBox())!;
+  const copy = items.first().getByRole("button", { name: /^Copiar/ });
+  expect((await copy.boundingBox())!.x).toBeGreaterThan(text.x + text.width);
+});
+
+test("os botões e os campos têm o tamanho e a cor do sistema visual", async ({
+  page,
+}) => {
+  await createLink(page, "https://nestjs.com/");
+  await page.goto("/");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const expectLook = async (locator: Locator, height: string, color: string) => {
+    await expect(locator).toHaveCSS("height", height);
+    await expect(locator).toHaveCSS("background-color", color);
+  };
+  const [none, brand, danger] = [
+    "rgba(0, 0, 0, 0)",
+    "rgb(10, 107, 74)",
+    "rgb(179, 38, 30)",
+  ];
+
+  await expectLook(button("Encurtar"), "48px", brand);
+  for (const field of ["URL para encurtar", "Código", "Validade"])
+    await expect(page.getByLabel(field)).toHaveCSS("height", "48px");
+  for (const name of ["Sair", /^Copiar/, /^Editar/, /^Excluir/])
+    await expectLook(button(name), "36px", none);
+  await expectLook(
+    page.getByRole("link", { name: /^Estatísticas/ }),
+    "36px",
+    none,
+  );
+  await expect(button(/^Excluir/)).toHaveCSS("color", danger);
+
+  await button(/^Editar/).click();
+  await expectLook(button("Cancelar"), "48px", none);
+  await expectLook(button("Salvar"), "48px", brand);
+  await expect(page.getByRole("dialog")).toHaveCSS("border-radius", "16px");
+  await button("Cancelar").click();
+
+  await button(/^Excluir/).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toHaveCSS("border-radius", "16px");
+  await expectLook(
+    dialog.getByRole("button", { name: "Excluir" }),
+    "48px",
+    danger,
+  );
+});
+
+for (const [width, style] of [
+  [320, ""],
+  [320, "html { font-size: 200% }"],
+  [960, "html { font-size: 200% }"],
+] as const) {
+  test(`a lista, o formulário e os avisos cabem em ${width} px${style && ", com o texto em 200%"}`, async ({
+    page,
+  }) => {
+    await createLink(page, `https://exemplo.com/${"a".repeat(200)}`, {
+      code: `comprido-${randomUUID().slice(0, 20)}`,
+      expiresAt: "2999-12-31T23:59:00Z",
+    });
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/");
+    if (style) await page.addStyleTag({ content: style });
+    const overflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+    const field = page.getByLabel("URL para encurtar");
+
+    await field.fill("nestjs");
+    await field.press("Enter");
+    await expect(page.locator("form").getByRole("alert")).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+
+    await field.fill("https://nestjs.com/");
+    await field.press("Enter");
+    await expect(page.getByText(/^Link criado/)).toBeVisible();
+    await page.getByRole("button", { name: /^Copiar/ }).first().click();
+    await expect(
+      page.getByRole("listitem").first().getByRole("status"),
+    ).not.toBeEmpty();
+    expect(await overflow()).toBeLessThanOrEqual(0);
+  });
+}
 
 // Com 1.000 links longos, cada cópia a mais pesa vários MB.
 test("a página traz cada URL só no HTML e nos dados do React", async ({

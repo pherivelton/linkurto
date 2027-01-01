@@ -41,24 +41,26 @@ test("avisa quando o navegador não permite copiar", async ({
   );
 });
 
-test("o aviso de cópia não tira o botão de excluir do lugar", async ({
-  page,
-}) => {
-  await createLink(page, "https://nestjs.com/");
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/");
-  const deleteButton = page.getByRole("button", { name: /^Excluir/ });
-  // Clicar em um botão fora da tela rola a página, o que mudaria a posição.
-  await deleteButton.scrollIntoViewIfNeeded();
-  const before = await deleteButton.boundingBox();
+for (const width of [360, 1280]) {
+  test(`o aviso de cópia não tira o botão de excluir do lugar em ${width} px`, async ({
+    page,
+  }) => {
+    await createLink(page, "https://nestjs.com/");
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/");
+    const deleteButton = page.getByRole("button", { name: /^Excluir/ });
+    // Clicar em um botão fora da tela rola a página, o que mudaria a posição.
+    await deleteButton.scrollIntoViewIfNeeded();
+    const before = await deleteButton.boundingBox();
 
-  await page.getByRole("button", { name: /^Copiar/ }).click();
+    await page.getByRole("button", { name: /^Copiar/ }).click();
 
-  await expect(
-    page.getByRole("listitem").getByRole("status"),
-  ).not.toBeEmpty();
-  expect(await deleteButton.boundingBox()).toEqual(before);
-});
+    await expect(
+      page.getByRole("listitem").getByRole("status"),
+    ).not.toBeEmpty();
+    expect(await deleteButton.boundingBox()).toEqual(before);
+  });
+}
 
 test("copiar de novo repete o aviso para o leitor de tela", async ({
   page,

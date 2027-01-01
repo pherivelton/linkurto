@@ -31,10 +31,6 @@ async function submit(
   return "error" in result ? { url, code, expiresAt, ...result } : result;
 }
 
-const INPUT_CLASS_NAME =
-  "min-w-0 rounded-lg border border-zinc-500 bg-transparent px-3 py-2 placeholder:text-zinc-500 aria-invalid:border-red-600 dark:scheme-dark dark:placeholder:text-zinc-400 dark:aria-invalid:border-red-400";
-const HINT_CLASS_NAME = "text-sm text-zinc-600 dark:text-zinc-400";
-
 export function CreateLinkForm() {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -68,10 +64,10 @@ export function CreateLinkForm() {
       onSubmit={(event) => {
         if (pending) event.preventDefault();
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
-      <div className="flex flex-col gap-2">
-        <label htmlFor="url" className="font-medium">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="url" className="font-semibold">
           URL para encurtar
         </label>
         {/* Não usa type="url": quem valida é a API, com a mensagem dela. */}
@@ -88,12 +84,12 @@ export function CreateLinkForm() {
           defaultValue={state.url}
           aria-invalid={urlInvalid}
           aria-describedby={urlInvalid && "criar-erro"}
-          className={INPUT_CLASS_NAME}
+          className="field"
         />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-2">
-          <label htmlFor="codigo" className="font-medium">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="codigo" className="font-semibold">
             Código (opcional)
           </label>
           <input
@@ -108,15 +104,15 @@ export function CreateLinkForm() {
             aria-invalid={codeInvalid}
             aria-describedby={`codigo-dica${codeInvalid ? " criar-erro" : ""}`}
             // Mostra já em minúsculas, que é como o código será criado.
-            className={`${INPUT_CLASS_NAME} lowercase`}
+            className="field lowercase"
           />
-          <p id="codigo-dica" className={HINT_CLASS_NAME}>
+          <p id="codigo-dica" className="text-sm text-muted">
             O final do link: de 3 a 30 letras sem acento, números ou hífens.
             Maiúsculas viram minúsculas.
           </p>
         </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <label htmlFor="validade" className="font-medium">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="validade" className="font-semibold">
             Validade (opcional)
           </label>
           <input
@@ -128,34 +124,27 @@ export function CreateLinkForm() {
             defaultValue={state.expiresAt}
             aria-invalid={expiresAtInvalid}
             aria-describedby={`validade-dica${expiresAtInvalid ? " criar-erro" : ""}`}
-            className={INPUT_CLASS_NAME}
+            className="field"
           />
-          <p id="validade-dica" className={HINT_CLASS_NAME}>
+          <p id="validade-dica" className="text-sm text-muted">
             No horário do seu computador. Sem ela, o link não expira.
           </p>
         </div>
       </div>
       {error && (
-        <p
-          id="criar-erro"
-          role="alert"
-          className="text-sm text-red-700 dark:text-red-400"
-        >
+        <p id="criar-erro" role="alert" className="notice-error">
           {error}
         </p>
       )}
       <button
         type="submit"
         aria-disabled={pending}
-        className="rounded-lg bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 aria-disabled:opacity-60 sm:self-start"
+        className="button-primary sm:self-start"
       >
         {pending ? "Encurtando…" : "Encurtar"}
       </button>
       {/* Sempre na página, para o leitor de tela perceber a mudança. */}
-      <p
-        role="status"
-        className="text-sm break-all text-green-800 empty:sr-only dark:text-green-400"
-      >
+      <p role="status" className="notice-success empty:sr-only">
         {state.created && `Link criado: ${state.created}`}
       </p>
     </form>

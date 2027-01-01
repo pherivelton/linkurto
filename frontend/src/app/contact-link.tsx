@@ -5,7 +5,7 @@ export function ContactLink() {
   return (
     <a
       href={`mailto:${email}`}
-      className="font-medium break-all text-blue-700 underline underline-offset-4 dark:text-blue-400"
+      className="link break-all"
     >
       {email}
     </a>
