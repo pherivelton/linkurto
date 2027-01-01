@@ -156,6 +156,230 @@ test("com a senha errada, mostra o erro e mantém o e-mail", async ({
   expect(await sessionCookie(page)).toBeUndefined();
 });
 
+const TAGLINE = "Encurte links longos e veja quantas vezes foram abertos.";
+
+/** As animações da página, paradas ou não. */
+const animations = (page: Page) =>
+  page.evaluate(() =>
+    document.getAnimations().map((animation) => ({
+      end: Number(animation.effect!.getComputedTiming().endTime),
+      at: animation.currentTime,
+      state: animation.playState,
+    })),
+  );
+
+test("/entrar mostra o nome, e o leitor de tela ignora o símbolo e a corrente", async ({
+  page,
+}) => {
+  await page.goto("/entrar");
+
+  await expect(page.getByRole("banner")).toMatchAriaSnapshot("- banner: linkurto");
+  await expect(page.getByText(TAGLINE)).toBeVisible();
+  await expect(page.getByRole("heading")).toHaveText(["Entrar no linkurto"]);
+  await expect(page.locator(".chain")).toHaveAttribute("aria-hidden", "true");
+});
+
+test("em /entrar, a frase e a corrente ficam ao lado do formulário a partir de 960 px", async ({
+  page,
+}) => {
+  const box = async (selector: string) =>
+    (await page.locator(selector).boundingBox())!;
+  const tagline = async () => (await page.getByText(TAGLINE).boundingBox())!;
+  await page.setViewportSize({ width: 960, height: 740 });
+  await page.goto("/entrar");
+
+  let form = await box("main form");
+  expect((await tagline()).x + (await tagline()).width).toBeLessThan(form.x);
+  expect((await box(".chain")).x + (await box(".chain")).width).toBeLessThan(
+    form.x,
+  );
+
+  await page.setViewportSize({ width: 959, height: 740 });
+  form = await box("main form");
+  expect((await tagline()).y).toBeGreaterThan(form.y + form.height);
+  expect((await box(".chain")).y).toBeGreaterThan((await tagline()).y);
+
+  // O topo, as colunas e o rodapé começam e terminam no mesmo lugar.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  for (const selector of ["header", "main", "footer"]) {
+    expect(await box(selector), selector).toMatchObject({ x: 224, width: 1152 });
+  }
+});
+
+test("o rodapé acompanha a largura de cada tela", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const width = async () =>
+    (await page.getByRole("contentinfo").boundingBox())!.width;
+  await page.goto("/entrar");
+  expect(await width()).toBe(1152);
+
+  await page.getByRole("link", { name: "Privacidade" }).click();
+  await expect(page).toHaveURL("/privacidade");
+  await expect.poll(width).toBe(672);
+
+  await page.goBack();
+  await expect(page).toHaveURL("/entrar");
+  await expect.poll(width).toBe(1152);
+});
+
+for (const [name, width, style] of [
+  ["em 320 px", 320, ""],
+  ["em 320 px, com o texto em 200%", 320, "html { font-size: 200% }"],
+  ["em 1280 px, com o texto em 200%", 1280, "html { font-size: 200% }"],
+] as const) {
+  test(`/entrar não rola para o lado nem corta nada ${name}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/entrar");
+    if (style) await page.addStyleTag({ content: style });
+    await submit(page, "ana", "", "Entrar");
+    await expect(page.locator("form").getByRole("alert")).toBeVisible();
+
+    const outside = await page.evaluate(() => {
+      // O texto pode passar da caixa dele, e por isso também é medido.
+      const text = (element: Element) =>
+        [...element.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => {
+            const range = document.createRange();
+            range.selectNode(node);
+            return range;
+          });
+      // Por dentro, a corrente tem textos que só a animação mostra.
+      return [...document.querySelectorAll("body :not(svg *, script)")]
+        .filter((element) =>
+          [element, ...text(element)].some((item) => {
+            const { left, right } = item.getBoundingClientRect();
+            return left < 0 || right > document.documentElement.clientWidth;
+          }),
+        )
+        .map(({ outerHTML }) => outerHTML);
+    });
+    expect(outside).toEqual([]);
+    // Sem espaço para as duas colunas, o formulário vem antes da frase.
+    expect((await page.locator("main form").boundingBox())!.y).toBeLessThan(
+      (await page.getByText(TAGLINE).boundingBox())!.y,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  });
+}
+
+test("com a entrada recusada, os dois campos ganham a borda de erro, do mesmo tamanho", async ({
+  page,
+}) => {
+  await page.goto("/entrar");
+  const fields = [
+    page.getByRole("textbox", { name: "E-mail" }),
+    page.getByRole("textbox", { name: "Senha", exact: true }),
+  ];
+  const sizes = () =>
+    Promise.all(
+      fields.map(async (field) => {
+        const { width, height } = (await field.boundingBox())!;
+        return { width, height };
+      }),
+    );
+  const before = await sizes();
+
+  await submit(page, newEmail(), "senha-errada", "Entrar");
+
+  for (const field of fields) {
+    await expect(field).toHaveCSS("border-width", "2px");
+    await expect(field).toHaveCSS("border-color", "rgb(179, 38, 30)");
+  }
+  expect(await sizes()).toEqual(before);
+});
+
+test("no alto contraste, os botões e os campos têm borda", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  await page.goto("/entrar");
+
+  for (const element of [
+    page.getByRole("textbox", { name: "E-mail" }),
+    page.getByRole("button", { name: "Entrar" }),
+  ]) {
+    await expect(element).toHaveCSS("border-width", "1px");
+    await expect(element).toHaveCSS("border-style", "solid");
+    await expect(element).not.toHaveCSS("border-color", /^rgba|transparent/);
+  }
+});
+
+test("o botão que ainda não pode enviar continua legível e não reage ao mouse", async ({
+  page,
+}) => {
+  await page.goto("/criar-conta");
+  const button = page.getByRole("button", { name: "Criar conta" });
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+
+  await button.hover({ force: true });
+
+  await expect(button).toHaveCSS("background-color", "rgb(10, 107, 74)");
+  // O axe ignora botões assim. Com menos que isto, o texto fica abaixo de 4,5:1.
+  await expect(button).toHaveCSS("opacity", "0.85");
+});
+
+test("a URL vira a corrente em 3,6 segundos, e o fim é igual à corrente parada", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/entrar");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await animations(page)).toEqual([]);
+  const still = await page.locator(".chain").screenshot();
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  const ends = (await animations(page)).map(({ end }) => end);
+  expect(Math.max(...ends)).toBe(3600);
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 500;
+    }
+  });
+  expect((await page.locator(".chain").screenshot()).equals(still)).toBe(false);
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) animation.finish();
+  });
+  expect((await page.locator(".chain").screenshot()).equals(still)).toBe(true);
+});
+
+test("abaixo de 960 px, a corrente aparece pronta", async ({ page }) => {
+  await page.setViewportSize({ width: 959, height: 740 });
+  await page.goto("/entrar");
+
+  await expect(page.locator(".chain")).toBeVisible();
+  expect(await animations(page)).toEqual([]);
+});
+
+test("dá para digitar e entrar durante a animação, e um erro não a repete", async ({
+  page,
+  request,
+}) => {
+  const email = await createAccount(request);
+  await page.goto("/entrar");
+  // Parada no meio: se a tela a criasse de novo, ela voltaria a andar.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 1000;
+    }
+  });
+  const before = await animations(page);
+  expect(before.length).toBeGreaterThan(0);
+
+  await submit(page, email, "senha-errada", "Entrar");
+  await expect(page.locator("form").getByRole("alert")).toHaveText(REFUSED);
+  expect(await animations(page)).toEqual(before);
+
+  await submit(page, email, PASSWORD, "Entrar");
+  await expect(page).toHaveURL("/");
+});
+
 test("depois de muitas senhas erradas, avisa quanto tempo esperar", async ({
   page,
   request,

@@ -71,3 +71,40 @@ test("cria, copia, edita e exclui só com o teclado, em 360 px", async ({
   await expect(page.getByText(/^Link excluído/)).toBeFocused();
   await expect(emptyList(page)).toBeVisible();
 });
+
+for (const width of [360, 1280]) {
+  test(`em /entrar, o Tab segue o formulário e mostra o contorno, em ${width} px`, async ({
+    page,
+  }) => {
+    await page.context().clearCookies();
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/entrar");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    for (const [role, name] of [
+      ["textbox", "E-mail"],
+      ["textbox", "Senha"],
+      ["button", "Entrar"],
+      ["link", "Esqueci a senha"],
+      ["link", "Criar conta"],
+      ["link", "Denunciar um link"],
+      ["link", "Privacidade"],
+    ] as const) {
+      await page.keyboard.press("Tab");
+      const element = page.getByRole(role, { name });
+      await expect(element).toBeFocused();
+      await expect(element).toHaveCSS("outline", "3px solid rgb(10, 107, 74)");
+      await expect(element).toHaveCSS("outline-offset", "2px");
+    }
+  });
+}
+
+test("o título de /entrar recebe o foco sem contorno", async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto("/criar-conta");
+  await page.getByRole("link", { name: "Entrar" }).press("Enter");
+
+  const heading = page.getByRole("heading", { name: "Entrar no linkurto" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS("outline-style", "none");
+});

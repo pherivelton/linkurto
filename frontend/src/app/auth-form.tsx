@@ -88,8 +88,6 @@ export function AuthForm({
     !passwordRefused;
   const error = hidden || outdated ? undefined : state.error;
   const errorId = error && `${id}-erro`;
-  const inputClassName =
-    "rounded-lg border border-zinc-500 bg-transparent px-3 py-2";
 
   const incomplete = isSignUp && !(emailValid && newPassword.complete);
 
@@ -114,10 +112,10 @@ export function AuthForm({
         // Um campo visível poderia ir para o histórico do navegador.
         else newPassword.setShowPassword(false);
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-email`} className="font-medium">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-email`} className="font-semibold">
           E-mail
         </label>
         <input
@@ -139,7 +137,7 @@ export function AuthForm({
               .filter(Boolean)
               .join(" ") || undefined
           }
-          className={inputClassName}
+          className="field"
         />
         {isSignUp && (
           // Altura fixa: o aviso aparece ao sair do campo e, se empurrasse a
@@ -147,7 +145,7 @@ export function AuthForm({
           <p
             id={`${id}-email-aviso`}
             role="status"
-            className={`min-h-5 text-sm ${emailWarning ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400"}`}
+            className={`min-h-5 text-sm ${emailWarning ? "text-danger" : "text-brand"}`}
           >
             {emailWarning && "E-mail inválido. Ex.: nome@exemplo.com"}
             {emailValid && !emailRefused && (
@@ -167,11 +165,11 @@ export function AuthForm({
           label="Senha"
           hint={passwordHint}
           errorId={passwordRefused ? errorId : undefined}
-          className={inputClassName}
+          className="field"
         />
       ) : (
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`${id}-senha`} className="font-medium">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-senha`} className="font-semibold">
             Senha
           </label>
           <input
@@ -180,16 +178,12 @@ export function AuthForm({
             {...passwordInputProps(false, "current-password")}
             aria-invalid={passwordRefused || undefined}
             aria-describedby={passwordRefused ? errorId : undefined}
-            className={inputClassName}
+            className="field"
           />
         </div>
       )}
       {error && (
-        <p
-          id={errorId}
-          role="alert"
-          className="text-sm break-words text-red-700 dark:text-red-400"
-        >
+        <p id={errorId} role="alert" className="notice-error">
           {error}
         </p>
       )}
@@ -199,13 +193,13 @@ export function AuthForm({
         // serve: tiraria o foco e não deixaria mostrar o que falta.
         disabled={isSignUp && !loaded}
         aria-disabled={pending || incomplete}
-        className="rounded-lg bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 aria-disabled:opacity-60"
+        className="button-primary"
       >
         {pending ? pendingButton : button}
       </button>
       {isSignUp && (
         // Igual com ou sem conta, para não revelar quem tem.
-        <p role="status" className="break-words empty:sr-only">
+        <p role="status" className="notice-success empty:sr-only">
           {!hidden &&
             state.sent &&
             `Enviamos uma mensagem para ${state.email}. Abra-a para continuar. Se ela não chegar em alguns minutos, olhe o spam e confira se o endereço está certo.`}

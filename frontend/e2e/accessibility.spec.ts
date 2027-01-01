@@ -129,17 +129,23 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
-    test("/entrar, vazia e com erro", async ({ page }) => {
-      // Com login, esta página leva para os links.
-      await page.context().clearCookies();
-      await page.goto("/entrar");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expectAccessible(page);
+    for (const [device, width] of [
+      ["computador", 1280],
+      ["celular", 360],
+    ] as const) {
+      test(`/entrar no ${device}, vazia e com erro`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 740 });
+        // Com login, esta página leva para os links.
+        await page.context().clearCookies();
+        await page.goto("/entrar");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectAccessible(page);
 
-      await page.getByRole("button", { name: "Entrar" }).click();
-      await expect(page.locator("form").getByRole("alert")).toBeVisible();
-      await expectAccessible(page);
-    });
+        await page.getByRole("button", { name: "Entrar" }).click();
+        await expect(page.locator("form").getByRole("alert")).toBeVisible();
+        await expectAccessible(page);
+      });
+    }
 
     test("/esqueci-a-senha, vazia, com erro e com o aviso", async ({
       page,
