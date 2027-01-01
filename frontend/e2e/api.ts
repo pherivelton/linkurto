@@ -186,15 +186,20 @@ export async function fillList(email: string, count: number) {
 
 /** Abre o link uma vez em cada aparelho, cada um de um endereço. */
 export async function openFromDevices(code: string, count: number) {
-  const responses = await Promise.all(
-    Array.from({ length: count }, (_, i) =>
-      fetch(`${API}/${code}`, {
-        headers: { "X-Forwarded-For": `198.19.${i >> 8}.${i & 255}` },
-        redirect: "manual",
-      }),
-    ),
-  );
-  expect(responses.map(({ status }) => status)).toEqual(Array(count).fill(302));
+  const open = async (i: number) => {
+    const { status } = await fetch(`${API}/${code}`, {
+      headers: { "X-Forwarded-For": `198.19.${i >> 8}.${i & 255}` },
+      redirect: "manual",
+    });
+    return status;
+  };
+  // Aos poucos: a API grava um clique por vez em cada link, e o que espera mais de
+  // 5 segundos abre o link sem ser gravado.
+  const devices = Array.from({ length: count }, (_, i) => i);
+  while (devices.length > 0) {
+    const group = devices.splice(0, 20);
+    expect(await Promise.all(group.map(open))).toEqual(group.map(() => 302));
+  }
 }
 
 /** Roda um comando de quem administra, como `npm run moderate`. Lança se ele falhar. */
