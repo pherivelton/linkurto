@@ -120,6 +120,12 @@ O teto de cliques era só por link, e uma conta com 1.000 links ainda podia grav
 
 Não há linhas de log novas: chegar ao teto é o comportamento previsto, e não uma falha, e o total do link continua certo. O teto de cada link também não tem. Uma falha na contagem já sai em "Clique não gravado".
 
+A gravação de um clique só desistia quando outra operação a prendia. Um comando lento por outro motivo, como um disco sobrecarregado, ocupava uma das 5 vagas sem prazo para acabar. Em 01/01/2027, a pessoa responsável pediu a correção:
+
+- [x] Cada comando da gravação de um clique é cancelado depois de 3 segundos. O link abre, o clique não conta, e o motivo fica em `click_failures`, com o código `57014`.
+
+O prazo é de cada comando, e não da gravação inteira, e vale só para ela: a limpeza, as migrations e a exclusão de uma conta podem demorar mais. Ele passa dos 2 segundos da espera por outra operação, para as duas falhas continuarem com códigos diferentes. Não há linhas de log novas: a falha já sai em "Clique não gravado".
+
 ## Fora do escopo
 
 - Posição exata pelo GPS.

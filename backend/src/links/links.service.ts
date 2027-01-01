@@ -58,6 +58,10 @@ const MAX_WAITING = 1000;
 // Quanto um clique espera a vez, em ms. Com 2 segundos, um pico de 100 cliques em
 // um link já perdia alguns.
 const MAX_WAIT = 5000;
+// Quanto pode demorar cada comando da gravação de um clique, em ms. Sem isto, um banco
+// lento prenderia as vagas. Passa dos 2 segundos do `lock_timeout`, em app.module.ts,
+// para a falha de um link preso continuar com o próprio código.
+const MAX_STATEMENT = 3000;
 
 // Vai no próprio comando que abre, muda ou apaga o link: conferir antes deixaria
 // um bloqueio passar no meio. "id" e o segundo "disabledAt" são da conta.
@@ -283,6 +287,9 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
   ): Promise<boolean> {
     const device = this.devices.describe(visitor);
     return this.links.manager.transaction(async (manager) => {
+      // LOCAL: acaba com a transação. Na conexão, cancelaria a limpeza e a exclusão de
+      // uma conta grande, que podem demorar mais.
+      await manager.query(`SET LOCAL statement_timeout = ${MAX_STATEMENT}`);
       // Outra operação pode prender o link. O `lock_timeout` de app.module.ts desiste:
       // melhor perder o clique do que não abrir.
       const { raw } = await manager

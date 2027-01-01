@@ -198,6 +198,7 @@ docker compose exec db psql -U encurtador -c "SELECT * FROM click_failures ORDER
 | `53300` | o banco chegou ao limite de conexões | ver o que está usando tantas, ou aumentar `max_connections` |
 | `42P01`, `42703` | falta uma tabela ou coluna | conferir se as migrations rodaram |
 | `55P03`, `40P01` | outra operação prendeu a gravação por mais de 2 segundos, ou as duas se travaram | ver o que rodava no banco naquela hora |
+| `57014` | um comando da gravação demorou mais de 3 segundos, sem estar preso por outra operação | ver o que estava lento no banco |
 | vazio, com `timeout exceeded when trying to connect` | todas as conexões da API ficaram ocupadas por mais de 3 segundos | ver o que estava lento no banco |
 | outro ou vazio | veja a coluna `message` | procurar o código na [lista do PostgreSQL](https://www.postgresql.org/docs/18/errcodes-appendix.html) |
 
