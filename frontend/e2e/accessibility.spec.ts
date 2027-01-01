@@ -147,6 +147,31 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
     }
 
+    test("no celular, as outras telas de conta, vazias e com erro", async ({
+      page,
+    }) => {
+      await page.setExtraHTTPHeaders(newAddress());
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.context().clearCookies();
+      for (const path of [
+        "/criar-conta",
+        "/confirmar-email#codigo",
+        "/esqueci-a-senha",
+        "/nova-senha#codigo",
+      ]) {
+        await page.goto(path);
+        const button = page.locator("main form button");
+        await expect(button).not.toHaveAttribute("disabled");
+        await expectAccessible(page);
+
+        await button.press("Enter");
+        await expect(
+          page.locator("main form [aria-invalid=true]").first(),
+        ).toBeVisible();
+        await expectAccessible(page);
+      }
+    });
+
     test("/esqueci-a-senha, vazia, com erro e com o aviso", async ({
       page,
     }) => {

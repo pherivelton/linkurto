@@ -71,11 +71,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
 
   const errorId = `${id}-erro`;
   const error = !outdated && result.error && (
-    <p
-      id={errorId}
-      role="alert"
-      className="text-sm text-red-700 dark:text-red-400"
-    >
+    <p id={errorId} role="alert" className="notice-error">
       {result.error}
     </p>
   );

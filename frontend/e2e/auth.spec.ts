@@ -313,15 +313,23 @@ test("com a entrada recusada, os dois campos ganham a borda de erro, do mesmo ta
   expect(await sizes()).toEqual(before);
 });
 
-test("no alto contraste, os botões e os campos têm borda", async ({ page }) => {
+test("no alto contraste, os botões, os campos e os avisos têm borda", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
   await page.goto("/entrar");
 
-  for (const element of [
-    page.getByRole("textbox", { name: "E-mail" }),
-    page.getByRole("button", { name: "Entrar" }),
-  ]) {
-    await expect(element).toHaveCSS("border-width", "1px");
+  await expect(page.getByRole("textbox", { name: "E-mail" })).toHaveCSS(
+    "border-width",
+    "1px",
+  );
+  await submit(page, newEmail(), "senha-errada", "Entrar");
+
+  for (const [element, width] of [
+    // Com o erro, a borda do campo fica mais grossa.
+    [page.getByRole("textbox", { name: "E-mail" }), "2px"],
+    [page.getByRole("button", { name: "Entrar" }), "1px"],
+    [page.locator("form").getByRole("alert"), "1px"],
+  ] as const) {
+    await expect(element).toHaveCSS("border-width", width);
     await expect(element).toHaveCSS("border-style", "solid");
     await expect(element).not.toHaveCSS("border-color", /^rgba|transparent/);
   }

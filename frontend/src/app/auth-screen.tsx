@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { Chain, LogoSymbol } from "./chain";
 
 type AuthScreenProps = {
-  /** O que vai no cartão, a começar pelo título. */
+  /** O que vai no cartão. */
   children: ReactNode;
   animated?: boolean;
 };
 
-/** As telas de quem ainda não entrou: o formulário em um cartão, a frase e a corrente. */
+/** As telas de conta que não exigem login: o formulário em um cartão, a frase e a corrente. */
 export function AuthScreen({ children, animated }: AuthScreenProps) {
   return (
     <>
