@@ -1,26 +1,258 @@
 @import "tailwindcss";
 
+/* O sistema visual do PRD 0018. Cada cor tem o nome do uso, e não do tom, e já
+   traz o claro e o escuro: nas telas novas, não use "dark:". */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #14261e;
+  --muted: #4b6158;
+  --brand: #0a6b4a;
+  --brand-strong: #075238;
+  --on-brand: #ffffff;
+  --field: #ffffff;
+  --field-border: #73877e;
+  --line: #d5e0da;
+  --surface: #eef6f2;
+  --danger: #b3261e;
+  --danger-strong: #8c1d17;
+  --on-danger: #ffffff;
+  --danger-surface: #fdeeec;
+  --success-surface: #dff3e8;
+  --brand-soft: #a9dbc4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101a16;
+    --foreground: #e6f1ec;
+    --muted: #a5bbb1;
+    --brand: #74d3a9;
+    --brand-strong: #97e2c0;
+    --on-brand: #07291c;
+    --field: #17241e;
+    --field-border: #71877d;
+    --line: #2b3b34;
+    --surface: #1a2822;
+    --danger: #ffb4aa;
+    --danger-strong: #ffd0c9;
+    --on-danger: #4a0f0a;
+    --danger-surface: #3a1a17;
+    --success-surface: #173b2b;
+    --brand-soft: #2b6b51;
+  }
+}
+
+/* No alto contraste do Windows, o fundo é o da pessoa, e a corrente o usa para
+   separar os elos. */
+@media (forced-colors: active) {
+  :root {
+    --background: Canvas;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-on-brand: var(--on-brand);
+  --color-field: var(--field);
+  --color-field-border: var(--field-border);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-on-danger: var(--on-danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-success-surface: var(--success-surface);
+  --color-brand-soft: var(--brand-soft);
+  --font-sans: var(--font-nunito), sans-serif;
+  /* 960 px: duas colunas. */
+  --breakpoint-wide: 60rem;
+  /* Botões, campos e avisos. Cartões e janelas usam rounded-2xl. */
+  --radius-control: 0.625rem;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+@layer components {
+  /* O h1 recebe o foco sozinho ao trocar de página, e por isso não o mostra. */
+  .title {
+    @apply text-[1.75rem] leading-tight font-bold outline-none;
+  }
+
+  /* A borda transparente aparece no alto contraste, que tira o fundo. */
+  .button-primary,
+  .button-secondary,
+  .button-danger {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-control border border-transparent px-4 py-2 font-bold aria-disabled:opacity-60;
+  }
+  .button-primary {
+    @apply bg-brand text-on-brand hover:bg-brand-strong;
+  }
+  /* Com text-danger, é o botão que abre a janela de excluir. */
+  .button-secondary {
+    @apply border-field-border hover:bg-surface;
+  }
+  /* Só para confirmar a exclusão. */
+  .button-danger {
+    @apply bg-danger text-on-danger hover:bg-danger-strong;
+  }
+  .button-small {
+    @apply min-h-9 px-3 py-1 text-sm;
+  }
+
+  .field {
+    @apply min-h-12 w-full rounded-control border border-field-border bg-field px-3.5 py-2 scheme-light-dark;
+  }
+  /* O espaço de dentro cede 1 px para a borda, e o campo não muda de tamanho. */
+  .field[aria-invalid="true"] {
+    @apply border-2 border-danger px-[calc(--spacing(3.5)-1px)] py-[calc(--spacing(2)-1px)];
+  }
+
+  .link {
+    @apply rounded-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-strong;
+  }
+
+  :is(.button-primary, .button-secondary, .button-danger, .field, .link):focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* O ícone vem daqui; o texto vazio depois da barra o esconde do leitor de tela. */
+  .notice-error,
+  .notice-success {
+    @apply relative rounded-control py-3 pr-3.5 pl-11 text-[0.9375rem] break-words;
+  }
+  .notice-error::before,
+  .notice-success::before {
+    @apply absolute top-3.5 left-3.5 size-5 text-center leading-5 font-bold;
+  }
+  .notice-error {
+    @apply bg-danger-surface text-danger;
+  }
+  .notice-error::before {
+    content: "!" / "";
+    @apply rounded-full border-2 text-sm leading-4;
+  }
+  .notice-success {
+    @apply bg-success-surface text-brand;
+  }
+  .notice-success::before {
+    content: "✓" / "";
+  }
+
+  /* A URL encolhe e vira o elo do meio. Sem animação, ou se o navegador não
+     entender algum passo, fica a corrente pronta. */
+  .chain-capsule {
+    display: none;
+  }
+  @media (width >= 60rem) and (prefers-reduced-motion: no-preference) {
+    .chain-capsule {
+      display: block;
+      animation: chain-capsule 2.95s both;
+    }
+    .chain-capsule rect {
+      animation: chain-shrink 2.9s both;
+    }
+    .chain-capsule text {
+      dominant-baseline: central;
+      font-size: 19px;
+      font-weight: 600;
+    }
+    .chain-capsule .chain-long-url {
+      transform-origin: 30px 0;
+      animation: chain-squeeze 0.6s 0.95s ease-in both;
+    }
+    .chain-capsule .chain-short-url {
+      font-size: 22px;
+      font-weight: 700;
+      opacity: 0;
+      animation: chain-blink 1s 1.35s;
+    }
+    .chain-middle {
+      animation: chain-appear 0.01s 2.9s backwards;
+    }
+    .chain-left,
+    .chain-right {
+      --from: -140px;
+      animation: chain-join 0.75s 2.85s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    }
+    .chain-right {
+      --from: 140px;
+    }
+  }
+}
+
+@keyframes chain-capsule {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  99.9% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes chain-shrink {
+  0%,
+  34% {
+    x: 3px;
+    y: -32px;
+    width: 634px;
+    height: 64px;
+    rx: 32px;
+    stroke-width: 4px;
+    animation-timing-function: ease-in-out;
+  }
+  55%,
+  76% {
+    x: 3px;
+    y: -32px;
+    width: 262px;
+    height: 64px;
+    rx: 32px;
+    stroke-width: 4px;
+    animation-timing-function: ease-in-out;
+  }
+  /* As medidas do elo do meio de chain.tsx, já na escala dele. */
+  100% {
+    x: 153.2px;
+    y: -50.4px;
+    width: 193.2px;
+    height: 100.8px;
+    rx: 50.4px;
+    stroke-width: 28.56px;
+  }
+}
+@keyframes chain-squeeze {
+  to {
+    transform: scaleX(0.4);
+    opacity: 0;
+  }
+}
+@keyframes chain-blink {
+  25%,
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes chain-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes chain-join {
+  from {
+    transform: translateX(var(--from));
+    opacity: 0;
+  }
 }
