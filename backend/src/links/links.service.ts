@@ -42,6 +42,12 @@ const PAGE_SIZE = 100;
 // Cliques com data e origem de cada link em 24 horas. O limite por endereço não
 // basta: muitos endereços juntos encheriam o disco.
 const MAX_SAVED_CLICKS = 10_000;
+// O mesmo, somando os links da conta: com 1.000 links, só o teto de cada um deixaria
+// gravar 10 milhões por dia. Um número maior também custa mais para contar.
+const MAX_SAVED_CLICKS_PER_ACCOUNT = 50_000;
+// Por quanto tempo uma conta cheia não é contada de novo, em ms. Sem isto, cada
+// clique nela repetiria a consulta mais cara.
+const FULL_ACCOUNT_MEMORY = 60_000;
 // Cliques gravados ao mesmo tempo: metade das conexões (poolSize, em app.module.ts).
 // Cada um prende uma enquanto espera o link, e sem isto ocupariam todas: ninguém
 // conseguiria entrar na conta. De cada link, um só: os outros dele esperariam de
@@ -77,6 +83,9 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
   private readonly discarded = new RepeatedLog((message, count) =>
     this.logger.error(message, { count }),
   );
+
+  // Até quando considerar cheia cada conta. Só entram as que chegaram ao teto.
+  private readonly fullAccounts = new Map<number, number>();
 
   constructor(
     @InjectRepository(Link) private readonly links: Repository<Link>,
@@ -281,13 +290,17 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
         .update(Link)
         .set({ clicks: () => 'clicks + 1' })
         .where(activeLink(code))
-        .returning('id')
+        .returning(['id', 'userId'])
         .execute();
-      const [link] = raw as Pick<Link, 'id'>[];
+      const [link] = raw as Pick<Link, 'id' | 'userId'>[];
       if (!link) return false;
       // O UPDATE acima prende o link, então dois cliques nele não chegam juntos aqui:
-      // nem passam do teto, nem criam duas vezes o mesmo aparelho.
-      const isFull = await hasMaxSavedClicks(manager, link.id);
+      // nem passam do teto dele, nem criam duas vezes o mesmo aparelho.
+      // shortcut: em links diferentes chegam, e o da conta pode passar em até 4, por
+      // MAX_SAVING. Use uma trava se ele precisar ser exato.
+      const isFull =
+        (await hasMaxSavedClicks(manager, link.id)) ||
+        (await this.isAccountFull(manager, link.userId));
       if (!isFull) await manager.insert(Click, { linkId: link.id, referrer });
       const { deviceId } = device;
       if (
@@ -297,6 +310,19 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
         await this.devices.save(manager, link.id, device);
       return true;
     });
+  }
+
+  /** Um link sem dono não tem o teto da conta. */
+  private async isAccountFull(
+    manager: EntityManager,
+    userId: Link['userId'],
+  ): Promise<boolean> {
+    if (!userId) return false;
+    if ((this.fullAccounts.get(userId) ?? 0) > Date.now()) return true;
+    const isFull = await accountHasMaxSavedClicks(manager, userId);
+    if (isFull) this.fullAccounts.set(userId, Date.now() + FULL_ACCOUNT_MEMORY);
+    else this.fullAccounts.delete(userId);
+    return isFull;
   }
 
   /**
@@ -357,6 +383,26 @@ async function hasMaxSavedClicks(
      WHERE "linkId" = $1 AND "createdAt" > now() - interval '24 hours'
      OFFSET $2 LIMIT 1`,
     [linkId, MAX_SAVED_CLICKS - 1],
+  );
+  return rows.length > 0;
+}
+
+/**
+ * De 35 a 130 ms no teto, com os cliques em 1.000 links. O `OFFSET 0` obriga a usar o
+ * índice de cada link: com um JOIN comum, o banco às vezes lê a tabela inteira.
+ */
+async function accountHasMaxSavedClicks(
+  manager: EntityManager,
+  userId: number,
+): Promise<boolean> {
+  const rows = await manager.query<unknown[]>(
+    `SELECT 1 FROM links CROSS JOIN LATERAL (
+       SELECT 1 FROM clicks
+       WHERE "linkId" = links.id AND "createdAt" > now() - interval '24 hours'
+       OFFSET 0) AS saved
+     WHERE "userId" = $1
+     OFFSET $2 LIMIT 1`,
+    [userId, MAX_SAVED_CLICKS_PER_ACCOUNT - 1],
   );
   return rows.length > 0;
 }

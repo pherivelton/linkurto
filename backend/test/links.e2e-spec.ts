@@ -1021,7 +1021,7 @@ describe('Links (e2e)', () => {
       expect(await savedClicks()).toHaveLength(2);
     });
 
-    describe('teto de cliques gravados por link', () => {
+    describe('teto de cliques gravados', () => {
       const saveClicks = (linkId: number, count: number, age: string) =>
         app.get(DataSource).query(
           `INSERT INTO clicks ("linkId", "createdAt")
@@ -1055,6 +1055,55 @@ describe('Links (e2e)', () => {
 
         expect(await savedClicks()).toHaveLength(20_001);
       });
+
+      it('com 50.000 na conta em 24 horas, nenhum link dela grava mais', async () => {
+        const full = await createLink('https://nextjs.org');
+        const link = await createLink('https://nestjs.com');
+        const fromZe = await createLink('https://a.com', ze);
+        await saveClicks(full.id, 49_999, '23 hours');
+
+        for (let i = 0; i < 2; i++)
+          await open(link.code)
+            .expect(302)
+            .expect('Location', 'https://nestjs.com');
+        await open(fromZe.code).expect(302);
+
+        const saved = (await savedClicks()).map(({ linkId }) => linkId);
+        expect(saved.filter((id) => id === link.id)).toHaveLength(1);
+        expect(saved.filter((id) => id === fromZe.id)).toHaveLength(1);
+        const { links } = await listPage();
+        expect(links.map(({ clicks }) => clicks)).toEqual([2, 0]);
+      }, 20_000); // Grava 50 mil linhas.
+
+      it('com a conta cheia, só conta os cliques dela de novo depois de 1 minuto', async () => {
+        const link = await createLink('https://nestjs.com');
+        const other = await createLink('https://nextjs.org');
+        await saveClicks(other.id, 50_000, '1 hour');
+        await open(link.code).expect(302);
+        await app.get(DataSource).query('TRUNCATE clicks');
+        const now = Date.now();
+        vi.useFakeTimers({ toFake: ['Date'], now: now + 50_000 });
+        try {
+          await open(link.code).expect(302);
+          expect(await savedClicks()).toHaveLength(0);
+
+          vi.setSystemTime(now + 61_000);
+          await open(link.code).expect(302);
+          expect(await savedClicks()).toHaveLength(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      }, 20_000); // Grava 50 mil linhas.
+
+      it('não conta os da conta com mais de 24 horas', async () => {
+        const other = await createLink('https://nextjs.org');
+        const link = await createLink('https://nestjs.com');
+        await saveClicks(other.id, 50_000, '25 hours');
+
+        await open(link.code).expect(302);
+
+        expect(await savedClicks()).toHaveLength(50_001);
+      }, 20_000); // Grava 50 mil linhas.
     });
 
     describe('se o registro falhar', () => {

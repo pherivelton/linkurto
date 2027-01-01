@@ -226,7 +226,7 @@ test("avisa dos cliques sem histórico, e mostra a origem só como texto", { tag
     const main = page.getByRole("main");
     await expect(main).toContainText("1.234 cliques no total");
     await expect(main).toContainText(
-      "1.200 cliques contam só no total: a data e a origem ficam guardadas por 30 dias, de até 10.000 cliques a cada 24 horas.",
+      "1.200 cliques contam só no total: a data e a origem ficam guardadas por 30 dias, de até 10.000 cliques a cada 24 horas, ou 50.000 somando todos os seus links.",
     );
     await expect(page.getByRole("rowheader", { name: attack })).toBeVisible();
     await expect(main.locator("img")).toHaveCount(0);

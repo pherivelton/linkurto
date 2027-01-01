@@ -111,6 +111,15 @@ Com uma limpeza por dia, os 30 dias mais as 24 horas gastavam os 31 dias inteiro
 
 - [x] A limpeza roda ao iniciar e a cada 12 horas. Sobram umas 12 horas para uma falha se resolver sem passar dos 31 dias.
 
+O teto de cliques era só por link, e uma conta com 1.000 links ainda podia gravar 10 milhões por dia. Em 01/01/2027, a pessoa responsável pediu esta mudança:
+
+- [x] Os links de uma conta gravam, somados, até 50.000 cliques em 24 horas. Acima disso, todos abrem e somam no total, mas a data e a origem não ficam guardadas, e nenhum aparelho novo entra nas listas. O teto de cada link continua valendo.
+- [x] Os cliques de uma conta não contam no teto de outra.
+- [x] As estatísticas dizem qual é o teto da conta.
+- [x] Com a conta cheia, os cliques dela só são contados de novo depois de 1 minuto, para os acessos seguintes não repetirem a consulta mais cara.
+
+Não há linhas de log novas: chegar ao teto é o comportamento previsto, e não uma falha, e o total do link continua certo. O teto de cada link também não tem. Uma falha na contagem já sai em "Clique não gravado".
+
 ## Fora do escopo
 
 - Posição exata pelo GPS.
@@ -169,6 +178,7 @@ A gravação é um `INSERT ... ON CONFLICT ("linkId", "deviceId") DO UPDATE`: é
 | Passar do limite de cliques não responde 429 | o link precisa abrir sempre, e uma empresa inteira pode usar o mesmo IP |
 | Passar do limite de códigos que não existem responde 429 até nos que existem | se eles continuassem abrindo, daria para descobri-los do mesmo jeito. Com 30 em 15 minutos, um endereço leva uns 16 dias para testar todos os códigos de 3 caracteres, e um bloco `/48`, quase 2 |
 | Teto de 10.000 cliques gravados por link em 24 horas | um link comum não chega perto, e um atacado ocupa no máximo 300 mil linhas em 30 dias. A contagem é feita no banco, e não na memória, onde cada clique ocuparia espaço por 24 horas |
+| Teto de 50.000 cliques gravados por conta em 24 horas | são 5 links no teto deles. Em 30 dias, uma conta ocupa no máximo 1,5 milhão de linhas: uns 160 MB, ou uns 500 MB se quem ataca mandar só origens do tamanho máximo. Cada clique conta os da conta no banco, o que leva uns 3 ms com mil cliques e de 35 a 130 ms perto do teto. Um número maior custaria mais |
 | Um bloco `/48` tem 10 vezes o limite de um endereço | é o que uma empresa costuma receber, mas em uma rede de celular pode ter muita gente. Nos aparelhos novos, o limite é por link, para quem enche a lista de um não tirar o bloco inteiro da lista dos outros. O total de 2.000 existe para a memória não crescer com o número de links |
 | Limpeza com um temporizador do próprio Node | são poucos comandos, duas vezes por dia, e não justificam o `@nestjs/schedule` |
 
@@ -191,9 +201,10 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 | --- | --- |
 | Ver os aparelhos do link de outra pessoa | a consulta filtra pela pessoa dona, e o 404 é igual ao de um link que não existe |
 | Falsificar o IP com um `X-Forwarded-For` inventado | a API só lê esse cabeçalho dos servidores em `TRUST_PROXY` |
-| Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP, em cada link e no total, limite por bloco `/48`, até 10.000 cliques gravados por link em 24 horas e limpeza de 30 dias |
+| Encher o banco com acessos sem cookie, em que cada um criaria uma linha | limite por IP, em cada link e no total, limite por bloco `/48`, até 10.000 cliques gravados por link e 50.000 por conta em 24 horas e limpeza de 30 dias |
 | Usar os milhares de endereços de um bloco IPv6 para multiplicar os limites ou encher a memória | o bloco `/48` inteiro também tem limite, conferido antes de criar a contagem de um endereço |
 | Abrir um link sem parar para esconder das estatísticas os cliques de verdade | **risco que permanece**: depois de 10.000 em 24 horas, os outros só somam no total. Um endereço sozinho leva quase 3 horas para chegar lá, e um bloco `/48`, uns 4 minutos |
+| Encher uns links de uma conta para esconder os cliques de verdade dos outros | **risco que permanece**: quem conhece 5 links dela chega aos 50.000 em quase 3 horas com um endereço, e em uns 17 minutos com um bloco `/48`. Os links continuam abrindo e somando no total |
 | Esconder os aparelhos de verdade atrás de aparelhos falsos | até 20 aparelhos novos por IP em cada link em 24 horas, e páginas que chegam a todos |
 | Testar códigos até achar os links dos outros | até 30 códigos diferentes que não existem por IP em 15 minutos; depois, nenhum abre |
 | Descobrir o código de outro aparelho e somar cliques nele | o código é aleatório, não aparece em nenhuma resposta e só serve para contar |
@@ -209,6 +220,8 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 
 ## Limites conhecidos
 
+- Cliques simultâneos em links diferentes podem passar do teto da conta, em no máximo 4 com um backend só.
+- Com a conta cheia, excluir um link libera espaço no teto, mas os outros podem levar 1 minuto para voltar a gravar.
 - Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
 - Navegadores e leitores de e-mail que não enviam `Sec-Fetch-Dest` contam também o link usado como imagem. Sem HTTPS, nenhum envia, a não ser em `localhost`.
 - Um clique de verdade em um link que abre dentro de um `iframe` não conta: o navegador não o distingue de um `iframe` que só carregou o link.
@@ -230,7 +243,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 - A fila de cliques é uma só para todos os links. Quem encher as 5 vagas, com 5 links ou mais, faz qualquer link demorar 5 segundos ou mais para abrir, e os cliques podem não contar.
 - Um link que expira ou é desativado enquanto o clique espera a vez ainda pode abrir, por até uns 5 segundos.
 - Com todas as conexões ocupadas, o que tem várias etapas pode parar no meio: a senha muda, mas a pessoa precisa entrar de novo; um cadastro ou pedido de senha nova pode não enviar o e-mail, e o motivo sai só no log; e a limpeza de uma tabela pode atrasar 10 minutos ou mais.
-- O teto de cliques gravados é por link. Quem usa muitos links e muitos endereços ainda grava muito.
+- O teto de cliques gravados é por link e por conta. Quem usa muitas contas e muitos endereços ainda grava muito. Os links sem dono, de antes do login, só têm o de cada link.
 - Muitos endereços testam códigos mais rápido. Quem precisa de um link difícil de achar deve usar o código sorteado, e não um curto.
 - IP e cookie de identificação são tratados aqui como dados pessoais. Se a LGPD exige consentimento antes do registro é uma dúvida jurídica, que este PRD não resolve.
 
