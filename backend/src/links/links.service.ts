@@ -63,9 +63,9 @@ const MAX_WAIT = 5000;
 // segundos do `lock_timeout`, em app.module.ts, para a falha de um link preso continuar
 // com o próprio código.
 const MAX_WRITE = 3000;
-// O mesmo para cada leitura de quem abre um link, que não exige login. Fica bem abaixo
-// do `connectTimeoutMS`, em app.module.ts: com o banco lento, elas soltam as conexões
-// antes de quem espera por uma, como o login, desistir.
+// O mesmo para cada leitura de quem abre um link, que não exige login. Também somam, até
+// 4. Fica bem abaixo do `connectTimeoutMS`, em app.module.ts: se a primeira já passa do
+// prazo, a conexão fica livre antes de quem espera por uma, como o login, desistir.
 const MAX_READ = 1000;
 
 // Vai no próprio comando que abre, muda ou apaga o link: conferir antes deixaria
@@ -414,7 +414,7 @@ async function limitStatements(
 }
 
 /**
- * O COMMIT não tem prazo, e com o disco lento prenderia a vaga. Em troca, uma queda do
+ * O COMMIT não tem prazo, e esperar um disco lento prenderia a vaga. Em troca, uma queda do
  * banco perde os cliques da última fração de segundo. Só para o que pode se perder.
  */
 async function skipDiskWait(manager: EntityManager): Promise<void> {

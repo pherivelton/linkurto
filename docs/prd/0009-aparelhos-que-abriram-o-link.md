@@ -130,7 +130,7 @@ O prazo é de cada comando, e não da gravação inteira, e vale só para ela: a
 Esse prazo não valia para a confirmação da transação (`COMMIT`), em que o PostgreSQL espera o disco. As leituras de quem abre um link também não tinham prazo: com o banco lento, ocupavam as 10 conexões, e ninguém conseguia entrar na conta. Em 01/01/2027, a pessoa responsável aprovou estas mudanças:
 
 - [x] A gravação de um clique, ou da falha dele, não espera o disco (`synchronous_commit = off`). Em troca, uma queda do banco pode perder os cliques da última fração de segundo, sem estragar os dados. O resto, como contas, sessões e links, continua esperando.
-- [x] Cada leitura de quem abre um link é cancelada depois de 1 segundo, e o pedido responde 500. O login consegue uma conexão antes de desistir, aos 3 segundos.
+- [x] Cada leitura de quem abre um link é cancelada depois de 1 segundo, e o pedido responde 500. Se a primeira já passa do prazo, a conexão fica livre antes de o login desistir de esperar, aos 3 segundos.
 - [x] A consulta que descobre por que um clique não valeu tem o mesmo prazo.
 - [x] Nenhum desses ajustes fica na conexão, que outras operações também usam.
 
@@ -238,9 +238,10 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 
 - Cliques simultâneos em links diferentes podem passar do teto da conta, em no máximo 4 com um backend só.
 - Com a conta cheia, excluir um link libera espaço no teto, mas os outros podem levar 1 minuto para voltar a gravar.
-- Os prazos são de cada comando: os de um mesmo clique, ou de uma mesma abertura, podem somar mais do que isso. Eles são contados no banco, então não cobrem uma conexão que congela.
+- Os prazos são de cada comando: os de um mesmo clique podem somar mais do que isso, e as até 4 leituras de uma abertura, quase 4 segundos. Eles são contados no banco, então não cobrem uma conexão que congela.
 - Uma queda do banco pode perder os cliques da última fração de segundo.
-- Com o banco lento e muitos acessos sem parar, as leituras ainda podem ocupar todas as conexões, e o login falha.
+- Com o disco parado, e não só lento, a gravação de um clique ainda pode esperar por ele.
+- Com muitos acessos sem parar, e mais ainda com o banco lento, as leituras ainda podem ocupar todas as conexões, e o login falha.
 - Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
 - Navegadores e leitores de e-mail que não enviam `Sec-Fetch-Dest` contam também o link usado como imagem. Sem HTTPS, nenhum envia, a não ser em `localhost`.
 - Um clique de verdade em um link que abre dentro de um `iframe` não conta: o navegador não o distingue de um `iframe` que só carregou o link.
