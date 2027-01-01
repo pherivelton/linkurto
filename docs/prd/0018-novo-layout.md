@@ -86,27 +86,27 @@ Os botões têm 48 px de altura. Os pequenos, dentro da lista, têm 36 px. Enqua
 
 Base, que aparece em todas as telas:
 
-- [ ] As cores, a fonte e os tipos de botão, campo, link e aviso ficam definidos em um lugar só.
-- [ ] Todas as telas passam a usar a fonte, o fundo e a cor de texto novos. O resto de cada tela só muda na etapa dela.
-- [ ] O `AuthForm` usa os botões, campos e avisos novos. Por isso, `/criar-conta` e `/confirmar-email` já mudam nesta etapa, mas ainda sem o cartão, a frase e a corrente.
-- [ ] No modo de alto contraste do Windows, botões e campos continuam com a borda visível.
+- [x] As cores, a fonte e os tipos de botão, campo, link e aviso ficam definidos em um lugar só.
+- [x] Todas as telas passam a usar a fonte, o fundo e a cor de texto novos. O resto de cada tela só muda na etapa dela.
+- [x] O `AuthForm` usa os botões, campos e avisos novos. Por isso, `/criar-conta` e `/confirmar-email` já mudam nesta etapa, mas ainda sem o cartão, a frase e a corrente.
+- [x] No modo de alto contraste do Windows, botões e campos continuam com a borda visível.
 
 Tela de entrar:
 
-- [ ] No topo aparecem o símbolo de dois elos e o nome "linkurto". Não é um link, e o leitor de tela lê só o nome.
-- [ ] A partir de 960 px de largura, são duas colunas, com até 1152 px no total: à esquerda, a frase "Encurte links longos e veja quantas vezes foram abertos." e a corrente; à direita, o formulário em um cartão de borda fina. O topo e o rodapé seguem a mesma largura.
-- [ ] Abaixo de 960 px, é uma coluna só, sem a borda do cartão: o topo, o formulário, a frase, a corrente parada e o rodapé.
-- [ ] Nada é cortado nem rola para o lado em 320 px de largura, com o texto em 200% ou com o zoom em 400%.
-- [ ] A corrente é enfeite: o leitor de tela a ignora. A frase é texto comum, e não um título. O Tab não para em nenhuma das duas, e a ordem dele continua a de hoje.
-- [ ] O erro de entrada mostra a mesma mensagem de hoje, no mesmo lugar, e os dois campos ficam com a borda de erro. O e-mail digitado continua lá, e a senha volta vazia.
+- [x] No topo aparecem o símbolo de dois elos e o nome "linkurto". Não é um link, e o leitor de tela lê só o nome.
+- [x] A partir de 960 px de largura, são duas colunas, com até 1152 px no total: à esquerda, a frase "Encurte links longos e veja quantas vezes foram abertos." e a corrente; à direita, o formulário em um cartão de borda fina. O topo e o rodapé seguem a mesma largura.
+- [x] Abaixo de 960 px, é uma coluna só, sem a borda do cartão: o topo, o formulário, a frase, a corrente parada e o rodapé.
+- [x] Nada é cortado nem rola para o lado em 320 px de largura, com o texto em 200% ou com o zoom em 400%.
+- [x] A corrente é enfeite: o leitor de tela a ignora. A frase é texto comum, e não um título. O Tab não para em nenhuma das duas, e a ordem dele continua a de hoje.
+- [x] O erro de entrada mostra a mesma mensagem de hoje, no mesmo lugar, e os dois campos ficam com a borda de erro. O e-mail digitado continua lá, e a senha volta vazia.
 
 Animação da corrente:
 
-- [ ] A partir de 960 px, ao abrir a tela, a URL vira a corrente em 3,6 segundos, uma vez só, e para.
-- [ ] Se a pessoa desligou as animações no aparelho, nada se mexe, e a corrente aparece pronta. Abaixo de 960 px, também.
-- [ ] A imagem final da animação é igual à corrente parada.
-- [ ] Dá para digitar e entrar durante a animação, e um erro de entrada não a repete.
-- [ ] É feita só com CSS, sem JavaScript e sem dependência nova. Se o navegador não entender algum passo, a corrente aparece mesmo assim.
+- [x] A partir de 960 px, ao abrir a tela, a URL vira a corrente em 3,6 segundos, uma vez só, e para.
+- [x] Se a pessoa desligou as animações no aparelho, nada se mexe, e a corrente aparece pronta. Abaixo de 960 px, também.
+- [x] A imagem final da animação é igual à corrente parada.
+- [x] Dá para digitar e entrar durante a animação, e um erro de entrada não a repete.
+- [x] É feita só com CSS, sem JavaScript e sem dependência nova. Se o navegador não entender algum passo, a corrente aparece mesmo assim.
 
 | Tempo | O que aparece |
 | --- | --- |
@@ -121,7 +121,7 @@ Um PR para cada, nesta ordem. Cada um marca a própria linha aqui.
 
 | Etapa | Telas | Por que nesta ordem |
 | --- | --- | --- |
-| [ ] 1 | Base do sistema visual e `/entrar` | define tudo o que as outras usam |
+| [x] 1 | Base do sistema visual e `/entrar` | define tudo o que as outras usam |
 | [ ] 2 | `/criar-conta`, `/confirmar-email`, `/esqueci-a-senha` e `/nova-senha` | usam o mesmo formulário da 1. Ganham o topo, o cartão, a frase e a corrente, que fica parada |
 | [ ] 3 | Página inicial: topo, formulário de encurtar, lista, e as janelas de editar e excluir | é a tela mais usada. Traz também o símbolo no topo dela e no ícone da aba |
 | [ ] 4 | Estatísticas e aparelhos | usam os botões e a lista da 3. O gráfico passa para o verde |
@@ -168,9 +168,9 @@ Nenhuma linha nova: a mudança é só na tela, e nada passa a acontecer na API.
 
 | Risco | O que fazer |
 | --- | --- |
-| O rodapé fica no `layout.tsx`, com 672 px para todas as telas, e em `/entrar` precisa da largura das duas colunas | resolver na estrutura das páginas. Não usar `:has()` no `body` para saber qual é a tela: o Next.js mantém as páginas visitadas escondidas, e uma delas mudaria as outras |
+| O rodapé fica no `layout.tsx`, com 672 px para todas as telas, e em `/entrar` precisa da largura das duas colunas | resolvido na etapa 1: o rodapé é um componente próprio (`footer.tsx`), que escolhe a largura pelo endereço. Não usar `:has()` no `body` para saber qual é a tela: o Next.js mantém as páginas visitadas escondidas, e uma delas mudaria as outras |
 | Pelo mesmo motivo, a animação pode tocar de novo quando a pessoa volta para `/entrar` | é aceitável, porque são 3,6 segundos e não atrapalha o formulário |
-| A prévia só foi testada no Chromium | na etapa 1, conferir à mão no Firefox e no WebKit, a base do Safari. Não entra na CI |
+| A prévia só foi testada no Chromium | conferida à mão na etapa 1, no Firefox e no WebKit, a base do Safari. Não entra na CI |
 | A troca de fonte muda a largura dos textos em telas ainda não refeitas | os testes de 360 px e de texto em 200% que já existem rodam em todas as etapas |
 
 ## Testes
