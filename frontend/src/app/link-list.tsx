@@ -1,26 +1,74 @@
 import Link from "next/link";
-import { listLinks, shortUrl } from "@/lib/api";
+import { listLinks, shortUrl, type LinkPage } from "@/lib/api";
 import { clicksLabel } from "@/lib/clicks-label";
 import { ContactLink } from "./contact-link";
 import { CopyButton } from "./copy-button";
 import { DeleteButton } from "./delete-link";
 import { EditButton } from "./edit-link";
 import { LinkUrl } from "./link-url";
+import { ListPages } from "./list-pages";
 import { LocalTime } from "./local-time";
 
-export async function LinkList() {
-  const result = await listLinks();
-  if ("error" in result) {
-    return (
-      <p role="alert" className="py-4 text-red-700 dark:text-red-400">
-        Não foi possível mostrar seus links. {result.error}
+export async function LinkList({
+  searchParams,
+}: Pick<PageProps<"/">, "searchParams">) {
+  // Repetido no endereço, vira uma lista, que a API recusa como texto.
+  const after = (await searchParams).after?.toString();
+  const result = await listLinks(after);
+  const page = result && "data" in result ? result.data : null;
+  const message = page && pageMessage(page, after);
+
+  return (
+    <>
+      {/* Anuncia a troca de página. Fica também junto do erro, para a próxima
+          ser anunciada. */}
+      <p
+        role="status"
+        className="text-sm text-zinc-600 empty:sr-only dark:text-zinc-400"
+      >
+        {/* Com o after na key, um texto igual volta a ser anunciado. */}
+        {message && <span key={after}>{message}</span>}
       </p>
-    );
-  }
+      {page ? (
+        <Links page={page} isFirst={!after} />
+      ) : (
+        // Com o after na key, um aviso igual volta a ser anunciado.
+        <p
+          key={`error-${after}`}
+          role="alert"
+          className="py-4 text-red-700 dark:text-red-400"
+        >
+          {result && "error" in result
+            ? `Não foi possível mostrar seus links. ${result.error}`
+            : "Esta página não existe."}
+        </p>
+      )}
+      <ListPages
+        // #seus-links: sem ele, a tela pararia no formulário, antes da lista.
+        first="/#seus-links"
+        isFirst={!after}
+        next={page?.nextCursor ? `/?after=${page.nextCursor}#seus-links` : null}
+        firstLabel="Ver os mais novos"
+        nextLabel="Próximos links"
+      />
+    </>
+  );
+}
+
+/** Vazio quando todos os links cabem em uma página. */
+function pageMessage({ links, nextCursor }: LinkPage, after?: string): string {
+  if (!after)
+    return nextCursor ? `Aqui estão os ${links.length} mais novos.` : "";
+  // Os que faltavam foram excluídos depois da página anterior.
+  if (links.length === 0) return "Não há mais links nesta página.";
+  return "Continuação da lista, com os links mais antigos.";
+}
+
+function Links({ page, isFirst }: { page: LinkPage; isFirst: boolean }) {
   // Um objeto só para o texto e os botões: o React o escreve uma vez na página.
-  // Com 1.000 URLs longas, cada cópia a mais pesaria até uns 12 MB. Os campos são
+  // Com 100 URLs longas, cada cópia a mais pesaria até uns 1,2 MB. Os campos são
   // escolhidos, para um campo novo da API não ir ao navegador sem querer.
-  const links = result.data.map((link) => ({
+  const links = page.links.map((link) => ({
     ...link,
     forBrowser: {
       id: link.id,
@@ -31,7 +79,7 @@ export async function LinkList() {
   }));
 
   if (links.length === 0) {
-    return (
+    return isFirst && (
       <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
         Você ainda não tem links. Cole uma URL no campo acima para criar o
         primeiro.

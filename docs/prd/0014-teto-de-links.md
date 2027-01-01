@@ -29,7 +29,7 @@ Limites por minuto:
 
 ## Fora do escopo
 
-- Paginação, busca e filtros na lista.
+- Paginação, busca e filtros na lista. A paginação foi feita depois, no [PRD 0017](0017-lista-em-paginas.md).
 - Mostrar quantos links ainda cabem na conta.
 - Um teto diferente para cada conta, ou mudá-lo sem alterar o código.
 
@@ -77,7 +77,7 @@ Levantadas com a skill `security-and-hardening`.
 ## Limites conhecidos
 
 - Contar e gravar são dois passos. Pedidos simultâneos podem passar do teto, em no máximo 29 links.
-- Uma URL com letras de outros alfabetos ocupa até 3 vezes mais, então a resposta de `GET /links` pode chegar a uns 6 MB. A página pesa mais, porque traz cada URL duas vezes: no HTML e nos dados do React.
+- Uma URL com letras de outros alfabetos ocupa até 3 vezes mais, então a resposta de `GET /links` pode chegar a uns 6 MB. A página pesa mais, porque traz cada URL duas vezes: no HTML e nos dados do React. Resolvido no [PRD 0017](0017-lista-em-paginas.md), com páginas de 100 links.
 - Cada backend conta os limites por minuto na própria memória, e eles zeram ao reiniciar. O teto não: ele vem do banco.
 - Várias contas somam vários limites.
 - Quem tem links desativados não pode excluí-los, então eles ocupam lugar no teto até serem reativados.

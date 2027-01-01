@@ -5,7 +5,7 @@ import { DeleteLinkDialog } from "./delete-link";
 import { EditLinkDialog } from "./edit-link";
 import { LinkList } from "./link-list";
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 py-10 sm:py-16">
       <header className="flex flex-col gap-2">
@@ -39,7 +39,7 @@ export default function Home() {
                 </p>
               }
             >
-              <LinkList />
+              <LinkList searchParams={searchParams} />
             </Suspense>
           </DeleteLinkDialog>
         </EditLinkDialog>

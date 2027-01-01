@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
-import { api, createLink, emptyList, fakeApi, signIn } from "./api";
+import { api, createLink, emptyList, fakeApi, onlyPage, signIn } from "./api";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -28,7 +28,7 @@ test("a confirmação diz qual link será excluído, e cancelar não exclui", as
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
   await expect(page.getByRole("listitem")).toHaveCount(1);
-  expect(await (await api(page, "/links")).json()).toHaveLength(1);
+  expect((await (await api(page, "/links")).json()).links).toHaveLength(1);
 });
 
 test("voltar com a confirmação aberta não trava a página anterior", async ({
@@ -127,7 +127,7 @@ test("se a API cair, a confirmação mostra o erro e continua aberta", { tag: "@
     createdAt: "2026-12-24T12:00:00.000Z",
   };
   const fake = await fakeApi(({ url }) => ({
-    body: url === "/links" ? [link] : { id: 1, email: "ana@exemplo.com" },
+    body: url === "/links" ? onlyPage(link) : { id: 1, email: "ana@exemplo.com" },
   }));
   try {
     await page.goto(WEB_SEM_API);

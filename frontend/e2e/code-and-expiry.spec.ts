@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { API } from "../playwright.config";
-import { api, createExpiredLink, createLink, signIn } from "./api";
+import { api, createExpiredLink, createLink, onlyPage, signIn } from "./api";
 
 // Longe do fuso do servidor, para provar que vale o da pessoa.
 test.use({ timezoneId: "Asia/Tokyo" });
@@ -114,8 +114,8 @@ test("a validade vale no horário do computador da pessoa", async ({ page }) => 
   await submit.click();
 
   await expect(page.getByRole("listitem")).toHaveCount(1);
-  const [link] = await (await api(page, "/links")).json();
-  expect(link.expiresAt).toBe("2999-12-31T13:00:00.000Z"); // Tóquio é UTC+9
+  const { links } = await (await api(page, "/links")).json();
+  expect(links[0].expiresAt).toBe("2999-12-31T13:00:00.000Z"); // Tóquio é UTC+9
 });
 
 test("uma data pela metade não vira um link sem validade", async ({ page }) => {
@@ -128,7 +128,7 @@ test("uma data pela metade não vira um link sem validade", async ({ page }) => 
 
   // O navegador avisa no próprio campo e não envia.
   await expect(expiresAt).toBeFocused();
-  expect(await (await api(page, "/links")).json()).toEqual([]);
+  expect(await (await api(page, "/links")).json()).toEqual(onlyPage());
 });
 
 test("cada erro aponta para o próprio campo", async ({ page }) => {

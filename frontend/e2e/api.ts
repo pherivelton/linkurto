@@ -160,6 +160,30 @@ export async function createLink(
   return (await response.json()) as { id: number; code: string };
 }
 
+/** A resposta da lista em uma API de mentira, com uma página só. */
+export const onlyPage = (...links: object[]) => ({ links, nextCursor: null });
+
+/** Grava os links direto no banco: a API aceita 30 por hora. O último é o mais novo. */
+export async function fillList(email: string, count: number) {
+  const sql = `
+    INSERT INTO links (code, url, "userId")
+    SELECT substr(md5(random()::text || i), 1, 12), 'https://exemplo.com/' || i, users.id
+    FROM users, generate_series(1, $2::int) AS i WHERE email = $1 ORDER BY i`;
+  const script = `
+    import pg from "pg";
+    const [url, sql, email, count] = process.argv.slice(1);
+    const client = new pg.Client(url);
+    await client.connect();
+    const { rowCount } = await client.query(sql, [email, count]);
+    await client.end();
+    if (rowCount !== Number(count)) throw new Error("links gravados: " + rowCount);`;
+  await promisify(execFile)(
+    "node",
+    ["--input-type=module", "-e", script, DATABASE_URL, sql, email, `${count}`],
+    { cwd: join(__dirname, "../../backend") },
+  );
+}
+
 /** Abre o link uma vez em cada aparelho, cada um de um endereço. */
 export async function openFromDevices(code: string, count: number) {
   const responses = await Promise.all(

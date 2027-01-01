@@ -9,6 +9,7 @@ import {
   linkSentTo,
   newAddress,
   newEmail,
+  onlyPage,
   PASSWORD,
   signIn,
   signInPageReloaded,
@@ -438,7 +439,7 @@ test("só o cookie de sessão passa entre o navegador e a API", { tag: "@sem-api
   const received: (string | undefined)[] = [];
   const fake = await fakeApi(({ url, headers }) => {
     received.push(headers.cookie);
-    if (url === "/links") return { body: [] };
+    if (url === "/links") return { body: onlyPage() };
     return {
       headers: {
         "Set-Cookie": [

@@ -6,6 +6,7 @@ import {
   createLink,
   fakeApi,
   moderate,
+  onlyPage,
   PASSWORD,
   signIn,
   signInPageReloaded,
@@ -206,7 +207,7 @@ test("com 1.000 links, avisa e mantém o que foi digitado", { tag: "@sem-api" },
   const fake = await fakeApi(({ url, method }) =>
     method === "POST"
       ? { status: 409, body: { message } }
-      : { body: url === "/links" ? [] : { id: 1, email: "ana@exemplo.com" } },
+      : { body: url === "/links" ? onlyPage() : { id: 1, email: "ana@exemplo.com" } },
   );
   try {
     await page.goto(WEB_SEM_API);
