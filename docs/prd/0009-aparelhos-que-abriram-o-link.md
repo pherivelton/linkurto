@@ -120,6 +120,13 @@ O teto de cliques era só por link, e uma conta com 1.000 links ainda podia grav
 
 Não há linhas de log novas: chegar ao teto é o comportamento previsto, e não uma falha, e o total do link continua certo. O teto de cada link também não tem. Uma falha na contagem já sai em "Clique não gravado".
 
+A gravação de um clique só desistia quando outra operação a prendia. Um comando lento por outro motivo ocupava uma das 5 vagas sem prazo para acabar. Em 01/01/2027, a pessoa responsável pediu a correção:
+
+- [x] Cada comando da gravação de um clique é cancelado depois de 3 segundos. O link abre, o clique não conta, e o motivo fica em `click_failures`, com o código `57014`.
+- [x] Gravar a falha tem o mesmo prazo. Se ele também passar, o motivo sai só no log.
+
+O prazo é de cada comando, e não da gravação inteira, e vale só para ela: a limpeza, as migrations e a exclusão de uma conta podem demorar mais. Ele passa dos 2 segundos da espera por outra operação, para as duas falhas continuarem com códigos diferentes. Não há linhas de log novas: as falhas já saem em "Clique não gravado" e "Falha não gravada".
+
 ## Fora do escopo
 
 - Posição exata pelo GPS.
@@ -222,6 +229,7 @@ Levantadas com a skill `security-and-hardening`. O ponto de entrada é o `GET /:
 
 - Cliques simultâneos em links diferentes podem passar do teto da conta, em no máximo 4 com um backend só.
 - Com a conta cheia, excluir um link libera espaço no teto, mas os outros podem levar 1 minuto para voltar a gravar.
+- O prazo de 3 segundos não vale para a confirmação da transação (`COMMIT`), em que o PostgreSQL espera o disco, e os comandos de um mesmo clique podem somar mais do que isso.
 - Com o banco todo fora do ar, o link não abre: é no banco que está o endereço dele.
 - Navegadores e leitores de e-mail que não enviam `Sec-Fetch-Dest` contam também o link usado como imagem. Sem HTTPS, nenhum envia, a não ser em `localhost`.
 - Um clique de verdade em um link que abre dentro de um `iframe` não conta: o navegador não o distingue de um `iframe` que só carregou o link.

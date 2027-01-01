@@ -58,6 +58,11 @@ const MAX_WAITING = 1000;
 // Quanto um clique espera a vez, em ms. Com 2 segundos, um pico de 100 cliques em
 // um link já perdia alguns.
 const MAX_WAIT = 5000;
+// Quanto pode demorar cada comando da gravação de um clique ou da falha dele, em ms. Sem
+// isto, um comando lento prenderia a vaga sem fim. Não vale no COMMIT, e os comandos
+// somam. Passa dos 2 segundos do `lock_timeout`, em app.module.ts, para a falha de um
+// link preso continuar com o próprio código.
+const MAX_STATEMENT = 3000;
 
 // Vai no próprio comando que abre, muda ou apaga o link: conferir antes deixaria
 // um bloqueio passar no meio. "id" e o segundo "disabledAt" são da conta.
@@ -283,6 +288,7 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
   ): Promise<boolean> {
     const device = this.devices.describe(visitor);
     return this.links.manager.transaction(async (manager) => {
+      await limitStatements(manager);
       // Outra operação pode prender o link. O `lock_timeout` de app.module.ts desiste:
       // melhor perder o clique do que não abrir.
       const { raw } = await manager
@@ -338,10 +344,13 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
       reason: message,
     });
     try {
-      await this.links.manager.insert(ClickFailure, {
-        linkCode,
-        errorCode: code ?? null,
-        message: message.slice(0, 500),
+      await this.links.manager.transaction(async (manager) => {
+        await limitStatements(manager);
+        await manager.insert(ClickFailure, {
+          linkCode,
+          errorCode: code ?? null,
+          message: message.slice(0, 500),
+        });
       });
     } catch (error) {
       this.logger.error('Falha não gravada', {
@@ -371,6 +380,14 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
       ? new LinkDisabledException()
       : linkNotFound();
   }
+}
+
+/**
+ * LOCAL: acaba com a transação. Na conexão, cancelaria a limpeza e a exclusão de uma
+ * conta grande, que podem demorar mais.
+ */
+async function limitStatements(manager: EntityManager): Promise<void> {
+  await manager.query(`SET LOCAL statement_timeout = ${MAX_STATEMENT}`);
 }
 
 /** Usa o índice. O custo cresce com os cliques de 24 horas, até uns 4 ms no teto. */
