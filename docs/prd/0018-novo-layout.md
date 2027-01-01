@@ -10,7 +10,7 @@ As telas funcionam, mas saíram simples de propósito: os PRDs 0010 a 0013 deixa
 
 O linkurto ganha uma cara própria: simples, confiável e verde. As cores, a fonte, os espaços, os botões, os campos e os avisos passam a ser os mesmos em todas as telas, definidos em um lugar só. A tela de entrar é a primeira entrega. As outras vêm depois, um PR para cada etapa.
 
-Só a aparência muda. O que cada tela faz, os textos, as mensagens de erro e as regras de segurança continuam iguais.
+Só a aparência muda. O que cada tela faz, os textos, as mensagens de erro e as regras de segurança continuam iguais. A tela de entrar só ganha o nome no topo e uma frase que já existe na página inicial.
 
 ## Sistema visual
 
@@ -30,16 +30,14 @@ Cada cor tem um nome pelo uso, e não pelo tom. O modo claro ou escuro continua 
 | `on-brand` | texto sobre `brand` | `#ffffff` | `#07291c` |
 | `field` | fundo do campo | `#ffffff` | `#17241e` |
 | `field-border` | borda de campo e de botão secundário | `#73877e` | `#71877d` |
-| `line` | linha que separa itens, só enfeite | `#d5e0da` | `#2b3b34` |
+| `line` | linha que separa itens e borda de cartão, só enfeite | `#d5e0da` | `#2b3b34` |
 | `surface` | fundo de destaque leve | `#eef6f2` | `#1a2822` |
 | `danger` | erro e exclusão | `#b3261e` | `#ffb4aa` |
 | `danger-strong` | o mesmo, com o mouse em cima | `#8c1d17` | `#ffd0c9` |
 | `on-danger` | texto sobre `danger` | `#ffffff` | `#4a0f0a` |
 | `danger-surface` | fundo do aviso de erro | `#fdeeec` | `#3a1a17` |
 | `success-surface` | fundo do aviso de sucesso | `#dff3e8` | `#173b2b` |
-| `panel` | fundo do painel dos elos | `#07573b` | `#0c3928` |
-| `link-light` | elo claro | `#a9dbc4` | `#74d3a9` |
-| `link-mid` | elo médio | `#2f9068` | `#226b4d` |
+| `brand-soft` | os elos de apoio, só enfeite. O elo principal usa `brand` | `#a9dbc4` | `#2b6b51` |
 
 O contraste foi medido: todo texto passa de 5,6:1 (o mínimo é 4,5:1), e a borda dos campos passa de 3,4:1 (o mínimo é 3:1).
 
@@ -49,6 +47,7 @@ Nunito, arredondada, no lugar da Geist. Vem pelo `next/font`, que já usamos: é
 
 | Uso | Tamanho | Peso |
 | --- | --- | --- |
+| Frase da tela de entrar | 48 px; 24 px abaixo de 960 px | 700 |
 | Título da página | 28 px | 700 |
 | Título de seção | 20 px | 700 |
 | Texto, campos e botões | 16 px | 400; rótulos e links 600; botões 700 |
@@ -58,8 +57,9 @@ Os tamanhos ficam em `rem`, para crescer com a letra que a pessoa escolheu no na
 
 ### Espaços e cantos
 
+- O fundo é liso, e o verde forte aparece só em botões, links, foco e no símbolo. Sem blocos grandes de cor.
 - Os espaços usam a escala do Tailwind, de 4 em 4 px. Entre o rótulo e o campo, 6 px; entre campos, 20 px; entre seções, 40 px. Na borda da tela do celular, 20 px.
-- Cantos de 10 px em botões, campos e avisos, e de 16 px em janelas. Sem sombras e sem degradês.
+- Cantos de 10 px em botões, campos e avisos, e de 16 px em janelas e cartões. Sem sombras e sem degradês.
 - As listas e as estatísticas têm densidade média: no computador, de 6 a 8 links visíveis de uma vez.
 
 ### Botões
@@ -88,18 +88,19 @@ Base, que aparece em todas as telas:
 
 - [ ] As cores, a fonte e os tipos de botão, campo, link e aviso ficam definidos em um lugar só.
 - [ ] Todas as telas passam a usar a fonte, o fundo e a cor de texto novos. O resto de cada tela só muda na etapa dela.
-- [ ] O `AuthForm` usa os botões, campos e avisos novos. Por isso, `/criar-conta` e `/confirmar-email` já mudam nesta etapa, mas ainda sem o painel.
+- [ ] O `AuthForm` usa os botões, campos e avisos novos. Por isso, `/criar-conta` e `/confirmar-email` já mudam nesta etapa, mas ainda sem o cartão, a frase e a corrente.
 - [ ] No modo de alto contraste do Windows, botões e campos continuam com a borda visível.
 
 Tela de entrar:
 
-- [ ] A partir de 960 px de largura, a tela se divide: o formulário e o rodapé à esquerda, e o painel dos elos à direita, na altura toda.
-- [ ] Abaixo de 960 px, é uma coluna só: o formulário, o painel com a corrente parada e o rodapé.
+- [ ] No topo aparecem o símbolo de dois elos e o nome "linkurto". Não é um link, e o leitor de tela lê só o nome.
+- [ ] A partir de 960 px de largura, são duas colunas, com até 1152 px no total: à esquerda, a frase "Encurte links longos e veja quantas vezes foram abertos." e a corrente; à direita, o formulário em um cartão de borda fina. O topo e o rodapé seguem a mesma largura.
+- [ ] Abaixo de 960 px, é uma coluna só, sem a borda do cartão: o topo, o formulário, a frase, a corrente parada e o rodapé.
 - [ ] Nada é cortado nem rola para o lado em 320 px de largura, com o texto em 200% ou com o zoom em 400%.
-- [ ] O painel é enfeite: o leitor de tela o ignora, e o Tab não para nele. A ordem do Tab continua a de hoje.
+- [ ] A corrente é enfeite: o leitor de tela a ignora. A frase é texto comum, e não um título. O Tab não para em nenhuma das duas, e a ordem dele continua a de hoje.
 - [ ] O erro de entrada mostra a mesma mensagem de hoje, no mesmo lugar, e os dois campos ficam com a borda de erro. O e-mail digitado continua lá, e a senha volta vazia.
 
-Animação do painel:
+Animação da corrente:
 
 - [ ] A partir de 960 px, ao abrir a tela, a URL vira a corrente em 3,6 segundos, uma vez só, e para.
 - [ ] Se a pessoa desligou as animações no aparelho, nada se mexe, e a corrente aparece pronta. Abaixo de 960 px, também.
@@ -111,8 +112,8 @@ Animação do painel:
 | --- | --- |
 | 0 a 1 s | uma cápsula com uma URL comprida de exemplo |
 | 1 a 2,2 s | a cápsula encolhe e mostra um link curto de exemplo |
-| 2,2 a 2,9 s | a cápsula engrossa, gira e vira um elo |
-| 2,9 a 3,6 s | os outros elos chegam e se encaixam |
+| 2,2 a 2,9 s | a cápsula engrossa e vira o elo do meio |
+| 2,9 a 3,6 s | os outros dois elos chegam e se encaixam |
 
 ## Etapas
 
@@ -121,8 +122,8 @@ Um PR para cada, nesta ordem. Cada um marca a própria linha aqui.
 | Etapa | Telas | Por que nesta ordem |
 | --- | --- | --- |
 | [ ] 1 | Base do sistema visual e `/entrar` | define tudo o que as outras usam |
-| [ ] 2 | `/criar-conta`, `/confirmar-email`, `/esqueci-a-senha` e `/nova-senha` | usam o mesmo formulário da 1. Ganham o painel com a corrente parada |
-| [ ] 3 | Página inicial: topo, formulário de encurtar, lista, e as janelas de editar e excluir | é a tela mais usada. Traz também o símbolo de dois elos, no topo e no ícone da aba |
+| [ ] 2 | `/criar-conta`, `/confirmar-email`, `/esqueci-a-senha` e `/nova-senha` | usam o mesmo formulário da 1. Ganham o topo, o cartão, a frase e a corrente, que fica parada |
+| [ ] 3 | Página inicial: topo, formulário de encurtar, lista, e as janelas de editar e excluir | é a tela mais usada. Traz também o símbolo no topo dela e no ícone da aba |
 | [ ] 4 | Estatísticas e aparelhos | usam os botões e a lista da 3. O gráfico passa para o verde |
 | [ ] 5 | `/conta` | repete os campos de senha da 2 e a janela da 3 |
 | [ ] 6 | `/denunciar`, `/privacidade`, e as telas de erro e de página não encontrada | são quase só texto |
@@ -144,10 +145,11 @@ As etapas 2 a 7 seguem este PRD e só precisam de outro se mudarem algo além da
 
 | Decisão | Motivo |
 | --- | --- |
-| Uma corrente, e não o desenho de um endereço encurtado | foram comparadas nove opções em uma prévia. "Link" quer dizer elo, e a corrente não tem texto para ficar desatualizado |
-| Verde, e não azul | passa confiança e diferencia o linkurto dos sistemas parecidos |
+| Uma corrente, e não o desenho de um endereço encurtado | foram comparadas onze opções em uma prévia. "Link" quer dizer elo, e a corrente não tem texto para ficar desatualizado |
+| Fundo claro com um cartão, e não a tela dividida com um painel verde | a primeira versão deste PRD tinha o painel. A referência passou a ser o [Short.io](https://short.io/pt), que é mais limpo: o formulário deixa de disputar atenção com um bloco de cor. Dele vem só o princípio, e não a marca, os textos ou o desenho |
+| Verde, e não azul | passa confiança. O tom é mais escuro que o do Short.io, para o texto branco do botão cumprir o contraste |
 | A animação toca uma vez, em menos de 5 segundos | acima disso, a WCAG exige um botão de pausa (critério 2.2.2) |
-| Sem animação em telas menores | o painel fica abaixo do formulário, e ela acabaria antes de ser vista |
+| Sem animação em telas menores | a corrente fica abaixo do formulário, e a animação acabaria antes de ser vista |
 | Cores com nome pelo uso | um nome já traz o claro e o escuro. Some a classe `dark:`, que hoje aparece 122 vezes |
 | Classes em comum no `globals.css`, com o Tailwind, e não uma biblioteca de componentes | são poucos tipos de botão e campo, e não precisa de dependência nova |
 | A URL da animação usa `exemplo.com`, e o link curto, só o nome linkurto | o domínio ainda não foi escolhido |
@@ -156,7 +158,7 @@ Este PRD conclui a etapa de layout citada nos PRDs [0010](0010-minha-conta.md), 
 
 ## Ameaças
 
-Nenhuma nova: só a aparência muda. Não há rota, dado, permissão nem regra nova, e as mensagens que escondem quem tem conta continuam iguais. A fonte e o desenho saem do próprio site, então os cabeçalhos de segurança não mudam. O painel só tem exemplos fixos.
+Nenhuma nova: só a aparência muda. Não há rota, dado, permissão nem regra nova, e as mensagens que escondem quem tem conta continuam iguais. A fonte e o desenho saem do próprio site, então os cabeçalhos de segurança não mudam. Os endereços da animação são exemplos fixos.
 
 ## Logs
 
@@ -166,7 +168,7 @@ Nenhuma linha nova: a mudança é só na tela, e nada passa a acontecer na API.
 
 | Risco | O que fazer |
 | --- | --- |
-| O rodapé fica no `layout.tsx`, fora da página, e na tela dividida precisa ficar só à esquerda | resolver na estrutura das páginas. Não usar `:has()` no `body` para saber se há painel: o Next.js mantém as páginas visitadas escondidas, e o painel de uma delas mudaria as outras |
+| O rodapé fica no `layout.tsx`, com 672 px para todas as telas, e em `/entrar` precisa da largura das duas colunas | resolver na estrutura das páginas. Não usar `:has()` no `body` para saber qual é a tela: o Next.js mantém as páginas visitadas escondidas, e uma delas mudaria as outras |
 | Pelo mesmo motivo, a animação pode tocar de novo quando a pessoa volta para `/entrar` | é aceitável, porque são 3,6 segundos e não atrapalha o formulário |
 | A prévia só foi testada no Chromium | na etapa 1, conferir à mão no Firefox e no WebKit, a base do Safari. Não entra na CI |
 | A troca de fonte muda a largura dos textos em telas ainda não refeitas | os testes de 360 px e de texto em 200% que já existem rodam em todas as etapas |
@@ -177,7 +179,7 @@ Nenhuma linha nova: a mudança é só na tela, e nada passa a acontecer na API.
 | --- | --- |
 | Acessibilidade de `/entrar` no claro e no escuro, no computador e no celular, vazia e com erro | `frontend/e2e/accessibility.spec.ts` |
 | Ordem do Tab e contorno de foco | `frontend/e2e/keyboard.spec.ts` |
-| Painel ao lado e embaixo, rodapé à esquerda e 320 px sem rolar para o lado | `frontend/e2e/auth.spec.ts` |
+| Frase e corrente ao lado e embaixo do formulário, e 320 px sem rolar para o lado | `frontend/e2e/auth.spec.ts` |
 | Animação: dura menos de 5 segundos, não existe com as animações desligadas nem no celular, não repete depois de um erro, e deixa digitar | `frontend/e2e/auth.spec.ts` |
 | Leitor de tela, alto contraste, Firefox e WebKit | à mão, com o resultado no PR |
 
