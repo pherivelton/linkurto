@@ -204,6 +204,8 @@ docker compose exec db psql -U encurtador -c "SELECT * FROM click_failures ORDER
 
 Com o disco cheio ou o banco fora do ar, nem a falha pode ser gravada: o motivo sai só no log do backend. O mesmo acontece se o banco demorar mais de 3 segundos também para gravar a falha, se todas as conexões continuarem ocupadas, e com os cliques que, em um pico de acessos, não conseguem a vez de gravar: o log diz `Cliques não gravados: muitos esperando a vez`, com a quantidade.
 
+Abrir um link também desiste de um banco lento: se uma consulta passar de 1 segundo, a resposta é um erro 500, e o motivo, `canceling statement due to statement timeout`, sai só no log. Uma queda do banco pode perder os cliques da última fração de segundo.
+
 ## Logs
 
 O backend escreve no terminal o que cada conta faz, o que ele recusa e o que falha. Cada linha tem uma mensagem fixa e os dados em campos:

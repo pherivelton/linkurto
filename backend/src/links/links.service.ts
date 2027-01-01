@@ -59,10 +59,14 @@ const MAX_WAITING = 1000;
 // um link já perdia alguns.
 const MAX_WAIT = 5000;
 // Quanto pode demorar cada comando da gravação de um clique ou da falha dele, em ms. Sem
-// isto, um comando lento prenderia a vaga sem fim. Não vale no COMMIT, e os comandos
-// somam. Passa dos 2 segundos do `lock_timeout`, em app.module.ts, para a falha de um
-// link preso continuar com o próprio código.
-const MAX_STATEMENT = 3000;
+// isto, um comando lento prenderia a vaga sem fim. Os comandos somam. Passa dos 2
+// segundos do `lock_timeout`, em app.module.ts, para a falha de um link preso continuar
+// com o próprio código.
+const MAX_WRITE = 3000;
+// O mesmo para cada leitura de quem abre um link, que não exige login. Também somam, até
+// 4. Fica bem abaixo do `connectTimeoutMS`, em app.module.ts: se a primeira já passa do
+// prazo, a conexão fica livre antes de quem espera por uma, como o login, desistir.
+const MAX_READ = 1000;
 
 // Vai no próprio comando que abre, muda ou apaga o link: conferir antes deixaria
 // um bloqueio passar no meio. "id" e o segundo "disabledAt" são da conta.
@@ -235,11 +239,13 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
     refuseGuessing: () => Promise<void>,
   ): Promise<string> {
     assertCode(code);
-    if (!(await this.links.existsBy({ code }))) throw linkNotFound();
-    await refuseGuessing();
-    const link = await this.links.findOneBy(activeLink(code));
-    if (!link) throw await this.unavailable(code);
-    return link.url;
+    return this.read(async (manager) => {
+      if (!(await manager.existsBy(Link, { code }))) throw linkNotFound();
+      await refuseGuessing();
+      const link = await manager.findOneBy(Link, activeLink(code));
+      if (!link) throw await unavailable(manager, code);
+      return link.url;
+    });
   }
 
   /**
@@ -268,7 +274,8 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
         await this.saveFailure(code, error as Error & { code?: string });
         return;
       }
-      if (!isActive) throw await this.unavailable(code);
+      if (!isActive)
+        throw await this.read((manager) => unavailable(manager, code));
     });
     // Só no log: uma linha no banco para cada um pesaria ainda mais nele.
     if (!hadTurn)
@@ -288,7 +295,8 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
   ): Promise<boolean> {
     const device = this.devices.describe(visitor);
     return this.links.manager.transaction(async (manager) => {
-      await limitStatements(manager);
+      await limitStatements(manager, MAX_WRITE);
+      await skipDiskWait(manager);
       // Outra operação pode prender o link. O `lock_timeout` de app.module.ts desiste:
       // melhor perder o clique do que não abrir.
       const { raw } = await manager
@@ -345,7 +353,8 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
     });
     try {
       await this.links.manager.transaction(async (manager) => {
-        await limitStatements(manager);
+        await limitStatements(manager, MAX_WRITE);
+        await skipDiskWait(manager);
         await manager.insert(ClickFailure, {
           linkCode,
           errorCode: code ?? null,
@@ -372,22 +381,44 @@ export class LinksService implements OnModuleInit, OnApplicationShutdown {
       : linkNotFound();
   }
 
-  /** Por que o código não abre: o link foi desativado, expirou ou não existe. */
-  private async unavailable(code: string): Promise<HttpException> {
-    if (await this.links.existsBy({ code, disabledAt: NOT_DISABLED }))
-      return new GoneException('Link expirado');
-    return (await this.links.existsBy({ code }))
-      ? new LinkDisabledException()
-      : linkNotFound();
+  /** As leituras da rota pública: cada comando tem prazo. */
+  private read<T>(run: (manager: EntityManager) => Promise<T>): Promise<T> {
+    return this.links.manager.transaction(async (manager) => {
+      await limitStatements(manager, MAX_READ);
+      return run(manager);
+    });
   }
+}
+
+/** Por que o código não abre: o link foi desativado, expirou ou não existe. */
+async function unavailable(
+  manager: EntityManager,
+  code: string,
+): Promise<HttpException> {
+  if (await manager.existsBy(Link, { code, disabledAt: NOT_DISABLED }))
+    return new GoneException('Link expirado');
+  return (await manager.existsBy(Link, { code }))
+    ? new LinkDisabledException()
+    : linkNotFound();
 }
 
 /**
  * LOCAL: acaba com a transação. Na conexão, cancelaria a limpeza e a exclusão de uma
  * conta grande, que podem demorar mais.
  */
-async function limitStatements(manager: EntityManager): Promise<void> {
-  await manager.query(`SET LOCAL statement_timeout = ${MAX_STATEMENT}`);
+async function limitStatements(
+  manager: EntityManager,
+  ms: number,
+): Promise<void> {
+  await manager.query(`SET LOCAL statement_timeout = ${ms}`);
+}
+
+/**
+ * O COMMIT não tem prazo, e esperar um disco lento prenderia a vaga. Em troca, uma queda do
+ * banco perde os cliques da última fração de segundo. Só para o que pode se perder.
+ */
+async function skipDiskWait(manager: EntityManager): Promise<void> {
+  await manager.query('SET LOCAL synchronous_commit = off');
 }
 
 /** Usa o índice. O custo cresce com os cliques de 24 horas, até uns 4 ms no teto. */
