@@ -1238,18 +1238,56 @@ describe('Links (e2e)', () => {
         ]);
       }, 15_000);
 
-      it('o prazo de um clique não fica nas conexões, que a limpeza também usa', async () => {
+      // O banco só aceita as linhas de uma transação que não espera o disco.
+      const NO_DISK_WAIT = "current_setting('synchronous_commit') = 'off'";
+
+      it('o clique não espera o disco do banco', async () => {
+        const { id, code } = await createLink('https://nestjs.com');
+
+        await whileFailing(async () => {
+          await open(code).expect(302);
+        }, NO_DISK_WAIT);
+
+        expect(await savedClicks()).toEqual([{ linkId: id, referrer: null }]);
+      });
+
+      it('guardar o motivo também não espera o disco', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        const db = app.get(DataSource);
+
+        await whileFailing(async () => {
+          await db.query(
+            `ALTER TABLE click_failures ADD CONSTRAINT disco CHECK (${NO_DISK_WAIT})`,
+          );
+          try {
+            await open(code, 'https://falha.com/').expect(302);
+          } finally {
+            await db.query('ALTER TABLE click_failures DROP CONSTRAINT disco');
+          }
+        });
+
+        expect(await savedFailures()).toEqual([
+          expect.objectContaining({ linkCode: code, errorCode: '23514' }),
+        ]);
+      });
+
+      it('os ajustes de um clique não ficam nas conexões, que o resto também usa', async () => {
         const { code } = await createLink('https://nestjs.com');
         await open(code).expect(302);
 
         // Ao mesmo tempo, para passar por todas as conexões.
         const db = app.get(DataSource);
-        const timeouts = await Promise.all(
-          Array.from({ length: 10 }, () => db.query('SHOW statement_timeout')),
+        const settings = await Promise.all(
+          Array.from({ length: 10 }, () =>
+            db.query(
+              `SELECT current_setting('statement_timeout') AS timeout,
+                 current_setting('synchronous_commit') AS "waitsDisk"`,
+            ),
+          ),
         );
 
-        expect(timeouts.flat()).toEqual(
-          Array(10).fill({ statement_timeout: '0' }),
+        expect(settings.flat()).toEqual(
+          Array(10).fill({ timeout: '0', waitsDisk: 'on' }),
         );
       });
 
@@ -1390,6 +1428,79 @@ describe('Links (e2e)', () => {
         log.mockRestore();
       }
     }, 15_000);
+
+    describe('com o banco lento para ler', () => {
+      /** Troca a tabela por uma visão que só mostra os links que cumprem `check`. */
+      const whileReading = async (check: string, run: () => Promise<void>) => {
+        const db = app.get(DataSource);
+        await db.query('ALTER TABLE links RENAME TO fora');
+        try {
+          await db.query(
+            `CREATE VIEW links AS SELECT * FROM fora WHERE ${check}`,
+          );
+          await run();
+        } finally {
+          await db.query('DROP VIEW IF EXISTS links');
+          await db.query('ALTER TABLE fora RENAME TO links');
+        }
+      };
+
+      it('abrir links desiste e solta as conexões, e outra pessoa consegue entrar', async () => {
+        const { code } = await createLink('https://nestjs.com');
+        const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+        const other = app.get(DataSource).createQueryRunner();
+        await other.connect();
+        try {
+          // Sem o prazo, as leituras prenderiam as conexões por mais tempo do que os
+          // 3 segundos que o login espera por uma.
+          await whileReading("pg_sleep(4)::text = ''", async () => {
+            const opened = Array.from({ length: 12 }, () =>
+              open(code).expect(500).then(),
+            );
+            await expect
+              .poll(async () => {
+                const [{ slow }] = await other.manager.query<
+                  { slow: number }[]
+                >(
+                  `SELECT count(*)::int AS slow FROM pg_stat_activity
+                   WHERE datname = current_database() AND wait_event = 'PgSleep'`,
+                );
+                return slow;
+              })
+              .toBe(9); // Todas, menos a deste teste.
+            await request(app.getHttpServer())
+              .post('/auth/sign-in')
+              .send({ email: 'ze@exemplo.com', password: 'Girafa-azul-toca-7' })
+              .expect(200);
+            await Promise.all(opened);
+          });
+        } finally {
+          await other.release();
+          log.mockRestore();
+        }
+      }, 20_000);
+
+      it('descobrir por que um clique não valeu tem o mesmo prazo', async () => {
+        const { code } = await createLink('https://nestjs.com');
+
+        // Só quem lê com o prazo vê o link: o clique não o acha, e o motivo sim.
+        await whileReading(
+          "current_setting('statement_timeout') = '1s'",
+          async () => {
+            await expect(
+              app
+                .get(LinksService)
+                .registerClick(
+                  code,
+                  null,
+                  { deviceId: randomUUID(), ip: null, userAgent: undefined },
+                  () => Promise.resolve(true),
+                ),
+            ).rejects.toThrow(GoneException);
+          },
+        );
+      });
+    });
 
     it('sem conexão livre no banco, o pedido falha em vez de esperar para sempre', async () => {
       const { code } = await createLink('https://nestjs.com');
