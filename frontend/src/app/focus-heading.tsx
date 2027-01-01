@@ -22,9 +22,11 @@ export function FocusHeading() {
     const headings = document.querySelectorAll<HTMLElement>(
       sameList ? "h1, #seus-links" : "h1",
     );
-    [...headings]
-      .findLast((heading) => heading.checkVisibility())
-      ?.focus({ preventScroll: true });
+    const heading = [...headings].findLast((heading) =>
+      heading.checkVisibility(),
+    );
+    // O h1 já fica no alto da tela. O da lista pode estar fora dela.
+    heading?.focus({ preventScroll: heading.matches("h1") });
   }, [page, path]);
 
   return null;

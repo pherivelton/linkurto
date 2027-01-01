@@ -110,6 +110,7 @@ Nenhuma linha nova: listar é uma leitura, que a regra **Logs** não registra, e
 
 - "Voltar para seus links", nas estatísticas, leva à primeira página, e não à que a pessoa estava. O "voltar" do navegador leva à certa.
 - Um link criado em outra aba só aparece na primeira página.
+- Com a janela de editar ou excluir aberta, o "voltar" do navegador troca a lista por trás dela, e a janela continua aberta, com o nome do link certo. Os avisos "Link excluído" e "Link atualizado" também continuam na tela ao trocar de página.
 
 ## Testes
 

@@ -444,6 +444,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/");
       await expect(page.getByText(/Muitas consultas/)).toBeVisible();
       await expectAccessible(page);
+
+      await page.goto("/?after=1");
+      await expect(
+        page.getByRole("link", { name: "Ver os mais novos" }),
+      ).toBeVisible();
+      await expectAccessible(page);
     });
 
     test("lista em páginas, com uma vazia e uma que não existe", async ({

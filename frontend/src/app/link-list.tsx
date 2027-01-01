@@ -16,6 +16,7 @@ export async function LinkList({
   const after = (await searchParams).after?.toString();
   const result = await listLinks(after);
   const page = result && "data" in result ? result.data : null;
+  const message = page && pageMessage(page, after);
 
   return (
     <>
@@ -25,7 +26,8 @@ export async function LinkList({
         role="status"
         className="text-sm text-zinc-600 empty:sr-only dark:text-zinc-400"
       >
-        {page && pageMessage(page, after)}
+        {/* Com o after na key, um texto igual volta a ser anunciado. */}
+        {message && <span key={after}>{message}</span>}
       </p>
       {page ? (
         <Links page={page} isFirst={!after} />

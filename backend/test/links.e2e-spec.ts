@@ -252,7 +252,9 @@ describe('Links (e2e)', () => {
     it('lista 60 vezes por minuto, sem gastar os outros limites', async () => {
       const { id } = await createLink('https://nestjs.com');
 
-      const { accepted, refused } = await repeat(65, () => ana.get('/links'));
+      const { accepted, refused } = await repeat(65, (i) =>
+        ana.get(i % 2 ? '/links' : `/links?after=${id}`),
+      );
 
       expect(accepted).toBe(60);
       expect(refused).toHaveLength(5);

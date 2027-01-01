@@ -79,6 +79,7 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
   }
   const link = result.data;
   const { deviceCount, devices, nextCursor } = link;
+  const message = pageMessage(link, after);
 
   return (
     <>
@@ -104,7 +105,8 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
           role="status"
           className="text-sm text-zinc-600 empty:sr-only dark:text-zinc-400"
         >
-          {pageMessage(link, after)}
+          {/* Com o after na key, um texto igual volta a ser anunciado. */}
+          {message && <span key={after}>{message}</span>}
         </p>
         {deviceCount === 0 ? (
           <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">

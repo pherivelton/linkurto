@@ -40,8 +40,12 @@ export function CreateLinkForm() {
   const [state, formAction, pending] = useActionState(
     async (previous: FormState, formData: FormData) => {
       const result = await submit(previous, formData);
-      // O link novo aparece na primeira página da lista.
-      if (result.created && location.search) router.push("/");
+      // O link novo aparece na primeira página da lista. Com a API lenta, a pessoa
+      // já pode estar em outra tela, e de lá não é para sair.
+      if (result.created && location.pathname === "/" && location.search)
+        // Sem scroll, que esconderia o aviso "Link criado". O foco, que vai para o
+        // título da lista, o traz para a tela.
+        router.push("/", { scroll: false });
       return result;
     },
     {},

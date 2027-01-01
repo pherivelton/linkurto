@@ -166,6 +166,29 @@ test("com mais de 100 links, o teclado chega a todos em 360 px", async ({
     .toBeLessThan(100);
 });
 
+test("da segunda página para a terceira, o aviso é lido de novo", async ({
+  page,
+}) => {
+  await fillList(email, 201);
+  await page.goto("/");
+  const { items, status, next } = listOf(page);
+  await next.click();
+  await expect(items.first()).toContainText("https://exemplo.com/101");
+
+  // O texto é o mesmo: o leitor de tela só o repete se ele for recriado, e dentro
+  // de um elemento que já estava na página.
+  await status.evaluate((element) => {
+    element.setAttribute("data-old", "");
+    element.firstElementChild?.setAttribute("data-old", "");
+  });
+  await next.click();
+
+  await expect(items).toHaveCount(1);
+  await expect(page.locator("[role=status][data-old] > :not([data-old])")).toHaveText(
+    "Continuação da lista, com os links mais antigos.",
+  );
+});
+
 test("editar e excluir na segunda página não saem dela", async ({ page }) => {
   await fillList(email, 102);
   await page.goto("/");
@@ -200,21 +223,25 @@ test("criar um link na segunda página volta para a primeira", async ({
   page,
 }) => {
   await fillList(email, 101);
+  // Uma tela baixa, como com zoom: do primeiro campo, não se vê o título da lista.
+  await page.setViewportSize({ width: 360, height: 400 });
   await page.goto("/");
   const { title, items, next } = listOf(page);
   await next.click();
   await expect(items).toHaveCount(1);
 
-  await page.getByLabel("URL para encurtar").fill("https://nextjs.org/docs");
-  await page.getByRole("button", { name: "Encurtar" }).click();
+  const field = page.getByLabel("URL para encurtar");
+  await field.fill("https://nextjs.org/docs");
+  await field.press("Enter");
 
   await expect(items).toHaveCount(100);
   await expect(items.first()).toContainText("https://nextjs.org/docs");
   await expect(page).toHaveURL("/");
   await expect(title).toBeFocused();
-  await expect(page.locator("form").getByRole("status")).toContainText(
-    "Link criado",
-  );
+  await expect(title).toBeInViewport();
+  const created = page.locator("form").getByRole("status");
+  await expect(created).toContainText("Link criado");
+  await expect(created).toBeInViewport();
 });
 
 test("uma página que não existe avisa, e o resto funciona", async ({ page }) => {
