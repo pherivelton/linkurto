@@ -414,6 +414,18 @@ describe('Aparelhos (e2e)', () => {
         expect(await totalClicks()).toBe(3);
       });
 
+      it('com 50.000 cliques gravados na conta em 24 horas, nenhum novo entra', async () => {
+        const other = await createLink('https://nextjs.org');
+        await query(
+          'INSERT INTO clicks ("linkId") SELECT $1 FROM generate_series(1, 50000)',
+          [other.id],
+        );
+
+        await open().expect(302);
+
+        expect(await savedDevices()).toEqual([]);
+      }, 20_000); // Grava 50 mil linhas.
+
       it('24 horas depois, o endereço pode acrescentar de novo', async () => {
         await openMany(20);
 
