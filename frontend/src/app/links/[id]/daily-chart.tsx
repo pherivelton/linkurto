@@ -19,7 +19,7 @@ function axisStep(max: number): number {
 export function DailyChart({ days }: { days: LinkStats["days"] }) {
   const step = axisStep(Math.max(...days.map(({ clicks }) => clicks)));
   return (
-    <figure className="flex flex-col gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+    <figure className="flex flex-col gap-2 text-sm text-muted">
       <div aria-hidden="true" className="flex gap-2 pt-2">
         <div className="flex h-40 flex-col justify-between text-right tabular-nums">
           {[step * 2, step, 0].map((tick) => (
@@ -35,7 +35,7 @@ export function DailyChart({ days }: { days: LinkStats["days"] }) {
               {[step * 2, step, 0].map((tick) => (
                 <div
                   key={tick}
-                  className="h-0 border-t border-zinc-200 dark:border-zinc-800"
+                  className="h-0 border-t border-line"
                 />
               ))}
             </div>
@@ -49,13 +49,13 @@ export function DailyChart({ days }: { days: LinkStats["days"] }) {
                 >
                   <div
                     style={{ height: `${(clicks / (step * 2)) * 100}%` }}
-                    className="w-full max-w-6 rounded-t-sm bg-blue-600 group-hover:bg-blue-800 dark:bg-blue-500 dark:group-hover:bg-blue-300 forced-colors:bg-[CanvasText]!"
+                    className="w-full max-w-6 rounded-t-sm bg-brand group-hover:bg-brand-strong forced-colors:bg-[CanvasText]!"
                   />
                 </div>
               ))}
             </div>
           </div>
-          <div className="flex justify-between pt-2 tabular-nums">
+          <div className="flex flex-wrap justify-between gap-x-2 pt-2 tabular-nums">
             <span>{formatDay(days[0].date).slice(0, 5)}</span>
             <span>{formatDay(days[days.length - 1].date).slice(0, 5)}</span>
           </div>

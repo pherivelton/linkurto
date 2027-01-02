@@ -492,6 +492,30 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("aparelhos, com o aviso de esperar", async ({ page }) => {
+      const { id } = await createLink(page, "https://nestjs.com/");
+      await Promise.all(
+        Array.from({ length: 60 }, () => api(page, `/links/${id}/devices`)),
+      );
+      await page.goto(`/links/${id}/aparelhos`);
+      await expect(page.getByText(/^Muitas consultas/)).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("no celular, as estatísticas e os aparelhos", async ({ page }) => {
+      const { id, code } = await createLink(page, "https://nestjs.com/");
+      await page.request.get(`${API}/${code}`, { maxRedirects: 0 });
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto(`/links/${id}`);
+      await page.getByText("Ver os números em uma tabela").click();
+      await expect(page.getByRole("table")).toHaveCount(2);
+      await expectAccessible(page);
+
+      await page.goto(`/links/${id}/aparelhos`);
+      await expect(page.getByRole("listitem")).toHaveCount(1);
+      await expectAccessible(page);
+    });
+
     test("lista, com o aviso de esperar", async ({ page }) => {
       await Promise.all(Array.from({ length: 60 }, () => api(page, "/links")));
       await page.goto("/");

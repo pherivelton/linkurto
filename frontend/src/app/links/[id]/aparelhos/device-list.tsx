@@ -14,10 +14,10 @@ const TYPES: Record<string, string> = {
 export function DeviceList({ devices }: { devices: Device[] }) {
   return (
     // O Safari ignora a lista sem marcadores; o role a devolve ao VoiceOver.
-    <ul role="list" className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <ul role="list" className="divide-y divide-line">
       {devices.map((device) => (
         <li key={device.id} className="flex flex-col gap-3 py-5">
-          <h2 className="font-semibold break-words">{deviceName(device)}</h2>
+          <h2 className="font-bold break-words">{deviceName(device)}</h2>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
             <Detail name="Último acesso">
               <LocalTime date={device.lastSeenAt} />
@@ -44,7 +44,7 @@ export function DeviceList({ devices }: { devices: Device[] }) {
 function Detail({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-zinc-600 dark:text-zinc-400">{name}</dt>
+      <dt className="break-words hyphens-auto text-muted">{name}</dt>
       <dd className="break-words">{children ?? "Desconhecido"}</dd>
     </div>
   );

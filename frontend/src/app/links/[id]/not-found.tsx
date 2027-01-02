@@ -2,7 +2,7 @@ import { BackLink } from "../../back-link";
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-10 sm:py-16">
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 pt-5 pb-8">
       <BackLink />
       {/* Entra no lugar da página já aberta: sem o alert, ninguém ouviria. */}
       <div role="alert" className="flex flex-col gap-4">

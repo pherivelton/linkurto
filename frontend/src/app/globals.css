@@ -83,7 +83,7 @@ body {
 @layer components {
   /* O h1 recebe o foco sozinho ao trocar de página, e por isso não o mostra. */
   .title {
-    @apply text-[1.75rem] leading-tight font-bold outline-none;
+    @apply text-[1.75rem] leading-tight font-bold break-words outline-none;
   }
 
   /* A borda transparente aparece no alto contraste, que tira o fundo. Apagado, o

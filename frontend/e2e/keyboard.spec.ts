@@ -1,11 +1,30 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { API } from "../playwright.config";
 import { createLink, emptyList, signIn } from "./api";
 
 test.use({ viewport: { width: 360, height: 740 } });
 test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
+
+async function expectOutline(page: Page) {
+  // No botão do calendário, o foco fica dentro do campo.
+  const focused = page.locator(":focus, input:focus-within");
+  await expect(focused).toHaveCSS("outline", "3px solid rgb(10, 107, 74)");
+  await expect(focused).toHaveCSS("outline-offset", "2px");
+}
+
+/** Passa por tudo até chegar ao último, e confere o contorno de cada um. */
+async function tabTo(page: Page, last: Locator) {
+  for (let presses = 0; presses < 20; presses++) {
+    await page.keyboard.press("Tab");
+    await expectOutline(page);
+    if (await last.evaluate((element) => element === document.activeElement))
+      return;
+  }
+  throw new Error("O Tab não chegou ao último elemento.");
+}
 
 test("cria, copia, edita e exclui só com o teclado, em 360 px", async ({
   page,
@@ -154,39 +173,41 @@ test("na página inicial e nas janelas, o Tab mostra o contorno", async ({
   await createLink(page, "https://nestjs.com/");
   await page.goto("/");
   await expect(page.getByRole("button", { name: /^Excluir/ })).toBeVisible();
-  // No botão do calendário, o foco fica dentro do campo.
-  const focused = page.locator(":focus, input:focus-within");
-  const expectOutline = async () => {
-    await expect(focused).toHaveCSS("outline", "3px solid rgb(10, 107, 74)");
-    await expect(focused).toHaveCSS("outline-offset", "2px");
-  };
-  /** Passa por tudo até chegar ao último. */
-  const tabTo = async (last: Locator) => {
-    for (let presses = 0; presses < 20; presses++) {
-      await page.keyboard.press("Tab");
-      await expectOutline();
-      if (await last.evaluate((element) => element === document.activeElement))
-        return;
-    }
-    throw new Error("O Tab não chegou ao último elemento.");
-  };
 
-  await tabTo(page.getByRole("button", { name: /^Editar/ }));
+  await tabTo(page, page.getByRole("button", { name: /^Editar/ }));
   await page.keyboard.press("Enter");
-  await expectOutline();
-  await tabTo(page.getByRole("button", { name: "Salvar" }));
+  await expectOutline(page);
+  await tabTo(page, page.getByRole("button", { name: "Salvar" }));
   await page.keyboard.press("Escape");
 
-  await tabTo(page.getByRole("button", { name: /^Excluir/ }));
+  await tabTo(page, page.getByRole("button", { name: /^Excluir/ }));
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
-  await expectOutline();
-  await tabTo(dialog.getByRole("button", { name: "Excluir" }));
+  await expectOutline(page);
+  await tabTo(page, dialog.getByRole("button", { name: "Excluir" }));
   await page.keyboard.press("Enter");
   // O aviso também recebe o foco.
   await expect(page.getByText(/^Link excluído/)).toBeFocused();
-  await expectOutline();
+  await expectOutline(page);
+});
+
+test("nas estatísticas e nos aparelhos, o Tab mostra o contorno", async ({
+  page,
+}) => {
+  const { id, code } = await createLink(page, "https://nestjs.com/");
+  await page.request.get(`${API}/${code}`, { maxRedirects: 0 });
+  const last = page.getByRole("link", { name: "Privacidade" });
+
+  await page.goto(`/links/${id}`);
+  await expect(page.getByRole("figure")).toBeVisible();
+  await tabTo(page, page.getByText("Ver os números em uma tabela"));
+  await tabTo(page, last);
+
+  await page.goto(`/links/${id}/aparelhos`);
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await tabTo(page, page.getByRole("link", { name: /DB-IP/ }));
+  await tabTo(page, last);
 });
 
 test("o título da lista recebe o foco sem contorno", async ({ page }) => {

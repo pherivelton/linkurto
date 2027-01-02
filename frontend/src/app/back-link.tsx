@@ -9,7 +9,7 @@ export function BackLink({
   return (
     <Link
       href={href}
-      className="self-start text-sm font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-400"
+      className="link self-start text-sm"
     >
       {children}
     </Link>
