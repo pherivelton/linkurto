@@ -236,6 +236,14 @@ test("o rodapé acompanha a largura de cada tela", async ({ page }) => {
   await page.goto("/");
   await expect.poll(width).toBe(896);
   expect((await page.getByRole("main").boundingBox())!.width).toBe(896);
+
+  const { id } = await createLink(page, "https://nestjs.com/");
+  for (const path of [`/links/${id}`, `/links/${id}/aparelhos`]) {
+    await page.goto(path);
+    await expect(page.getByText(/^Nenhum/)).toBeVisible();
+    await expect.poll(width).toBe(896);
+    expect((await page.getByRole("main").boundingBox())!.width).toBe(896);
+  }
 });
 
 for (const [name, width, style] of [

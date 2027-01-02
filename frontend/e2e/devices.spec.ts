@@ -257,10 +257,17 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
     await expect(main.locator("img")).toHaveCount(0);
     expect(calls).toEqual(["/links/5/devices"]);
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    const overflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+    expect(await overflow()).toBeLessThanOrEqual(0);
+
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    for (const width of [320, 960]) {
+      await page.setViewportSize({ width, height: 740 });
+      expect(await overflow(), `${width} px, em 200%`).toBeLessThanOrEqual(0);
+    }
   } finally {
     fake.close();
   }

@@ -16,17 +16,17 @@ export default function DevicesPage({
   searchParams,
 }: DevicesPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:py-16">
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 pt-5 pb-8">
       {/* O endereço só é conhecido na visita; o espaço evita que a página pule. */}
       <Suspense fallback={<div className="h-5" />}>
         <BackToStats params={params} />
       </Suspense>
-      <h1 tabIndex={-1} className="text-3xl font-semibold tracking-tight">
+      <h1 tabIndex={-1} className="title hyphens-auto">
         Aparelhos
       </h1>
       <Suspense
         fallback={
-          <p className="text-zinc-600 dark:text-zinc-400">
+          <p className="text-muted">
             Carregando aparelhos…
           </p>
         }
@@ -68,7 +68,7 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
           <p
             key={`error-${after}`}
             role="alert"
-            className="text-red-700 dark:text-red-400"
+            className="notice-error"
           >
             {result.error}
           </p>
@@ -84,17 +84,17 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <p className="font-medium break-all">{shortUrl(link.code)}</p>
-        <p className="text-sm break-all text-zinc-700 dark:text-zinc-300">
+        <p className="font-semibold break-all">{shortUrl(link.code)}</p>
+        <p className="text-sm break-all">
           {link.url}
         </p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           {clicksLabel(link.total)} no total
         </p>
       </div>
-      <div key="summary" className="flex flex-col gap-1">
+      <div key="summary" className="mt-4 flex flex-col gap-1">
         {deviceCount > 0 && (
-          <p className="text-lg font-semibold">
+          <p className="text-xl font-bold">
             {deviceCount.toLocaleString("pt-BR")}{" "}
             {deviceCount === 1 ? "aparelho" : "aparelhos"} nos últimos 30 dias
           </p>
@@ -103,19 +103,19 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
         <p
           key="page"
           role="status"
-          className="text-sm text-zinc-600 empty:sr-only dark:text-zinc-400"
+          className="text-sm text-muted empty:sr-only"
         >
           {/* Com o after na key, um texto igual volta a ser anunciado. */}
           {message && <span key={after}>{message}</span>}
         </p>
         {deviceCount === 0 ? (
-          <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+          <p className="rounded-2xl bg-surface p-6 text-center text-muted">
             {link.total === 0
               ? "Nenhum aparelho abriu este link ainda."
               : "Nenhum aparelho para mostrar. Os cliques deste link são de antes deste registro, de mais de 30 dias atrás ou de aparelhos acima do limite de novos por dia."}
           </p>
         ) : (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted">
             A cidade, o estado e a localização são estimados pelo IP e podem
             estar errados, principalmente no celular ou com VPN. Fonte:{" "}
             <a
@@ -123,7 +123,7 @@ async function Devices({ params, searchParams }: DevicesPageProps) {
               lang="en"
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-400"
+              className="link"
             >
               IP Geolocation by DB-IP
             </a>

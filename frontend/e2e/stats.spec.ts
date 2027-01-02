@@ -119,22 +119,75 @@ test("sem cliques no período, mostra uma mensagem e não um gráfico", async ({
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("30 dias e uma origem longa cabem em 320 px", async ({ page }) => {
-  const { id, code } = await createLink(
+for (const [width, style] of [
+  [320, ""],
+  [320, "html { font-size: 200% }"],
+  [960, "html { font-size: 200% }"],
+] as const) {
+  test(`30 dias e uma origem longa cabem em ${width} px${style && ", com o texto em 200%"}`, async ({
     page,
-    `https://exemplo.com/${"a".repeat(500)}`,
-  );
-  await visit(page, code, `https://${"sub.".repeat(55)}exemplo.com/`);
-  await page.setViewportSize({ width: 320, height: 740 });
+  }) => {
+    const { id, code } = await createLink(
+      page,
+      `https://exemplo.com/${"a".repeat(500)}`,
+    );
+    await visit(page, code, `https://${"sub.".repeat(55)}exemplo.com/`);
+    await page.setViewportSize({ width, height: 740 });
 
-  await page.goto(`/links/${id}?days=30`);
+    await page.goto(`/links/${id}?days=30`);
 
-  await expect(page.getByRole("figure")).toBeVisible();
-  await page.getByText("Ver os números em uma tabela").click();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("figure")).toBeVisible();
+    if (style) await page.addStyleTag({ content: style });
+    await page.getByText("Ver os números em uma tabela").click();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const [colorScheme, brand] of [
+  ["light", "rgb(10, 107, 74)"],
+  ["dark", "rgb(116, 211, 169)"],
+] as const) {
+  test(`o gráfico e os botões usam as cores do sistema visual, no tema ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const { id, code } = await createLink(page, "https://nestjs.com/");
+    await visit(page, code);
+    await page.goto(`/links/${id}`);
+
+    const bar = page.getByTitle(`${today()}: 1 clique`).locator("div");
+    await expect(bar).toHaveCSS("background-color", brand);
+    await expect(period(page, "30 dias")).toHaveCSS("background-color", brand);
+    for (const link of [
+      period(page, "7 dias"),
+      page.getByRole("link", { name: "Ver aparelhos" }),
+    ])
+      await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    for (const link of [
+      period(page, "7 dias"),
+      period(page, "30 dias"),
+      page.getByRole("link", { name: "Ver aparelhos" }),
+    ])
+      await expect(link).toHaveCSS("height", "36px");
+  });
+}
+
+test("no alto contraste, o gráfico e o período escolhido continuam visíveis", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  const { id, code } = await createLink(page, "https://nestjs.com/");
+  await visit(page, code);
+  await page.goto(`/links/${id}`);
+
+  const bar = page.getByTitle(`${today()}: 1 clique`).locator("div");
+  await expect(bar).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(period(page, "30 dias")).toHaveCSS("text-decoration-line", "underline");
+  await expect(period(page, "7 dias")).toHaveCSS("text-decoration-line", "none");
+  await expect(period(page, "7 dias")).toHaveCSS("border-width", "1px");
 });
 
 test("um link excluído em outra aba avisa o leitor de tela", async ({
