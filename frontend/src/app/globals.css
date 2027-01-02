@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* O sistema visual do PRD 0018. Cada cor tem o nome do uso, e não do tom, e já
-   traz o claro e o escuro: nas telas novas, não use "dark:". */
+   traz o claro e o escuro: não use "dark:". */
 :root {
   --background: #ffffff;
   --foreground: #14261e;

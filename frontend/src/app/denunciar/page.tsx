@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "Denunciar um link" };
 
 export default function ReportPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 sm:py-16 [&_h2]:text-lg [&_h2]:font-semibold [&_section]:flex [&_section]:flex-col [&_section]:gap-2 [&_ul]:list-disc [&_ul]:pl-5">
-      <h1 tabIndex={-1} className="text-3xl font-semibold tracking-tight">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-5 pt-5 pb-8 [&_h2]:text-xl [&_h2]:font-bold [&_section]:mt-4 [&_section]:flex [&_section]:flex-col [&_section]:gap-3 [&_ul]:list-disc [&_ul]:pl-5">
+      <h1 tabIndex={-1} className="title hyphens-auto">
         Denunciar um link
       </h1>
       <p>

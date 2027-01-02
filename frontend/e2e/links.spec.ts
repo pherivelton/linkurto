@@ -441,6 +441,36 @@ test("um clique duplo cria um link só", async ({ page }) => {
   expect(links).toHaveLength(1);
 });
 
+for (const [colorScheme, brand, muted] of [
+  ["light", "rgb(10, 107, 74)", "rgb(75, 97, 88)"],
+  ["dark", "rgb(116, 211, 169)", "rgb(165, 187, 177)"],
+] as const) {
+  test(`as telas de erro usam o sistema visual, no tema ${colorScheme}`, { tag: "@sem-api" }, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const path of ["/", "/conta", "/links/5", "/links/5/aparelhos"]) {
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await page.goto(`${WEB_SEM_API}${path}`);
+      const button = page.getByRole("button", { name: "Tentar de novo" });
+      await expect(button).toHaveCSS("height", "48px");
+      await expect(button).toHaveCSS("background-color", brand);
+      await expect(page.getByText(/^A API não respondeu/)).toHaveCSS("color", muted);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", "28px");
+      // A mesma largura da tela que falhou.
+      for (const role of ["main", "contentinfo"] as const)
+        expect((await page.getByRole(role).boundingBox())!.width).toBe(896);
+
+      await page.setViewportSize({ width: 320, height: 740 });
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        path,
+      ).toBeLessThanOrEqual(320);
+    }
+  });
+}
+
 test("com a API ainda fora do ar, tentar de novo mantém o aviso", { tag: "@sem-api" }, async ({
   page,
 }) => {

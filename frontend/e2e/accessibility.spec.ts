@@ -446,6 +446,32 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("página não encontrada", async ({ page }) => {
+      await page.goto("/nao-existe");
+      await expect(
+        page.getByRole("heading", { name: "Página não encontrada" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("no celular, os textos e as telas de não encontrado", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      for (const [path, title] of [
+        ["/privacidade", "Privacidade"],
+        ["/denunciar", "Denunciar um link"],
+        ["/nao-existe", "Página não encontrada"],
+        ["/links/abc", "Link não encontrado"],
+      ]) {
+        await page.goto(path);
+        await expect(
+          page.getByRole("heading", { level: 1, name: title }),
+        ).toBeVisible();
+        await expectAccessible(page);
+      }
+    });
+
     test("link inexistente", async ({ page }) => {
       const response = await page.goto(`${API}/naoexiste`);
       expect(response?.status()).toBe(404);
@@ -586,6 +612,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         page.getByRole("button", { name: "Tentar de novo" }),
       ).toBeVisible();
+      await expectAccessible(page);
+
+      await page.setViewportSize({ width: 360, height: 740 });
       await expectAccessible(page);
     });
   });

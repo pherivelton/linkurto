@@ -227,6 +227,7 @@ test("o rodapé acompanha a largura de cada tela", async ({ page }) => {
   await page.getByRole("link", { name: "Privacidade" }).click();
   await expect(page).toHaveURL("/privacidade");
   await expect.poll(width).toBe(672);
+  expect((await page.getByRole("main").boundingBox())!.width).toBe(672);
 
   await page.goBack();
   await expect(page).toHaveURL("/entrar");

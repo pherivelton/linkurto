@@ -253,6 +253,18 @@ test("em /conta e na janela de excluir, o Tab segue a tela e mostra o contorno",
   ]);
 });
 
+test("nas telas de texto e na de página não encontrada, o Tab mostra o contorno", async ({
+  page,
+}) => {
+  for (const path of ["/privacidade", "/denunciar", "/nao-existe"]) {
+    await page.goto(path);
+    await tabTo(
+      page,
+      page.getByRole("contentinfo").getByRole("link", { name: "Privacidade" }),
+    );
+  }
+});
+
 test("o título da lista recebe o foco sem contorno", async ({ page }) => {
   await page.goto("/?after=1");
   await page.getByRole("link", { name: "Ver os mais novos" }).press("Enter");

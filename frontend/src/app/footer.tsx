@@ -18,7 +18,7 @@ export function Footer() {
   if (wideScreens.includes(path)) return <FooterLinks width="max-w-6xl px-5" />;
   if (path === "/" || path === "/conta" || path.startsWith("/links/"))
     return <FooterLinks />;
-  return <FooterLinks width="max-w-2xl px-4" />;
+  return <FooterLinks width="max-w-2xl px-5" />;
 }
 
 /** Sem a largura, usa a das estatísticas: só nelas o build não sabe o endereço. */
