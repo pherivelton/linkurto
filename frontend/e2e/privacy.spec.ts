@@ -62,3 +62,48 @@ test("com login, continua aberta e com o link em todas as páginas", async ({
   }
   await expect(page).toHaveURL("/privacidade");
 });
+
+for (const path of ["/privacidade", "/denunciar"]) {
+  for (const [colorScheme, text, brand] of [
+    ["light", "rgb(20, 38, 30)", "rgb(10, 107, 74)"],
+    ["dark", "rgb(230, 241, 236)", "rgb(116, 211, 169)"],
+  ] as const) {
+    test(`${path} usa o sistema visual, no tema ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(path);
+
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toHaveCSS("font-size", "28px");
+      await expect(title).toHaveCSS("font-weight", "700");
+      await expect(title).toHaveCSS("color", text);
+      for (const section of await page.getByRole("heading", { level: 2 }).all()) {
+        await expect(section).toHaveCSS("font-size", "20px");
+        await expect(section).toHaveCSS("font-weight", "700");
+      }
+      for (const link of await page.getByRole("main").getByRole("link").all())
+        await expect(link).toHaveCSS("color", brand);
+    });
+  }
+}
+
+for (const [width, style] of [
+  [320, ""],
+  [320, "html { font-size: 200% }"],
+  [960, "html { font-size: 200% }"],
+] as const) {
+  test(`os textos cabem em ${width} px${style && ", com a letra em 200%"}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 740 });
+    for (const path of ["/privacidade", "/denunciar", "/nao-existe"]) {
+      await page.goto(path);
+      if (style) await page.addStyleTag({ content: style });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        path,
+      ).toBeLessThanOrEqual(width);
+    }
+  });
+}

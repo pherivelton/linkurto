@@ -212,9 +212,14 @@ test("o link de outra pessoa não mostra nada", async ({ page }) => {
 
   await page.goto(`/links/${id}`);
 
-  await expect(
-    page.getByRole("heading", { name: "Link não encontrado" }),
-  ).toBeVisible();
+  const title = page.getByRole("heading", { name: "Link não encontrado" });
+  await expect(title).toBeVisible();
+  await expect(title).toHaveCSS("font-size", "28px");
+  await expect(title).toHaveCSS("hyphens", "auto");
+  await expect(page.getByText(/^Ele pode ter sido excluído/)).toHaveCSS(
+    "color",
+    "rgb(75, 97, 88)",
+  );
   expect(await page.content()).not.toContain("segredo.exemplo.com");
 });
 
