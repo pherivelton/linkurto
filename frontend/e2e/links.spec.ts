@@ -456,7 +456,9 @@ for (const [colorScheme, brand, muted] of [
       await expect(button).toHaveCSS("height", "48px");
       await expect(button).toHaveCSS("background-color", brand);
       await expect(page.getByText(/^A API não respondeu/)).toHaveCSS("color", muted);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", "28px");
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toHaveCSS("font-size", "28px");
+      await expect(title).toHaveCSS("hyphens", "auto");
       // A mesma largura da tela que falhou.
       for (const role of ["main", "contentinfo"] as const)
         expect((await page.getByRole(role).boundingBox())!.width).toBe(896);

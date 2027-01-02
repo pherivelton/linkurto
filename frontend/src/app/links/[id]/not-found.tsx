@@ -6,7 +6,7 @@ export default function NotFound() {
       <BackLink />
       {/* Entra no lugar da página já aberta: sem o alert, ninguém ouviria. */}
       <div role="alert" className="flex flex-col gap-4">
-        <h1 tabIndex={-1} className="title">
+        <h1 tabIndex={-1} className="title hyphens-auto">
           Link não encontrado
         </h1>
         <p className="text-muted">

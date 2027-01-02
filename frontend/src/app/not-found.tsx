@@ -9,7 +9,7 @@ export default function NotFound() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-5 pt-5 pb-8">
       <BackLink />
       <div className="flex flex-col gap-4">
-        <h1 tabIndex={-1} className="title">
+        <h1 tabIndex={-1} className="title hyphens-auto">
           Página não encontrada
         </h1>
         <p className="text-muted">Confira se o endereço está certo.</p>

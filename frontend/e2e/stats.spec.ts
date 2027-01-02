@@ -215,6 +215,7 @@ test("o link de outra pessoa não mostra nada", async ({ page }) => {
   const title = page.getByRole("heading", { name: "Link não encontrado" });
   await expect(title).toBeVisible();
   await expect(title).toHaveCSS("font-size", "28px");
+  await expect(title).toHaveCSS("hyphens", "auto");
   await expect(page.getByText(/^Ele pode ter sido excluído/)).toHaveCSS(
     "color",
     "rgb(75, 97, 88)",

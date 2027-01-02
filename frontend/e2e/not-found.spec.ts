@@ -14,9 +14,13 @@ for (const [colorScheme, background, muted] of [
 
     expect(response?.status()).toBe(404);
     await expect(page).toHaveTitle("Página não encontrada · linkurto");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Página não encontrada" }),
-    ).toHaveCSS("font-size", "28px");
+    const title = page.getByRole("heading", {
+      level: 1,
+      name: "Página não encontrada",
+    });
+    await expect(title).toHaveCSS("font-size", "28px");
+    // No celular com a letra grande, a palavra não cabe na linha.
+    await expect(title).toHaveCSS("hyphens", "auto");
     await expect(page.getByText(/^Confira se o endereço/)).toHaveCSS("color", muted);
     // A tela padrão do Next.js troca o fundo do site.
     await expect(page.locator("body")).toHaveCSS("background-color", background);

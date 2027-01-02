@@ -38,7 +38,7 @@ export function LoadError({ title, retry, focusSelector }: LoadErrorProps) {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 pt-5 pb-8">
       <div role="alert" className="flex flex-col gap-4">
-        <h1 tabIndex={-1} className="title">
+        <h1 tabIndex={-1} className="title hyphens-auto">
           {title}
         </h1>
         <p className="text-muted">
