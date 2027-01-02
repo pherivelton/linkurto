@@ -14,7 +14,7 @@ Uma conta só funciona depois que a pessoa prova que o e-mail é dela, e quem es
 
 | Onde | Como | Custo |
 | --- | --- | --- |
-| Neste computador e nos testes da tela | cada e-mail vira um arquivo em `backend/var/mail`, e nada é enviado | nenhum |
+| Neste computador e nos testes da tela | cada e-mail vira um arquivo em `backend/var/mail`, ou em `backend/var/mail-test` nos testes, e nada é enviado | nenhum |
 | Na internet, mais tarde | por SMTP, com um serviço como o Brevo ou o Resend | os dois têm plano gratuito; em 25/12/2026, 300 e 100 e-mails por dia |
 
 Tudo pode ser feito e testado agora, sem domínio nem conta em um serviço. A escolha do serviço fica para a publicação, e a troca é só de configuração.

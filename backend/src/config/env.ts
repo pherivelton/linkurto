@@ -36,6 +36,8 @@ export const envSchema = z
     GEOIP_DB: z.string().optional(),
     // Sem padrão: seria fácil publicar gravando os links de senha em arquivo.
     MAIL_TRANSPORT: z.enum(['file', 'smtp'], 'deve ser file ou smtp'),
+    // Onde o file grava. Os testes da tela usam outra pasta, que eles esvaziam.
+    MAIL_DIR: z.string().optional(),
     SMTP_URL: z
       .url({
         protocol: /^smtps?$/,
