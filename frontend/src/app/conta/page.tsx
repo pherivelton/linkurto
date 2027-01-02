@@ -10,12 +10,10 @@ export const metadata: Metadata = { title: "Minha conta" };
 export default function AccountPage() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 pt-5 pb-8">
-      <header className="flex flex-col gap-6">
-        <BackLink />
-        <h1 tabIndex={-1} className="title">
-          Minha conta
-        </h1>
-      </header>
+      <BackLink />
+      <h1 tabIndex={-1} className="title">
+        Minha conta
+      </h1>
       <Suspense fallback={<p className="text-muted">Carregando conta…</p>}>
         <Account />
       </Suspense>
