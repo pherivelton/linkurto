@@ -154,14 +154,11 @@ export function ChangePasswordForm({ email }: { email: string }) {
         // serve: tiraria o foco e não deixaria mostrar o que falta.
         disabled={!loaded}
         aria-disabled={pending || incomplete}
-        className="self-start rounded-lg bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 aria-disabled:opacity-60"
+        className="button-primary sm:self-start"
       >
         {pending ? "Trocando…" : "Trocar senha"}
       </button>
-      <p
-        role="status"
-        className="text-sm text-green-800 empty:sr-only dark:text-green-400"
-      >
+      <p role="status" className="notice-success empty:sr-only">
         {result.changed &&
           "Senha trocada. Os outros aparelhos saíram da conta."}
       </p>

@@ -125,7 +125,7 @@ Um PR para cada, nesta ordem. Cada um marca a própria linha aqui.
 | [x] 2 | `/criar-conta`, `/confirmar-email`, `/esqueci-a-senha` e `/nova-senha` | usam o mesmo formulário da 1. Ganham o topo, o cartão, a frase e a corrente, que fica parada. Os campos de senha nova mudam aqui, e com eles os de `/conta`, que usam o mesmo componente |
 | [x] 3 | Página inicial: topo, formulário de encurtar, lista, e as janelas de editar e excluir | é a tela mais usada. Traz também o símbolo no topo dela e no ícone da aba. Fica com 896 px, para os botões caberem ao lado de cada link no computador. Os botões de trocar de página mudam aqui, e com eles os de aparelhos, que usam o mesmo componente. O mesmo vale para o link de contato de `/denunciar` e `/privacidade` |
 | [x] 4 | Estatísticas e aparelhos | usam os botões e a lista da 3. O gráfico passa para o verde. Ficam com 896 px, como a página inicial, para a tela não mudar de largura ao abrir um link da lista. O link de voltar muda aqui, e com ele o de `/conta`, que usa o mesmo componente |
-| [ ] 5 | `/conta` | repete os campos de senha da 2 e a janela da 3 |
+| [x] 5 | `/conta` | repete os campos de senha da 2 e a janela da 3. Fica com 896 px, como a página inicial, de onde se chega a ela |
 | [ ] 6 | `/denunciar`, `/privacidade`, e as telas de erro e de página não encontrada | são quase só texto |
 | [ ] 7 | Páginas de link que não abre, e os e-mails | ficam no backend, que não usa o Tailwind. Recebem as cores, com a fonte do aparelho |
 

@@ -52,7 +52,7 @@ export function DeleteAccount() {
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="self-start rounded-lg border border-zinc-400 px-4 py-2 font-medium text-red-700 hover:bg-zinc-100 dark:border-zinc-600 dark:text-red-400 dark:hover:bg-zinc-800"
+        className="button-secondary text-danger sm:self-start"
       >
         Excluir minha conta
       </button>
@@ -71,16 +71,16 @@ export function DeleteAccount() {
           formRef.current?.reset();
           setRefusal(undefined);
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-zinc-300 bg-background p-6 text-foreground backdrop:bg-black/50 dark:border-zinc-700"
+        className="dialog"
       >
         {/* Sem os balões do navegador: as mensagens são as da tela e as da API. */}
         <form
           ref={formRef}
           onSubmit={submit}
           noValidate
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-5"
         >
-          <h2 id={`${id}-titulo`} className="text-lg font-semibold">
+          <h2 id={`${id}-titulo`} className="text-xl font-bold">
             Excluir a conta?
           </h2>
           <div id={`${id}-aviso`} className="flex flex-col gap-1 text-sm">
@@ -95,10 +95,10 @@ export function DeleteAccount() {
               Um link desativado por abuso continua guardado, sem ligação com a
               conta.
             </p>
-            <p className="font-medium">Não dá para desfazer.</p>
+            <p className="font-semibold">Não dá para desfazer.</p>
           </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor={`${id}-senha`} className="font-medium">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-senha`} className="font-semibold">
               Senha
             </label>
             <input
@@ -109,14 +109,10 @@ export function DeleteAccount() {
                 refusal?.invalidFields?.includes("password") || undefined
               }
               aria-describedby={refusal && `${id}-erro`}
-              className="rounded-lg border border-zinc-500 bg-transparent px-3 py-2"
+              className="field"
             />
             {refusal && (
-              <p
-                id={`${id}-erro`}
-                role="alert"
-                className="text-sm text-red-700 dark:text-red-400"
-              >
+              <p id={`${id}-erro`} role="alert" className="notice-error">
                 {refusal.error}
               </p>
             )}
@@ -131,14 +127,14 @@ export function DeleteAccount() {
                 if (!pending) dialog.current?.close();
               }}
               aria-disabled={pending}
-              className="rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 aria-disabled:opacity-60 dark:border-zinc-600 dark:hover:bg-zinc-800"
+              className="button-secondary"
             >
               Cancelar
             </button>
             <button
               type="submit"
               aria-disabled={pending}
-              className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 aria-disabled:opacity-60"
+              className="button-danger"
             >
               {pending ? "Excluindo…" : "Excluir conta"}
             </button>

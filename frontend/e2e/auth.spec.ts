@@ -244,6 +244,10 @@ test("o rodapé acompanha a largura de cada tela", async ({ page }) => {
     await expect.poll(width).toBe(896);
     expect((await page.getByRole("main").boundingBox())!.width).toBe(896);
   }
+
+  await page.goto("/conta");
+  await expect.poll(width).toBe(896);
+  expect((await page.getByRole("main").boundingBox())!.width).toBe(896);
 });
 
 for (const [name, width, style] of [

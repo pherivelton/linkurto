@@ -210,6 +210,49 @@ test("nas estatísticas e nos aparelhos, o Tab mostra o contorno", async ({
   await tabTo(page, last);
 });
 
+test("em /conta e na janela de excluir, o Tab segue a tela e mostra o contorno", async ({
+  page,
+}) => {
+  await page.goto("/conta");
+  // O botão só recebe o foco depois que a página carrega.
+  await expect(
+    page.getByRole("button", { name: "Trocar senha" }),
+  ).not.toHaveAttribute("disabled");
+  const expectOrder = async (
+    elements: (readonly ["link" | "textbox" | "checkbox" | "button", string])[],
+  ) => {
+    for (const [role, name] of elements) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole(role, { name, exact: true })).toBeFocused();
+      await expectOutline(page);
+    }
+  };
+
+  await expectOrder([
+    ["link", "Voltar para seus links"],
+    ["textbox", "Senha atual"],
+    ["textbox", "Senha nova"],
+    ["checkbox", "Mostrar senha nova"],
+    ["textbox", "Repetir senha nova"],
+    ["button", "Trocar senha"],
+    ["button", "Excluir minha conta"],
+  ]);
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Senha", exact: true }),
+  ).toBeFocused();
+  await expectOutline(page);
+  await expectOrder([
+    ["button", "Cancelar"],
+    ["button", "Excluir conta"],
+  ]);
+  await page.keyboard.press("Escape");
+  await expectOrder([
+    ["link", "Denunciar um link"],
+    ["link", "Privacidade"],
+  ]);
+});
+
 test("o título da lista recebe o foco sem contorno", async ({ page }) => {
   await page.goto("/?after=1");
   await page.getByRole("link", { name: "Ver os mais novos" }).press("Enter");

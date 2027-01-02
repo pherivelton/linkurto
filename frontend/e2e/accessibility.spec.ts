@@ -361,6 +361,35 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("no celular, /conta com erro e com a senha trocada, e a janela de excluir", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/conta");
+      const change = async (current: string) => {
+        for (const [name, value] of [
+          ["Senha atual", current],
+          ["Senha nova", "Violino-verde-corre-8"],
+          ["Repetir senha nova", "Violino-verde-corre-8"],
+        ])
+          await page.getByRole("textbox", { name, exact: true }).fill(value);
+        await page.getByRole("button", { name: "Trocar senha" }).click();
+      };
+      await change("errada");
+      await expect(page.getByText("Senha atual: está incorreta")).toBeVisible();
+      await expectAccessible(page);
+
+      await change(PASSWORD);
+      await expect(page.getByText("Senha trocada")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.getByRole("button", { name: "Excluir minha conta" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await dialog.getByRole("button", { name: "Excluir conta" }).click();
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("estatísticas com cliques, sem cliques e de um link inexistente", async ({
       page,
     }) => {

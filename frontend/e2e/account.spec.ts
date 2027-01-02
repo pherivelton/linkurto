@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { API, WEB_SEM_API } from "../playwright.config";
 import {
   api,
@@ -95,6 +95,93 @@ test("os três campos de senha têm a mesma aparência", async ({ page }) => {
     await expect(field).toHaveCSS("border-color", "rgb(115, 135, 126)");
   }
 });
+
+for (const [colorScheme, brand, danger, success, refused] of [
+  ["light", "rgb(10, 107, 74)", "rgb(179, 38, 30)", "rgb(223, 243, 232)", "rgb(253, 238, 236)"],
+  ["dark", "rgb(116, 211, 169)", "rgb(255, 180, 170)", "rgb(23, 59, 43)", "rgb(58, 26, 23)"],
+] as const) {
+  test(`os botões, os avisos e a janela usam o sistema visual, no tema ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await signIn(page);
+    await page.goto("/conta");
+    const expectButton = async (button: Locator, background: string) => {
+      await expect(button).toHaveCSS("height", "48px");
+      await expect(button).toHaveCSS("background-color", background);
+    };
+    const none = "rgba(0, 0, 0, 0)";
+    const open = page.getByRole("button", { name: "Excluir minha conta" });
+
+    await expectButton(page.getByRole("button", { name: "Trocar senha" }), brand);
+    await expectButton(open, none);
+    await expect(open).toHaveCSS("color", danger);
+
+    await changePassword(page, PASSWORD, NEW_PASSWORD);
+    const changed = page.getByText(/^Senha trocada/);
+    await expect(changed).toHaveCSS("background-color", success);
+    await expect(changed).toHaveCSS("color", brand);
+
+    const dialog = await openDialog(page);
+    await expect(dialog).toHaveCSS("border-radius", "16px");
+    await expectButton(dialog.getByRole("button", { name: "Cancelar" }), none);
+    const confirm = dialog.getByRole("button", { name: "Excluir conta" });
+    await expectButton(confirm, danger);
+    await confirm.click();
+    await expect(dialog.getByRole("alert")).toHaveCSS("background-color", refused);
+    const password = dialog.getByRole("textbox", { name: "Senha" });
+    await expect(password).toHaveCSS("height", "48px");
+    await expect(password).toHaveCSS("border-color", danger);
+  });
+}
+
+for (const [width, style] of [
+  [320, ""],
+  [320, "html { font-size: 200% }"],
+  [960, "html { font-size: 200% }"],
+] as const) {
+  test(`a conta e a janela de excluir cabem em ${width} px${style && ", com o texto em 200%"}`, async ({
+    page,
+  }) => {
+    await signIn(page);
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/conta");
+    if (style) await page.addStyleTag({ content: style });
+    const overflow = (locator: Locator) =>
+      locator.evaluate((element) => element.scrollWidth - element.clientWidth);
+
+    await changePassword(page, "Senha-errada-1", NEW_PASSWORD);
+    await expect(alert(page)).toBeVisible();
+    expect(await overflow(page.locator("html"))).toBeLessThanOrEqual(0);
+    await changePassword(page, PASSWORD, NEW_PASSWORD);
+    await expect(page.getByText(/^Senha trocada/)).toBeVisible();
+    expect(await overflow(page.locator("html"))).toBeLessThanOrEqual(0);
+
+    const dialog = await openDialog(page);
+    await dialog.getByRole("button", { name: "Excluir conta" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    expect(await overflow(dialog)).toBe(0);
+
+    // Com o texto de espera, o botão cresce. Sem espaço, ele sairia pela esquerda,
+    // para onde não dá para rolar.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/conta", async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
+    await dialog.getByRole("textbox", { name: "Senha" }).fill(NEW_PASSWORD);
+    await page.keyboard.press("Enter");
+    const waiting = dialog.getByRole("button", { name: "Excluindo…" });
+    await expect(waiting).toBeVisible();
+    const left = (await dialog.boundingBox())!.x;
+    for (const button of [waiting, dialog.getByRole("button", { name: "Cancelar" })])
+      expect((await button.boundingBox())!.x).toBeGreaterThan(left);
+    expect(await overflow(dialog)).toBe(0);
+    release();
+    await expect(page).toHaveURL("/entrar");
+  });
+}
 
 test("a senha atual errada aparece no campo dela, e nada muda", async ({
   page,

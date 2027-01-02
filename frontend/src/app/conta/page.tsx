@@ -9,18 +9,12 @@ export const metadata: Metadata = { title: "Minha conta" };
 
 export default function AccountPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 py-10 sm:py-16">
-      <header className="flex flex-col gap-4">
-        <BackLink />
-        <h1 tabIndex={-1} className="text-3xl font-semibold tracking-tight">
-          Minha conta
-        </h1>
-      </header>
-      <Suspense
-        fallback={
-          <p className="text-zinc-600 dark:text-zinc-400">Carregando conta…</p>
-        }
-      >
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 pt-5 pb-8">
+      <BackLink />
+      <h1 tabIndex={-1} className="title">
+        Minha conta
+      </h1>
+      <Suspense fallback={<p className="text-muted">Carregando conta…</p>}>
         <Account />
       </Suspense>
     </main>
@@ -32,13 +26,13 @@ async function Account() {
   return (
     <>
       <p className="break-all">{email}</p>
-      <section className="flex max-w-sm flex-col gap-4">
-        <h2 className="text-lg font-semibold">Trocar a senha</h2>
+      <section className="mt-4 flex max-w-sm flex-col gap-4">
+        <h2 className="text-xl font-bold">Trocar a senha</h2>
         <ChangePasswordForm email={email} />
       </section>
-      <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Excluir a conta</h2>
-        <p className="text-zinc-600 dark:text-zinc-400">
+      <section className="mt-4 flex flex-col gap-4">
+        <h2 className="text-xl font-bold">Excluir a conta</h2>
+        <p className="text-muted">
           Apaga a conta e os seus links, que param de funcionar. Um link
           desativado por abuso continua guardado, sem ligação com a conta.
         </p>
