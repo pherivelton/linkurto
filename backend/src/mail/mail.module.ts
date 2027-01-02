@@ -28,7 +28,9 @@ export function mailOptions(
   if (config.get('MAIL_TRANSPORT', { infer: true }) === 'file') {
     return {
       transport: new FileMailTransport({
-        directory: join(import.meta.dirname, '../../var/mail'),
+        directory:
+          config.get('MAIL_DIR', { infer: true }) ||
+          join(import.meta.dirname, '../../var/mail'),
         log: false, // Escreveria o e-mail da pessoa no log.
       }),
       from: 'linkurto <nao-responda@localhost>',

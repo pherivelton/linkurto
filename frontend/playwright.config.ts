@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 export const DATABASE_URL =
@@ -17,8 +18,12 @@ export const API = "http://localhost:3101";
 export const WEB_SEM_API = "http://localhost:3102";
 export const API_FORA_DO_AR = "http://127.0.0.1:3103";
 
+// Separada da do ambiente de desenvolvimento: cada vez deixa centenas de e-mails.
+export const MAIL_DIR = join(__dirname, "../backend/var/mail-test");
+
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/clear-mail.ts",
   // Cada teste cria a própria conta, então um não vê os links do outro.
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -51,6 +56,7 @@ export default defineConfig({
         PORT: "3101",
         DATABASE_URL,
         MAIL_TRANSPORT: "file",
+        MAIL_DIR,
         MAIL_DAILY_LIMIT: "10000", // Quase todo teste cria uma conta.
         WEB_URL: WEB,
         RETIRED_CODES_KEY: "chave-de-teste-".repeat(3),

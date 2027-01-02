@@ -65,11 +65,12 @@ Ao iniciar com uma chave que este banco ainda não conhece, o backend escreve `C
 
 ### E-mails
 
-Em `backend/.env`, estas variáveis são obrigatórias. Sem elas, o backend não inicia e diz qual falta:
+Em `backend/.env`, estas variáveis são obrigatórias, menos a que diz ser opcional. Sem elas, o backend não inicia e diz qual falta:
 
 | Variável | O que é |
 | --- | --- |
 | `MAIL_TRANSPORT` | `file` grava cada e-mail em `backend/var/mail`, e nada é enviado. `smtp` envia de verdade |
+| `MAIL_DIR` | opcional, só com `file`: outra pasta para os e-mails. Os testes da tela usam `backend/var/mail-test`, esvaziada a cada vez que rodam |
 | `WEB_URL` | o endereço da tela, usado nos links dos e-mails, como `http://localhost:3000`. Com `smtp`, precisa ser `https`, a não ser neste computador |
 | `SMTP_URL` | só com `smtp`: o servidor, com usuário e senha, como `smtp://usuario:senha@smtp.exemplo.com:587` |
 | `MAIL_FROM` | só com `smtp`: o remetente, como `linkurto <nao-responda@exemplo.com>` |

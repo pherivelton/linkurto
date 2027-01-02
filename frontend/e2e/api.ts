@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { API, API_FORA_DO_AR, DATABASE_URL } from "../playwright.config";
+import { API, API_FORA_DO_AR, DATABASE_URL, MAIL_DIR } from "../playwright.config";
 
 export const PASSWORD = "Senha-de-teste-1";
 
@@ -66,7 +66,6 @@ export async function signInPageReloaded(page: Page) {
 /** O código de um link de e-mail. */
 export const codeOf = (link: string) => new URL(link).hash.slice(1);
 
-const MAILS = join(__dirname, "../../backend/var/mail");
 // O nome de cada arquivo começa com a hora do envio, neste formato.
 const startedAt = new Date().toISOString().replace(/[:.]/g, "-");
 const read = new Set<string>();
@@ -79,11 +78,11 @@ export async function linkSentTo(email: string): Promise<string> {
   await expect
     .poll(
       async () => {
-        const files = await readdir(MAILS).catch(() => []);
+        const files = await readdir(MAIL_DIR).catch(() => []);
         for (const file of files.filter((name) => name > startedAt)) {
           if (link || read.has(file)) continue;
           if ((recipients.get(file) ?? email) !== email) continue;
-          const mail = await readFile(join(MAILS, file), "utf8");
+          const mail = await readFile(join(MAIL_DIR, file), "utf8");
           const to = /^To: (.+)\r$/m.exec(mail)?.[1];
           if (to) recipients.set(file, to);
           if (to !== email) continue;
