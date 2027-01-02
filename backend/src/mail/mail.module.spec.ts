@@ -13,6 +13,7 @@ describe('mailOptions', () => {
 
   it.each([
     [undefined, resolve(import.meta.dirname, '../../var/mail')],
+    ['', resolve(import.meta.dirname, '../../var/mail')],
     ['var/outra-pasta', resolve('var/outra-pasta')],
   ])('com MAIL_DIR "%s", grava na pasta certa', (MAIL_DIR, directory) => {
     const { transport } = mailOptions(
