@@ -296,6 +296,38 @@ test("avisa dos cliques sem histórico, e mostra a origem só como texto", { tag
   }
 });
 
+test("com muitos cliques e o texto em 200%, as datas do gráfico não se juntam", { tag: "@sem-api" }, async ({
+  page,
+}) => {
+  const fake = await fakeApi(() => ({
+    body: {
+      code: "abc",
+      url: "https://nestjs.com/",
+      total: 9000,
+      withoutHistory: 0,
+      days: [
+        { date: "2026-12-23", clicks: 9000 },
+        { date: "2026-12-24", clicks: 0 },
+      ],
+      referrers: [{ referrer: null, clicks: 9000 }],
+    },
+  }));
+  try {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto(`${WEB_SEM_API}/links/5`);
+    await expect(page.getByRole("figure")).toContainText("10.000");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+
+    const first = (await page.getByText("23/12", { exact: true }).boundingBox())!;
+    const last = (await page.getByText("24/12", { exact: true }).boundingBox())!;
+    const sameLine = last.y < first.y + first.height;
+    expect(sameLine && last.x < first.x + first.width + 8).toBe(false);
+    expect(last.x + last.width).toBeLessThanOrEqual(300);
+  } finally {
+    fake.close();
+  }
+});
+
 test("com a API fora do ar, avisa e permite tentar de novo", { tag: "@sem-api" }, async ({
   page,
 }) => {

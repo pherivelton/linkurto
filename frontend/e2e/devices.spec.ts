@@ -267,6 +267,15 @@ test("mostra todos os dados, só como texto, e cabe em 320 px", { tag: "@sem-api
     for (const width of [320, 960]) {
       await page.setViewportSize({ width, height: 740 });
       expect(await overflow(), `${width} px, em 200%`).toBeLessThanOrEqual(0);
+      // Um rótulo maior que a coluna invadiria a do lado.
+      const cut = await page
+        .getByRole("term")
+        .evaluateAll((all) =>
+          all
+            .filter((term) => term.scrollWidth > term.clientWidth)
+            .map((term) => term.textContent),
+        );
+      expect(cut, `${width} px, em 200%`).toEqual([]);
     }
   } finally {
     fake.close();

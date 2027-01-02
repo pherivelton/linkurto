@@ -44,7 +44,7 @@ export function DeviceList({ devices }: { devices: Device[] }) {
 function Detail({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-muted">{name}</dt>
+      <dt className="break-words hyphens-auto text-muted">{name}</dt>
       <dd className="break-words">{children ?? "Desconhecido"}</dd>
     </div>
   );

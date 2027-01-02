@@ -55,7 +55,7 @@ export function DailyChart({ days }: { days: LinkStats["days"] }) {
               ))}
             </div>
           </div>
-          <div className="flex justify-between pt-2 tabular-nums">
+          <div className="flex flex-wrap justify-between gap-x-2 pt-2 tabular-nums">
             <span>{formatDay(days[0].date).slice(0, 5)}</span>
             <span>{formatDay(days[days.length - 1].date).slice(0, 5)}</span>
           </div>
