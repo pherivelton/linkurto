@@ -129,6 +129,28 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("no celular, a página inicial e as janelas", async ({ page }) => {
+      await createExpiredLink(page);
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto("/");
+      await expect(page.getByText("Expirado em")).toBeVisible();
+      await expectAccessible(page);
+
+      await page.getByLabel("URL para encurtar").fill("nestjs");
+      await page.getByRole("button", { name: "Encurtar" }).click();
+      await expect(page.locator("form").getByRole("alert")).toBeVisible();
+      await expectAccessible(page);
+
+      for (const action of ["Editar", "Excluir"]) {
+        await page.getByRole("button", { name: `${action} http` }).click();
+        await expect(
+          page.getByRole("button", { name: "Cancelar" }),
+        ).toBeVisible();
+        await expectAccessible(page);
+        await page.getByRole("button", { name: "Cancelar" }).click();
+      }
+    });
+
     for (const [device, width] of [
       ["computador", 1280],
       ["celular", 360],
@@ -516,11 +538,11 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-for (const [action, role] of [
-  ["Excluir", "alertdialog"],
-  ["Editar", "dialog"],
+for (const [action, role, confirm] of [
+  ["Excluir", "alertdialog", "Excluir"],
+  ["Editar", "dialog", "Salvar"],
 ] as const) {
-  test(`com o texto em 200%, a janela de ${action} cabe em 360 px`, async ({
+  test(`com o texto em 200%, a janela de ${action} cabe no celular`, async ({
     page,
   }) => {
     await createLink(page, "https://nestjs.com/");
@@ -540,5 +562,25 @@ for (const [action, role] of [
     expect(
       await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBe(0);
+
+    // Com o texto de espera, o botão cresce. Sem espaço, ele sairia pela esquerda,
+    // para onde não dá para rolar.
+    await page.setViewportSize({ width: 320, height: 740 });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/", async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
+    if (action === "Editar")
+      await dialog.getByLabel("URL de destino").fill("https://nextjs.org/");
+    await dialog.getByRole("button", { name: confirm }).click();
+    const waiting = dialog.getByRole("button", { name: /…$/ });
+    await expect(waiting).toBeVisible();
+    expect((await waiting.boundingBox())!.x).toBeGreaterThan(
+      (await dialog.boundingBox())!.x,
+    );
+    release();
+    await expect(dialog).toBeHidden();
   });
 }

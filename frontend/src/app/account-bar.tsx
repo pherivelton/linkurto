@@ -6,10 +6,7 @@ export async function AccountBar() {
   const { email } = await getAccount();
   return (
     <>
-      <Link
-        href="/conta"
-        className="min-w-0 break-all underline underline-offset-4"
-      >
+      <Link href="/conta" className="link min-w-0 break-all">
         <span className="sr-only">Minha conta: </span>
         {email}
       </Link>

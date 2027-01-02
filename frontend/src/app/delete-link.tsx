@@ -22,7 +22,7 @@ export function DeleteButton({ link }: { link: LinkToDelete }) {
       type="button"
       onClick={() => ask(link)}
       aria-label={`Excluir ${link.shortUrl}`}
-      className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium text-red-700 hover:bg-zinc-100 dark:border-zinc-600 dark:text-red-400 dark:hover:bg-zinc-800"
+      className="button-secondary button-small text-danger"
     >
       Excluir
     </button>
@@ -77,7 +77,7 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
         ref={notice}
         role="status"
         tabIndex={-1}
-        className="text-sm break-all text-green-800 empty:sr-only dark:text-green-400"
+        className="notice-success empty:sr-only"
       >
         {deleted && `Link excluído: ${deleted}`}
       </p>
@@ -94,17 +94,17 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
         onCancel={(event) => {
           if (pending) event.preventDefault();
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-zinc-300 bg-background p-6 text-foreground backdrop:bg-black/50 dark:border-zinc-700"
+        className="dialog"
       >
-        <div className="flex flex-col gap-4">
-          <h2 id="excluir-titulo" className="text-lg font-semibold">
+        <div className="flex flex-col gap-5">
+          <h2 id="excluir-titulo" className="text-xl font-bold">
             Excluir este link?
           </h2>
           <div className="flex flex-col gap-1 text-sm">
-            <p id="excluir-link" className="font-medium break-all">
+            <p id="excluir-link" className="font-semibold break-all">
               {link?.shortUrl}
             </p>
-            <p className="line-clamp-3 break-all text-zinc-600 dark:text-zinc-400">
+            <p className="line-clamp-3 break-all text-muted">
               {link?.url}
             </p>
             <div id="excluir-aviso" className="flex flex-col gap-1">
@@ -113,7 +113,7 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
             </div>
           </div>
           {error && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            <p role="alert" className="notice-error">
               {error}
             </p>
           )}
@@ -127,7 +127,7 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
                 if (!pending) dialog.current?.close();
               }}
               aria-disabled={pending}
-              className="rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 aria-disabled:opacity-60 dark:border-zinc-600 dark:hover:bg-zinc-800"
+              className="button-secondary"
             >
               Cancelar
             </button>
@@ -135,7 +135,7 @@ export function DeleteLinkDialog({ children }: { children: ReactNode }) {
               type="button"
               onClick={confirm}
               aria-disabled={pending}
-              className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 aria-disabled:opacity-60"
+              className="button-danger"
             >
               {pending ? "Excluindo…" : "Excluir"}
             </button>

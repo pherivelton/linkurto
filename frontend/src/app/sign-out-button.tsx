@@ -21,7 +21,7 @@ export function SignOutButton() {
       type="button"
       onClick={signOut}
       aria-disabled={pending}
-      className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 aria-disabled:opacity-60 dark:border-zinc-600 dark:hover:bg-zinc-800"
+      className="button-secondary button-small"
     >
       {pending ? "Saindo…" : "Sair"}
     </button>

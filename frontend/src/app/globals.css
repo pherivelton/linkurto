@@ -105,11 +105,11 @@ body {
     @apply bg-danger text-on-danger not-aria-disabled:hover:bg-danger-strong;
   }
   .button-small {
-    @apply min-h-9 px-3 py-1 text-sm;
+    @apply min-h-9 px-2.5 py-1 text-sm;
   }
 
   .field {
-    @apply min-h-12 w-full rounded-control border border-field-border bg-field px-3.5 py-2 scheme-light-dark;
+    @apply min-h-12 w-full rounded-control border border-field-border bg-field px-3.5 py-2 scheme-light-dark placeholder:text-muted;
   }
   /* O espaço de dentro cede 1 px para a borda, e o campo não muda de tamanho. */
   .field[aria-invalid="true"] {
@@ -124,7 +124,16 @@ body {
     @apply rounded-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-strong;
   }
 
-  :is(.button-primary, .button-secondary, .button-danger, .field, .checkbox, .link):focus-visible {
+  /* No celular com a letra grande, o espaço de dentro cede lugar aos botões. A
+     folga da rolagem é para o contorno de foco não ser cortado na borda. */
+  .dialog {
+    @apply m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-background p-[min(1.5rem,6vw)] scroll-py-2 text-foreground backdrop:bg-black/50;
+  }
+
+  /* Os avisos recebem o foco quando o botão usado some da página. No campo de
+     data, o botão do calendário também recebe, e só o focus-within o percebe. */
+  :is(.button-primary, .button-secondary, .button-danger, .checkbox, .link, .notice-error, .notice-success):focus-visible,
+  .field:focus-within {
     outline: 3px solid var(--brand);
     outline-offset: 2px;
   }

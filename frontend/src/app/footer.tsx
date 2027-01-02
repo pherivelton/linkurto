@@ -14,13 +14,15 @@ const wideScreens = [
 
 /** Segue a largura da tela em que está. */
 export function Footer() {
-  return <FooterLinks wide={wideScreens.includes(usePathname())} />;
+  const path = usePathname();
+  if (wideScreens.includes(path)) return <FooterLinks width="max-w-6xl px-5" />;
+  return <FooterLinks width={path === "/" ? "max-w-4xl px-5" : undefined} />;
 }
 
-export function FooterLinks({ wide = false }) {
+export function FooterLinks({ width = "max-w-2xl px-4" }) {
   return (
     <footer
-      className={`mx-auto mt-auto flex w-full flex-wrap gap-x-4 gap-y-2 py-6 text-sm ${wide ? "max-w-6xl px-5" : "max-w-2xl px-4"}`}
+      className={`mx-auto mt-auto flex w-full flex-wrap gap-x-4 gap-y-2 py-6 text-sm ${width}`}
     >
       <Link href="/denunciar" className="link font-normal text-muted">
         Denunciar um link

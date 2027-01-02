@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -277 554 554" fill="none" stroke-width="64">
+  <!-- O símbolo de chain.tsx. A cor da aba é desconhecida, então o espaço entre
+       os elos é recortado, e não pintado. -->
+  <style>
+    .front { stroke: #0a6b4a }
+    .back { stroke: #a9dbc4 }
+    @media (prefers-color-scheme: dark) {
+      .front { stroke: #74d3a9 }
+      .back { stroke: #2b6b51 }
+    }
+  </style>
+  <defs>
+    <path id="front" d="M-130 0A105 105 0 0 1 -25 -105H95A105 105 0 0 1 200 0A105 105 0 0 1 95 105H-25A105 105 0 0 1 -130 0Z"/>
+    <path id="top" d="M-130 0A105 105 0 0 1 -25 -105H95A105 105 0 0 1 200 0"/>
+    <path id="back" d="M65 0A105 105 0 0 1 170 -105H240A105 105 0 0 1 345 0A105 105 0 0 1 240 105H170A105 105 0 0 1 65 0Z"/>
+    <mask id="around-back" maskUnits="userSpaceOnUse" x="-170" y="-277" width="554" height="554">
+      <path fill="#fff" d="M-170-277h554v554h-554z"/>
+      <use href="#back" stroke="#000" stroke-width="96"/>
+    </mask>
+    <mask id="around-top" maskUnits="userSpaceOnUse" x="-170" y="-277" width="554" height="554">
+      <path fill="#fff" d="M-170-277h554v554h-554z"/>
+      <use href="#top" stroke="#000" stroke-width="96"/>
+    </mask>
+  </defs>
+  <g mask="url(#around-back)"><use href="#front" class="front"/></g>
+  <g mask="url(#around-top)"><use href="#back" class="back"/></g>
+  <path class="front" d="M-130 8V0A105 105 0 0 1 -25 -105H95A105 105 0 0 1 200 0V8"/>
+</svg>

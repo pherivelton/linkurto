@@ -35,13 +35,14 @@ export function CopyButton({ text }: { text: string }) {
         type="button"
         onClick={copy}
         aria-label={`Copiar ${text}`}
-        className="rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+        className="button-secondary button-small"
       >
         Copiar
       </button>
       <span
         role="status"
-        className="order-last text-sm text-zinc-700 dark:text-zinc-300"
+        // Com os botões à direita, fica embaixo: ao lado, ele os empurraria.
+        className="order-last text-sm text-muted wide:w-0 wide:min-w-full wide:text-right"
       >
         {/* Recriado a cada cópia, para um aviso igual ser anunciado de novo. */}
         <span key={attempt}>{message}</span>

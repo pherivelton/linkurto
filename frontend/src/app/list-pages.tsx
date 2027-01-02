@@ -10,9 +10,6 @@ type ListPagesProps = {
   nextLabel: string;
 };
 
-const LINK_STYLE =
-  "rounded-lg border border-zinc-400 px-3 py-1 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800";
-
 export function ListPages({
   first,
   isFirst,
@@ -24,12 +21,12 @@ export function ListPages({
   return (
     <nav aria-label="Páginas" className="flex flex-wrap gap-2">
       {!isFirst && (
-        <Link href={first} className={LINK_STYLE}>
+        <Link href={first} className="button-secondary button-small">
           {firstLabel}
         </Link>
       )}
       {next && (
-        <Link href={next} className={LINK_STYLE}>
+        <Link href={next} className="button-secondary button-small">
           {nextLabel}
         </Link>
       )}
